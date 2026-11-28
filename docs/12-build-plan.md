@@ -438,6 +438,10 @@ clear message.
 **Done when:** no ad unit renders over the canvas, and the privacy page accurately describes
 the one network call the app makes.
 
+**Status (2026-11-28):** implemented at `/#/privacy` and `/#/legal/device-frames`. No ad
+network ships; the reserved slot is normal-flow, labelled and below the grid. The privacy
+text names `/ai/copy`, its descriptor payload and what it excludes.
+
 ---
 
 ## 19. Performance pass (T19)

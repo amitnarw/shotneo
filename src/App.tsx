@@ -1,28 +1,43 @@
 import { useEffect, useState } from "react";
 import SetBuilder from "./app/SetBuilder";
 import ValidatorScreen from "./app/ValidatorScreen";
+import { DeviceFramesPage, PrivacyPage } from "./app/LegalPages";
+import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
+import { SPONSOR, adsEnabled } from "./app/ads";
 
-type Tab = "build" | "check";
+type Route = "build" | "check" | "privacy" | "frames";
 
-function tabFromHash(): Tab {
-  return window.location.hash.replace(/^#\/?/, "") === "validate" ? "check" : "build";
+const HASHES: Record<Route, string> = {
+  build: "#/build",
+  check: "#/validate",
+  privacy: "#/privacy",
+  frames: "#/legal/device-frames",
+};
+
+function routeFromHash(): Route {
+  const path = window.location.hash.replace(/^#\/?/, "");
+  if (path === "validate") return "check";
+  if (path === "privacy") return "privacy";
+  if (path === "legal/device-frames") return "frames";
+  return "build";
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>(tabFromHash);
+  const [route, setRoute] = useState<Route>(routeFromHash);
 
-  // The validator is the shareable page; keep the URL honest so /#/validate can be
-  // linked from a blog post without shipping a router.
+  // No router dependency: the hash is the route. It makes /#/validate and the legal
+  // pages linkable, and the back button behaves.
   useEffect(() => {
-    const sync = () => setTab(tabFromHash());
+    const sync = () => setRoute(routeFromHash());
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  function go(next: Tab) {
-    setTab(next);
-    const hash = next === "check" ? "#/validate" : "#/build";
-    if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
+  function go(next: Route) {
+    setRoute(next);
+    if (window.location.hash !== HASHES[next]) {
+      window.history.replaceState(null, "", HASHES[next]);
+    }
   }
 
   return (
@@ -37,14 +52,14 @@ export default function App() {
         <nav>
           <button
             type="button"
-            className={tab === "build" ? "active" : ""}
+            className={route === "build" ? "active" : ""}
             onClick={() => go("build")}
           >
             Build a set
           </button>
           <button
             type="button"
-            className={tab === "check" ? "active" : ""}
+            className={route === "check" ? "active" : ""}
             onClick={() => go("check")}
           >
             Check sizes
@@ -52,11 +67,21 @@ export default function App() {
         </nav>
       </header>
 
-      {tab === "build" ? <SetBuilder /> : <ValidatorScreen />}
+      {route === "build" && <SetBuilder />}
+      {route === "check" && <ValidatorScreen />}
+      {route === "privacy" && <PrivacyPage onBack={() => go("build")} />}
+      {route === "frames" && <DeviceFramesPage onBack={() => go("build")} />}
+
+      <SponsorSlot sponsor={SPONSOR} />
+      <AdSlot enabled={adsEnabled()} />
 
       <footer className="muted small">
         Store sizes verified November 2026 — see <code>docs/03-store-specs.md</code>. Images
         never leave this device.
+        <span className="footer-links">
+          <a href="#/privacy">Privacy</a>
+          <a href="#/legal/device-frames">Device frames</a>
+        </span>
       </footer>
     </main>
   );

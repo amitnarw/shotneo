@@ -17,7 +17,8 @@
     "check:copilot": "node scripts/copilot-check.mjs",
     "check:validation": "node scripts/validation-check.mjs",
     "check:validator": "node scripts/validator-check.mjs",
-    "check:project": "node scripts/project-check.mjs"
+    "check:project": "node scripts/project-check.mjs",
+    "check:legal": "node scripts/legal-check.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.0",

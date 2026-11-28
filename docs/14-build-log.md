@@ -524,13 +524,54 @@ screenshots and **pixel hash** are identical; then import a version-99 file and 
 it is rejected by name and changes nothing. Plus 11 unit tests for round-trip and the
 rejection matrix.
 
+### T18 — Ads and legal pages (2026-11-28)
+
+`src/app/ads.ts`, `src/app/components/AdSlot.tsx`, `src/app/LegalPages.tsx`, hash routes.
+
+Monetization is still not live, and the code says so. What ships is the surface an ad
+would need, constrained so it cannot damage the product.
+
+- **Two slots, zero networks.** `AdSlot` is a labelled, reserved rectangle in normal
+  page flow below the tool; `SponsorSlot` renders an editorial card only when a real
+  sponsor object exists (`SPONSOR` is null today). Neither loads a script or iframe,
+  and the display slot is not absolutely positioned, so it cannot cover a screenshot.
+- **`/#/privacy` describes the actual one call.** Images never leave the tab; the
+  optional Copilot POST contains up to eight analyzer summaries, tone, store, the
+  banned list, and the app name only if the user typed it. It explicitly says the
+  payload has no images, pixels, filenames or identifiers, and that the worker may
+  cache the descriptor request for 30 days. No analytics, no ad network, no cookies;
+  host request logs are named rather than denied.
+- **`/#/legal/device-frames` explains the artwork decision.** Generic vector shells,
+  none of Apple’s marketing images, Play rendered frameless, and an explicit
+  no-affiliation line.
+- **Hash routes, not a router.** The validator, privacy and device-frame pages are
+  linkable, the back button works, and the bundle gains no routing dependency.
+- **Truthful copy over reassuring copy.** The privacy page does not claim “nothing ever
+  leaves your device”; it names the one exception and its contents, which is the only
+  version that survives contact with a network inspector.
+
+Verified by `scripts/legal-check.mjs` with the dev-only ad flag: the reserved slot is
+present, labelled, loads no script or iframe, sits below the grid and intersects no
+preview image; both legal routes render, contain their claims, and return to the
+builder; the footer links both. Plus 10 SSR tests for the page copy and slot props.
+
+### Vitest include fix (2026-11-28)
+
+While adding the SSR tests for T18, `npx vitest run tests/legal.test.tsx` reported "no test
+files found": `vite.config.ts` only matched `tests/**/*.test.ts`. The three
+`validation-panel.test.tsx` tests from T15 had therefore never run in `npm test`. The
+include now covers `.tsx`, and the suite went from 279 to 292 with no code changes —
+seven tests were silently missing, which is worse than seven failures.
+
 ### Verification commands
 
 
 
 
+
+
 ```bash
-npm test                       # 279 unit tests
+npm test                       # 292 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
@@ -546,6 +587,7 @@ node scripts/copilot-check.mjs # UI with no worker, then with a CORS stand-in wo
 node scripts/validation-check.mjs # alpha gate, acknowledgement, then a clean download
 node scripts/validator-check.mjs  # /#/validate: drop three PNGs, both stores
 node scripts/project-check.mjs    # save, reload, import, pixel-hash equality
+node scripts/legal-check.mjs      # ad placement, privacy and device-frames routes
 # local worker: npx wrangler dev worker/index.ts --port 8787
 #   VITE_COPILOT_URL=http://127.0.0.1:8787/ai/copy npm run dev
 ```

@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DeviceFramesPage, PrivacyPage } from "../src/app/LegalPages";
+import AdSlot, { SponsorSlot } from "../src/app/components/AdSlot";
+
+/**
+ * The legal pages are claims about the code. These tests tie the two together: the
+ * privacy page must mention the one network call and what it does not send, and the
+ * device-frames page must keep saying the shells are ours.
+ */
+
+describe("privacy page", () => {
+  const html = renderToStaticMarkup(<PrivacyPage onBack={() => {}} />);
+
+  it("says images stay on the device", () => {
+    expect(html).toMatch(/never uploaded/i);
+    expect(html).toMatch(/runs in your browser/i);
+  });
+
+  it("describes the one network call and its payload", () => {
+    expect(html).toContain("/ai/copy");
+    expect(html).toMatch(/screen summaries/i);
+    expect(html).toMatch(/does not contain images/i);
+    expect(html).toMatch(/file names/i);
+    expect(html).toMatch(/only if you typed it/i);
+  });
+
+  it("does not pretend there are no network calls", () => {
+    expect(html).not.toMatch(/no network calls/i);
+    expect(html).not.toMatch(/nothing ever leaves/i);
+  });
+
+  it("states the current ad and analytics position", () => {
+    expect(html).toMatch(/No analytics/i);
+    expect(html).toMatch(/No advertising network/i);
+  });
+});
+
+describe("device frames page", () => {
+  const html = renderToStaticMarkup(<DeviceFramesPage onBack={() => {}} />);
+
+  it("explains the generic shells", () => {
+    expect(html).toMatch(/generic vector shape/i);
+    expect(html).toMatch(/None of it is Apple marketing artwork/i);
+  });
+
+  it("explains the Play exception", () => {
+    expect(html).toMatch(/Play is frameless/i);
+    expect(html).toMatch(/flat, hard-edged crops/i);
+  });
+
+  it("disclaims affiliation", () => {
+    expect(html).toMatch(/not affiliated/i);
+  });
+});
+
+describe("ad slots", () => {
+  it("render nothing when disabled or unsold", () => {
+    expect(renderToStaticMarkup(<AdSlot enabled={false} />)).toBe("");
+    expect(renderToStaticMarkup(<SponsorSlot sponsor={null} />)).toBe("");
+  });
+
+  it("reserve a labelled display slot without loading a network", () => {
+    const html = renderToStaticMarkup(<AdSlot enabled />);
+    expect(html).toContain("Advertisement");
+    expect(html).toContain("No ad network is loaded");
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("<iframe");
+  });
+
+  it("labels and attributes a sponsor link", () => {
+    const html = renderToStaticMarkup(
+      <SponsorSlot
+        sponsor={{ name: "Example", blurb: "A useful thing", url: "https://example.com" }}
+      />,
+    );
+    expect(html).toContain("Sponsored");
+    expect(html).toContain("Example");
+    expect(html).toContain('rel="sponsored noopener noreferrer"');
+  });
+});
