@@ -1,11 +1,11 @@
 import { useState } from "react";
-import RenderPreview from "./app/RenderPreview";
+import SetBuilder from "./app/SetBuilder";
 import ValidatorScreen from "./app/ValidatorScreen";
 
-type Tab = "render" | "check";
+type Tab = "build" | "check";
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("render");
+  const [tab, setTab] = useState<Tab>("build");
 
   return (
     <main>
@@ -19,10 +19,10 @@ export default function App() {
         <nav>
           <button
             type="button"
-            className={tab === "render" ? "active" : ""}
-            onClick={() => setTab("render")}
+            className={tab === "build" ? "active" : ""}
+            onClick={() => setTab("build")}
           >
-            Render
+            Build a set
           </button>
           <button
             type="button"
@@ -34,7 +34,7 @@ export default function App() {
         </nav>
       </header>
 
-      {tab === "render" ? <RenderPreview /> : <ValidatorScreen />}
+      {tab === "build" ? <SetBuilder /> : <ValidatorScreen />}
 
       <footer className="muted small">
         Store sizes verified November 2026 — see <code>docs/03-store-specs.md</code>. Images

@@ -1,0 +1,451 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { buildContent, provisionalKinds } from "../core/copy/select";
+import { lintCopy, lintSet } from "../core/copy/lint";
+import { validateSet } from "../core/specs";
+import type { AssetMeta, Store } from "../core/specs";
+import { ensureFonts } from "../core/render/fonts";
+import { samplePalette } from "../core/render/palette";
+import { previewTarget, renderOne, renderSet } from "../core/render/set";
+import type { RenderTarget } from "../core/render/set";
+import { TEMPLATES, getTemplate } from "../core/templates/registry";
+import type { Tone } from "../core/schema/content";
+import { saveBlob, zipFiles } from "./download";
+import { sampleScreens } from "./sample";
+
+interface Screen {
+  id: string;
+  name: string;
+  canvas: HTMLCanvasElement;
+}
+
+interface Preview {
+  slot: number;
+  url: string;
+  width: number;
+  height: number;
+}
+
+const TARGETS: Record<Store, RenderTarget[]> = {
+  apple: [
+    { id: "iphone-6.9", label: 'iPhone 6.9" — 1320×2868', width: 1320, height: 2868, profile: "ios" },
+    { id: "iphone-6.1", label: 'iPhone 6.1" — 1179×2556', width: 1179, height: 2556, profile: "ios" },
+  ],
+  play: [
+    { id: "play-phone", label: "Play phone — 1080×1920", width: 1080, height: 1920, profile: "play" },
+  ],
+};
+
+const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
+const PREVIEW_WIDTH = 420;
+const MAX_SCREENS = 8;
+
+function targetIds(store: Store): string[] {
+  return TARGETS[store].map((t) => t.id);
+}
+
+export default function SetBuilder() {
+  const [store, setStore] = useState<Store>("apple");
+  const [tone, setTone] = useState<Tone>("bold");
+  const [templateId, setTemplateId] = useState("minimal-01");
+  const [screens, setScreens] = useState<Screen[]>([]);
+  const [overrides, setOverrides] = useState<Record<number, string>>({});
+  const [seed, setSeed] = useState(7);
+  const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
+  const [previews, setPreviews] = useState<Preview[]>([]);
+  const [rendering, setRendering] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const urlsRef = useRef<string[]>([]);
+  const profile = store === "apple" ? "ios" : "play";
+
+  const content = useMemo(
+    () =>
+      buildContent({
+        kinds: provisionalKinds(screens.length),
+        screenIds: screens.map((s) => s.id),
+        tone,
+        profile,
+        seed,
+      }),
+    [screens, tone, profile, seed],
+  );
+
+  /** Content with any user edits applied. Everything downstream renders this. */
+  const renderContent = useMemo(
+    () => ({
+      ...content,
+      slots: content.slots.map((slot) => {
+        const edited = overrides[slot.slot]?.trim();
+        return edited ? { ...slot, headline: edited } : slot;
+      }),
+    }),
+    [content, overrides],
+  );
+
+  const setLint = useMemo(
+    () => lintSet(renderContent.slots.map((s) => s.headline)),
+    [renderContent],
+  );
+
+  useEffect(() => {
+    if (screens.length === 0) {
+      setPreviews([]);
+      return;
+    }
+
+    let cancelled = false;
+    let committed = false;
+    const created: string[] = [];
+
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          setRendering(true);
+          await ensureFonts();
+          if (cancelled) return;
+
+          const first = screens[0];
+          if (!first) return;
+          const palette = samplePalette(first.canvas);
+          const target = TARGETS[store][0] as RenderTarget;
+          const small = previewTarget(target, PREVIEW_WIDTH);
+          const next: Preview[] = [];
+
+          for (const slot of renderContent.slots) {
+            const screenshot = screens[slot.slot - 1];
+            if (!screenshot) continue;
+            const blob = await renderOne({
+              template: getTemplate(templateId),
+              headline: slot.headline,
+              subhead: slot.subhead,
+              screenshot: screenshot.canvas,
+              target: small,
+              palette,
+              seed,
+            });
+            if (cancelled) return;
+            const url = URL.createObjectURL(blob);
+            created.push(url);
+            next.push({
+              slot: slot.slot,
+              url,
+              width: small.width,
+              height: small.height,
+            });
+          }
+
+          for (const url of urlsRef.current) URL.revokeObjectURL(url);
+          urlsRef.current = next.map((p) => p.url);
+          committed = true;
+          setPreviews(next);
+          setError(null);
+        } catch (e) {
+          if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        } finally {
+          if (!cancelled) setRendering(false);
+        }
+      })();
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (!committed) for (const url of created) URL.revokeObjectURL(url);
+    };
+  }, [screens, renderContent, templateId, store, seed]);
+
+  useEffect(
+    () => () => {
+      for (const url of urlsRef.current) URL.revokeObjectURL(url);
+    },
+    [],
+  );
+
+  function resetEdits(nextStore: Store) {
+    setOverrides({});
+    setSizeIds(targetIds(nextStore));
+  }
+
+  async function addFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError(null);
+    try {
+      const added: Screen[] = [];
+      for (const file of Array.from(files).slice(0, MAX_SCREENS)) {
+        const bitmap = await createImageBitmap(file);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas 2D is unavailable in this browser.");
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        added.push({
+          id: `${file.name}-${Date.now()}-${added.length}`,
+          name: file.name,
+          canvas,
+        });
+      }
+      setScreens((prev) => [...prev, ...added].slice(0, MAX_SCREENS));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  function useSample() {
+    const canvases = sampleScreens();
+    setScreens(
+      canvases.map((canvas, i) => ({
+        id: `sample-${i}-${Date.now()}`,
+        name: ["Today", "Insights", "Profile"][i] ?? `Sample ${i + 1}`,
+        canvas,
+      })),
+    );
+    setOverrides({});
+    setError(null);
+  }
+
+  function removeScreen(index: number) {
+    setScreens((prev) => prev.filter((_, i) => i !== index));
+    setOverrides({});
+  }
+
+  function toggleSize(id: string) {
+    setSizeIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }
+
+  function shuffleCopy() {
+    setSeed((s) => s + 1);
+    setOverrides({});
+  }
+
+  async function download() {
+    if (screens.length === 0) return;
+    const chosen = TARGETS[store].filter((t) => sizeIds.includes(t.id));
+    if (chosen.length === 0) {
+      setError("Pick at least one export size.");
+      return;
+    }
+
+    setExporting(true);
+    setNotice(null);
+    setError(null);
+    try {
+      await ensureFonts();
+      const first = screens[0];
+      if (!first) return;
+      const palette = samplePalette(first.canvas);
+      const assets = await renderSet({
+        template: getTemplate(templateId),
+        content: renderContent,
+        screens: new Map(screens.map((s) => [s.id, s.canvas])),
+        targets: chosen,
+        palette,
+        seed,
+        onProgress: (done, total) => setProgress({ done, total }),
+      });
+
+      const zip = await zipFiles(assets.map((a) => ({ name: a.filename, blob: a.blob })));
+      saveBlob(zip, `shotwright-${store}-${templateId}.zip`);
+
+      const metas: AssetMeta[] = assets.map((a) => ({
+        id: a.filename,
+        store,
+        width: a.width,
+        height: a.height,
+        bytes: a.bytes,
+        hasAlpha: false,
+      }));
+      const validation = validateSet(metas, store);
+      const blocking = validation.issues.filter((i) => i.severity === "error");
+      setNotice(
+        blocking.length === 0
+          ? `Exported ${assets.length} PNGs at exact store sizes. All pass the ${store === "apple" ? "App Store" : "Play"} rules.`
+          : `Exported ${assets.length} PNGs, but ${blocking.length} would be rejected: ${blocking[0]?.message ?? ""}`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setExporting(false);
+      setProgress({ done: 0, total: 0 });
+    }
+  }
+
+  const totalAssets = screens.length * sizeIds.length;
+
+  return (
+    <div className="render-grid">
+      <section className="panel controls">
+        <label className="field">
+          <span>Store</span>
+          <select
+            value={store}
+            onChange={(e) => {
+              const next = e.target.value as Store;
+              setStore(next);
+              resetEdits(next);
+            }}
+          >
+            <option value="apple">App Store (iOS)</option>
+            <option value="play">Google Play</option>
+          </select>
+        </label>
+
+        <label className="field">
+          <span>Template</span>
+          <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+            {TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} — {t.family}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field">
+          <span>Copy tone</span>
+          <select
+            value={tone}
+            onChange={(e) => {
+              setTone(e.target.value as Tone);
+              setOverrides({});
+            }}
+          >
+            {TONES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <fieldset className="field">
+          <legend>Export sizes</legend>
+          {TARGETS[store].map((target) => (
+            <label key={target.id} className="check">
+              <input
+                type="checkbox"
+                checked={sizeIds.includes(target.id)}
+                onChange={() => toggleSize(target.id)}
+              />
+              {target.label}
+            </label>
+          ))}
+        </fieldset>
+
+        <div className="row">
+          <label className="file">
+            {screens.length > 0 ? "Add screenshots" : "Upload screenshots"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              multiple
+              onChange={(e) => void addFiles(e.target.files)}
+            />
+          </label>
+          <button type="button" onClick={useSample}>
+            Try a sample
+          </button>
+        </div>
+
+        <button type="button" className="primary" onClick={() => void download()} disabled={screens.length === 0 || exporting}>
+          {exporting
+            ? `Rendering ${progress.done}/${progress.total}…`
+            : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
+        </button>
+
+        <button type="button" onClick={shuffleCopy} disabled={screens.length === 0}>
+          Shuffle headlines
+        </button>
+
+        {error && <p className="error">{error}</p>}
+        {notice && <p className="notice">{notice}</p>}
+
+        <p className="muted small">
+          {screens.length === 0
+            ? "Add 3–8 screenshots. They are used only here, in your browser."
+            : `${screens.length} screenshot${screens.length === 1 ? "" : "s"} × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}.`}{" "}
+          Nothing is uploaded.
+        </p>
+      </section>
+
+      <section>
+        {screens.length === 0 ? (
+          <div className="panel empty">
+            <h2>Your screenshots, made store-ready</h2>
+            <p className="muted">
+              Upload raw screenshots and get correctly sized images with headlines that fit.
+              Colours are taken from your app. Everything runs on this device.
+            </p>
+            <button type="button" className="primary" onClick={useSample}>
+              See it with sample screens
+            </button>
+          </div>
+        ) : (
+          <>
+            {setLint.violations.length > 0 && (
+              <div className="panel bad">
+                <strong>Copy needs attention</strong>
+                <ul>
+                  {setLint.violations.map((v, i) => (
+                    <li key={i} className={v.severity}>
+                      {v.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="tiles">
+              {previews.map((preview) => {
+                const slot = renderContent.slots.find((s) => s.slot === preview.slot);
+                const headline = slot?.headline ?? "";
+                const lint = lintCopy(headline, profile);
+                return (
+                  <article key={preview.slot} className="tile">
+                    <div className="tile-head">
+                      <span className="badge">Slot {preview.slot}</span>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => removeScreen(preview.slot - 1)}
+                        title="Remove this screenshot"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <img
+                      src={preview.url}
+                      width={preview.width}
+                      height={preview.height}
+                      alt={`Slot ${preview.slot}: ${headline}`}
+                      loading="lazy"
+                    />
+                    <input
+                      className={lint.ok ? "" : "invalid"}
+                      value={headline}
+                      maxLength={60}
+                      aria-label={`Headline for slot ${preview.slot}`}
+                      onChange={(e) =>
+                        setOverrides((prev) => ({ ...prev, [preview.slot]: e.target.value }))
+                      }
+                    />
+                    {slot?.subhead && <p className="muted small">{slot.subhead}</p>}
+                    {!lint.ok && <p className="error small">{lint.violations[0]?.message}</p>}
+                  </article>
+                );
+              })}
+            </div>
+
+            {rendering && <p className="muted small">Rendering previews…</p>}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
