@@ -31,6 +31,11 @@ export interface RenderSpec {
   frame: FrameGeometry;
   /** Composition to use. Defaults to `hero` inside templates that support it. */
   layout?: LayoutKind;
+  /**
+   * Optional collector for the caption boxes a template actually drew. Used by the
+   * Play caption-area test and available to the export validator.
+   */
+  captions?: Array<{ x: number; y: number; w: number; h: number }>;
 }
 
 export interface TemplateMeta {

@@ -3,6 +3,7 @@ import { drawFitted } from "../render/text";
 import { FONT_TEXT } from "../render/fonts";
 import { saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
+import { captionSink } from "./util";
 
 /**
  * "Pulse" — the loud one.
@@ -74,7 +75,13 @@ export const bold01: TemplateMeta = {
           spec.headline,
           { family: FONT_TEXT, weight: 800, fontSize: 190, lineHeight: 0.96, align: g.align },
           g.head,
-          { min: 76 * s, max: 200 * s, maxLines: 2, color: theme.fg },
+          {
+            min: 76 * s,
+            max: 200 * s,
+            maxLines: 2,
+            color: theme.fg,
+            onMeasure: captionSink(spec, g.head.x, g.head.y),
+          },
         );
         const bottom = g.head.y + headline.lines.length * headline.fontSize * 0.96;
 

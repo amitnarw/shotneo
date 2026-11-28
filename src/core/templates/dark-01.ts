@@ -4,6 +4,7 @@ import { drawFitted } from "../render/text";
 import { FONT_TEXT } from "../render/fonts";
 import { luminance, saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
+import { captionSink } from "./util";
 
 /**
  * "Afterglow" — the cinematic one.
@@ -76,7 +77,13 @@ export const dark01: TemplateMeta = {
           spec.headline,
           { family: FONT_TEXT, weight: 700, fontSize: 150, lineHeight: 1.02, align: g.align },
           g.head,
-          { min: 60 * s, max: 164 * s, maxLines: 2, color: theme.fg },
+          {
+            min: 60 * s,
+            max: 164 * s,
+            maxLines: 2,
+            color: theme.fg,
+            onMeasure: captionSink(spec, g.head.x, g.head.y),
+          },
         );
         const bottom = g.head.y + headline.lines.length * headline.fontSize * 1.02;
 

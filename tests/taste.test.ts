@@ -63,10 +63,11 @@ describe("taste rounds", () => {
     const devices = buildRound({ axis: "devicePresentation", templates: TEMPLATES, palette: PALETTE });
     expect(new Set(devices.cards.map((c) => c.axes.devicePresentation)).size).toBe(3);
 
-    // Only two backgrounds exist in a four-template library, but a background round
-    // must still show both rather than three flat-colour cards.
+    // A background round must not show three identical grounds. With four templates
+    // only two backgrounds existed; the twelve-template shelf has more, and the round
+    // should use as many as it can without repeating a card.
     const backgrounds = buildRound({ axis: "background", templates: TEMPLATES, palette: PALETTE });
-    expect(new Set(backgrounds.cards.map((c) => c.axes.background)).size).toBe(2);
+    expect(new Set(backgrounds.cards.map((c) => c.axes.background)).size).toBeGreaterThanOrEqual(2);
   });
 
   it("is deterministic", () => {

@@ -3,6 +3,7 @@ import { drawFitted } from "../render/text";
 import { FONT_SERIF, FONT_TEXT } from "../render/fonts";
 import { luminance, mix } from "../render/color";
 import { renderLayout } from "../render/layouts";
+import { captionSink } from "./util";
 
 /**
  * "Masthead" — the editorial one.
@@ -73,7 +74,13 @@ export const editorial01: TemplateMeta = {
           spec.headline,
           { family: FONT_SERIF, weight: 400, fontSize: 200, lineHeight: 0.98, align: g.align },
           g.head,
-          { min: 64 * s, max: 206 * s, maxLines: 2, color: ink },
+          {
+            min: 64 * s,
+            max: 206 * s,
+            maxLines: 2,
+            color: ink,
+            onMeasure: captionSink(spec, g.head.x, g.head.y),
+          },
         );
         const bottom = g.head.y + headline.lines.length * headline.fontSize * 0.98;
 

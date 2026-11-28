@@ -23,6 +23,10 @@ GlobalFonts.registerFromPath(
 );
 
 const PROFILE = (process.env.PROFILE ?? "ios") as "ios" | "play";
+const ONLY = (process.env.ONLY ?? "").split(",").filter(Boolean);
+const LAYOUTS = process.env.LAYOUT
+  ? (LAYOUT_KINDS.filter((k) => k === process.env.LAYOUT) as typeof LAYOUT_KINDS)
+  : LAYOUT_KINDS;
 const CELL_W = 300;
 const CELL_H = PROFILE === "play" ? 533 : 652;
 const PAD = 14;
@@ -124,8 +128,9 @@ function renderCell(templateId: string, layout: (typeof LAYOUT_KINDS)[number]): 
   return canvas;
 }
 
-const cols = LAYOUT_KINDS.length;
-const rows = TEMPLATES.length;
+const chosen = ONLY.length > 0 ? TEMPLATES.filter((t) => ONLY.includes(t.id)) : TEMPLATES;
+const cols = LAYOUTS.length;
+const rows = chosen.length;
 const sheetW = ROW_LABEL + cols * (CELL_W + PAD) + PAD;
 const sheetH = LABEL + rows * (CELL_H + PAD) + PAD;
 const sheet = createCanvas(sheetW, sheetH);
@@ -136,11 +141,11 @@ ctx.fillRect(0, 0, sheetW, sheetH);
 ctx.fillStyle = "#e9e9ef";
 ctx.font = "600 13px Inter, Segoe UI, sans-serif";
 
-LAYOUT_KINDS.forEach((layout, index) => {
+LAYOUTS.forEach((layout, index) => {
   ctx.fillText(layout.toUpperCase(), ROW_LABEL + index * (CELL_W + PAD), 18);
 });
 
-TEMPLATES.forEach((template, row) => {
+chosen.forEach((template, row) => {
   const y = LABEL + row * (CELL_H + PAD);
   ctx.fillStyle = "#e9e9ef";
   ctx.font = "600 13px Inter, Segoe UI, sans-serif";
@@ -149,13 +154,14 @@ TEMPLATES.forEach((template, row) => {
   ctx.font = "400 11px Inter, Segoe UI, sans-serif";
   ctx.fillText(template.id, 6, y + 34);
 
-  LAYOUT_KINDS.forEach((layout, col) => {
+  LAYOUTS.forEach((layout, col) => {
     const cell = renderCell(template.id, layout);
     ctx.drawImage(cell, ROW_LABEL + col * (CELL_W + PAD), y);
   });
 });
 
 mkdirSync("out", { recursive: true });
-const out = PROFILE === "play" ? "out/layout-sheet-play.png" : "out/layout-sheet.png";
+const suffix = [PROFILE, ONLY.length ? ONLY.join("-") : "", process.env.LAYOUT ?? ""].filter(Boolean).join("-");
+const out = `out/sheet-${suffix}.png`;
 writeFileSync(out, sheet.toBuffer("image/png"));
 console.log(`${out}  ${sheetW}x${sheetH}`);

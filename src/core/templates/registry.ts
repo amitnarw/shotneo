@@ -3,8 +3,29 @@ import { minimal01 } from "./minimal-01";
 import { bold01 } from "./bold-01";
 import { editorial01 } from "./editorial-01";
 import { dark01 } from "./dark-01";
+import { signal01 } from "./signal-01";
+import { paper01 } from "./paper-01";
+import { spread01 } from "./spread-01";
+import { vault01 } from "./vault-01";
+import { direct01 } from "./direct-01";
+import { grid01 } from "./grid-01";
+import { pop01 } from "./pop-01";
+import { bubble01 } from "./bubble-01";
 
-export const TEMPLATES: TemplateMeta[] = [minimal01, bold01, editorial01, dark01];
+export const TEMPLATES: TemplateMeta[] = [
+  minimal01,
+  bold01,
+  editorial01,
+  dark01,
+  signal01,
+  vault01,
+  paper01,
+  spread01,
+  pop01,
+  bubble01,
+  grid01,
+  direct01,
+];
 
 export function getTemplate(id: string): TemplateMeta {
   const template = TEMPLATES.find((t) => t.id === id);

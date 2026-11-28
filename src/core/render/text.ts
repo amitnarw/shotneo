@@ -275,7 +275,14 @@ export function drawFitted(
   text: string,
   style: TextStyle,
   box: { x: number; y: number; w: number; h: number },
-  options: { min: number; max: number; maxLines: number; color?: string },
+  options: {
+    min: number;
+    max: number;
+    maxLines: number;
+    color?: string;
+    /** Reports the measured ink box, so caption area can be validated. */
+    onMeasure?: (measured: { w: number; h: number }) => void;
+  },
 ): FitResult {
   const env: FitEnv = {
     measureAt: (fontSize) => makeCtxMeasure(ctx, { ...style, fontSize }),
@@ -292,5 +299,15 @@ export function drawFitted(
   if (options.color) ctx.fillStyle = options.color;
   drawBlock(ctx, result.lines, { ...style, fontSize: result.fontSize, letterSpacing: corrected.letterSpacing }, box);
   ctx.restore();
+
+  if (options.onMeasure) {
+    const measure = makeCtxMeasure(ctx, { ...style, fontSize: result.fontSize, letterSpacing: corrected.letterSpacing });
+    const widest = result.lines.reduce((max, line) => Math.max(max, measure(line)), 0);
+    options.onMeasure({
+      w: Math.min(box.w, widest),
+      h: result.lines.length * result.fontSize * style.lineHeight,
+    });
+  }
+
   return result;
 }

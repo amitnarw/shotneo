@@ -296,14 +296,63 @@ Verification:
 
 Remaining for T11: the eight new templates, all built on this axis.
 
+### T11 part 2 — The shelf reaches twelve (2026-11-28)
+
+Eight new templates, all on the shared layout axis: `signal-01`, `vault-01`,
+`paper-01`, `spread-01`, `pop-01`, `bubble-01`, `grid-01`, `direct-01`.
+
+| Template | Family | Identity | Profiles |
+|---|---|---|---|
+| Signal | bold | level-meter bars, straight device | ios, play |
+| Vault | dark | uppercase, near-black mesh, accent rule | ios, play |
+| Paper | minimal | grain on warm stock, hairline frame, small caption | ios |
+| Spread | editorial | serif on stock, device on a solid accent panel | ios |
+| Pop | playful | tilted device on a rotated accent panel, seeded confetti | ios |
+| Bubble | playful | large translucent circles, floating device | ios, play |
+| Grid | minimal | 2×2 collage of four crops from one screenshot | play |
+| Direct | bold | monochrome spec sheet, hard-edged plate, no accent | play |
+
+Roster reconciliation: the plan names eleven remaining templates and `09-templates.md`
+names twelve in total, but the two lists disagree. `09-templates.md` is authoritative
+for design intent, so the shelf is the four shipped templates plus the eight that add
+a distinct treatment. Column and Nightfall are not built because Masthead already
+covers the serif/caption idea and Afterglow the dark floating device; `air-play` is
+not a template in the doc at all. Total: **12**.
+
+Decisions worth recording:
+
+- **Grid is deliberately layout-free.** A collage *is* its composition; forcing a
+  device band into a 2×2 grid would make it another copy of the same template. It
+  takes four crops of one screenshot — full width top, two zoomed middles, full width
+  bottom — rather than quadrants, because a tall screenshot split into quadrants puts
+  the same centred widget in both top tiles.
+- **Play's 20% rule is now measured, not estimated.** `drawFitted` optionally reports
+  the measured ink box (`onMeasure`), and templates push it into `RenderSpec.captions`.
+  `tests/captions.test.ts` renders every Play-capable template in hero, device-top and
+  split with three headlines and two palettes, and asserts the sum stays ≤20% of
+  1080×1920. All 29 cases pass; the reserved *box* is often larger than 20%, which is
+  exactly why measuring ink instead of boxes was necessary.
+- **"Rounded" typography uses Inter 800.** No rounded family is bundled: each extra
+  family is 30–50 KB per weight on every first load, and the playful templates get
+  their character from shape and colour instead. Bandwidth is part of the free tier.
+- **Fixed copy is still banned.** The new templates add no kicker text, no issue
+  numbers and no fake labels; the only strings drawn are the user's headline and
+  subhead.
+
+Verification: 190 tests (29 new caption tests), typecheck clean, build 335.9 KB /
+109.4 KB gzip, `zip-check` and `taste-check` both pass. The taste rounds test that
+asserted "two backgrounds" now asserts "at least two", because a twelve-template shelf
+genuinely offers more variety than the four-template one it was written against.
+
 ### Verification commands
 
 ```bash
-npm test                       # 161 unit tests
+npm test                       # 190 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
 npx tsx scripts/layout-sheet.ts # every template x every layout, one contact sheet
+#   ONLY=signal-01,vault-01 PROFILE=play LAYOUT=hero narrows the sheet
 $env:PROFILE="play"; npx tsx scripts/layout-sheet.ts
 npx tsx scripts/make-fixtures.ts    # regenerate the analyzer fixtures
 npx tsx scripts/analyze-fixtures.ts # analyzer ranking over the fixtures

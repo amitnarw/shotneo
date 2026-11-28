@@ -4,6 +4,7 @@ import { FONT_TEXT } from "../render/fonts";
 import { withAlpha } from "../render/color";
 import { roundRect } from "../render/canvas";
 import { renderLayout } from "../render/layouts";
+import { captionSink } from "./util";
 
 /**
  * "Air" — the minimal baseline.
@@ -79,7 +80,13 @@ export const minimal01: TemplateMeta = {
           spec.headline,
           { family: FONT_TEXT, weight: 800, fontSize: 120, lineHeight: 1.04, align: g.align },
           g.head,
-          { min: 48 * s, max: 172 * s, maxLines: 2, color: theme.fg },
+          {
+            min: 48 * s,
+            max: 172 * s,
+            maxLines: 2,
+            color: theme.fg,
+            onMeasure: captionSink(spec, g.head.x, g.head.y),
+          },
         );
         const bottom = g.head.y + headline.lines.length * headline.fontSize * 1.04;
 
