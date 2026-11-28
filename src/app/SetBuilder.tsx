@@ -15,7 +15,12 @@ import { bestTemplate, sortForTaste } from "../core/taste";
 import type { Tone } from "../core/schema/content";
 import type { TasteVector } from "../core/schema/taste";
 import { loadTaste, saveTaste } from "../store/taste";
-import { saveBlob, zipFiles } from "./download";
+import { buildZip } from "../core/export/zip";
+import type { FeatureGraphic } from "../core/export/zip";
+import { renderFeatureGraphic } from "../core/render/feature";
+import { PROJECT_VERSION } from "../core/schema/project";
+import type { ProjectFile } from "../core/schema/project";
+import { saveBlob } from "./download";
 import { sampleScreens } from "./sample";
 import TasteFlow from "./TasteFlow";
 
@@ -32,15 +37,44 @@ interface Preview {
   height: number;
 }
 
-const TARGETS: Record<Store, RenderTarget[]> = {
+/**
+ * Export targets. `section` is the console section name, copied verbatim into the
+ * ZIP's README so the folder-to-slot mapping cannot be misread.
+ */
+type Target = RenderTarget & { section: string };
+
+const TARGETS: Record<Store, Target[]> = {
   apple: [
-    { id: "iphone-6.9", label: 'iPhone 6.9" — 1320×2868', width: 1320, height: 2868, profile: "ios" },
-    { id: "iphone-6.1", label: 'iPhone 6.1" — 1179×2556', width: 1179, height: 2556, profile: "ios" },
+    {
+      id: "iphone-6.9",
+      label: 'iPhone 6.9" — 1320×2868',
+      width: 1320,
+      height: 2868,
+      profile: "ios",
+      section: 'iPhone 6.9" Display',
+    },
+    {
+      id: "iphone-6.1",
+      label: 'iPhone 6.1" — 1179×2556',
+      width: 1179,
+      height: 2556,
+      profile: "ios",
+      section: 'iPhone 6.1" Display',
+    },
   ],
   play: [
-    { id: "play-phone", label: "Play phone — 1080×1920", width: 1080, height: 1920, profile: "play" },
+    {
+      id: "play-phone",
+      label: "Play phone — 1080×1920",
+      width: 1080,
+      height: 1920,
+      profile: "play",
+      section: "Phone screenshots",
+    },
   ],
 };
+
+const DEFAULT_APP_NAME = "Your app";
 
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
@@ -63,6 +97,7 @@ export default function SetBuilder() {
   );
   const [taste, setTaste] = useState<TasteVector | null>(savedTaste);
   const [tuning, setTuning] = useState(false);
+  const [appName, setAppName] = useState(DEFAULT_APP_NAME);
   const [screens, setScreens] = useState<Screen[]>([]);
   const [analysis, setAnalysis] = useState<ScreenAnalysis[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
@@ -278,6 +313,16 @@ export default function SetBuilder() {
           canvas,
         });
       }
+      // A reasonable app name beats "Your app" in the README, and the filename is
+      // the only hint we have without asking another question.
+      if (appName === DEFAULT_APP_NAME && screens.length === 0) {
+        const guess = (Array.from(files)[0]?.name ?? "")
+          .replace(/\.[^.]+$/, "")
+          .replace(/[-_]+/g, " ")
+          .trim()
+          .slice(0, 40);
+        if (guess) setAppName(guess);
+      }
       setScreens((prev) => [...prev, ...added].slice(0, MAX_SCREENS));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -285,6 +330,7 @@ export default function SetBuilder() {
   }
 
   function useSample() {
+    if (appName === DEFAULT_APP_NAME) setAppName("Sample app");
     const canvases = sampleScreens();
     setScreens(
       canvases.map((canvas, i) => ({
@@ -336,7 +382,42 @@ export default function SetBuilder() {
         onProgress: (done, total) => setProgress({ done, total }),
       });
 
-      const zip = await zipFiles(assets.map((a) => ({ name: a.filename, blob: a.blob })));
+      const project: ProjectFile = {
+        version: PROJECT_VERSION,
+        appName: appName.trim() || DEFAULT_APP_NAME,
+        store,
+        template: { id: templateId, name: getTemplate(templateId).name },
+        tone,
+        seed,
+        generatedAt: new Date().toISOString(),
+        sizes: chosen.map((t) => ({
+          id: t.id,
+          label: t.label,
+          width: t.width,
+          height: t.height,
+          section: t.section,
+        })),
+        content: renderContent,
+      };
+
+      // Play needs a 1024x500 banner that no screenshot slot can produce.
+      let featureGraphic: FeatureGraphic | undefined;
+      if (store === "play") {
+        const heroId = renderContent.slots[0]?.screenId;
+        const hero = orderedScreens.find((s) => s.id === heroId) ?? orderedScreens[0];
+        if (hero) {
+          setProgress({ done: assets.length, total: assets.length + 1 });
+          featureGraphic = await renderFeatureGraphic({
+            appName: project.appName,
+            headline: renderContent.slots[0]?.headline ?? project.appName,
+            screenshot: hero.canvas,
+            palette,
+            seed,
+          });
+        }
+      }
+
+      const zip = await buildZip(assets, project, featureGraphic ? { featureGraphic } : {});
       saveBlob(zip, `shotwright-${store}-${templateId}.zip`);
 
       const metas: AssetMeta[] = assets.map((a) => ({
@@ -349,9 +430,10 @@ export default function SetBuilder() {
       }));
       const validation = validateSet(metas, store);
       const blocking = validation.issues.filter((i) => i.severity === "error");
+
       setNotice(
         blocking.length === 0
-          ? `Exported ${assets.length} PNGs at exact store sizes. All pass the ${store === "apple" ? "App Store" : "Play"} rules.`
+          ? `Exported ${assets.length} screenshots${featureGraphic ? " plus the 1024×500 feature graphic" : ""}. Every file is the exact size the ${store === "apple" ? "App Store" : "Play"} Console accepts, and README.txt says where each one goes.`
           : `Exported ${assets.length} PNGs, but ${blocking.length} would be rejected: ${blocking[0]?.message ?? ""}`,
       );
     } catch (e) {
@@ -362,7 +444,9 @@ export default function SetBuilder() {
     }
   }
 
-  const totalAssets = screens.length * sizeIds.length;
+  // The Play feature graphic is one extra file and is not a screenshot slot.
+  const totalAssets =
+    orderedScreens.length * sizeIds.length + (store === "play" && sizeIds.length > 0 ? 1 : 0);
 
   function applyTaste(vector: TasteVector) {
     setTaste(vector);
@@ -395,6 +479,17 @@ export default function SetBuilder() {
             <option value="apple">App Store (iOS)</option>
             <option value="play">Google Play</option>
           </select>
+        </label>
+
+        <label className="field">
+          <span>App name</span>
+          <input
+            value={appName}
+            maxLength={40}
+            placeholder={DEFAULT_APP_NAME}
+            onChange={(e) => setAppName(e.target.value)}
+            title="Used in manifest.json and README.txt. Not drawn on the images."
+          />
         </label>
 
         <label className="field">
@@ -483,7 +578,7 @@ export default function SetBuilder() {
         <p className="muted small">
           {screens.length === 0
             ? "Add 3–8 screenshots. They are used only here, in your browser."
-            : `${screens.length} screenshot${screens.length === 1 ? "" : "s"} × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}.`}{" "}
+            : `${orderedScreens.length} screenshot${orderedScreens.length === 1 ? "" : "s"} × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}${store === "play" ? " (includes the feature graphic)" : ""}.`}{" "}
           Nothing is uploaded.
         </p>
       </section>

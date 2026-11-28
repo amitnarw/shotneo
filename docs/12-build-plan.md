@@ -303,6 +303,13 @@ App Store Connect / Play Console screens.
 
 **Read:** `09-templates.md §2`
 
+**Prerequisite (decided after T10):** layouts become a shared composition axis, not
+per-template code. A layout ("hero", "device-top", "device-bottom", "split") decides
+where the screenshot sits; the template keeps type, colour, background and frame
+treatment. Adding a layout is then one helper plus golden-hash tests, not eleven
+bespoke draw functions. Refactor the four existing templates first, then build the
+remaining templates on top of it.
+
 Build the remaining 11, in this order: `signal`, `vault`, `direct`, `grid`, `air-play`,
 `paper`, `column`, `spread`, `pop`, `bubble`, `nightfall`.
 

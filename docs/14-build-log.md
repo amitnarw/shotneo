@@ -185,17 +185,71 @@ for every threshold above.
 Verified: 24 new unit tests, and the fixture set ranks as intended — duplicate and
 keyboard and splash and empty excluded, chart in slot 2, map and paywall retained.
 
+### T10 — Export package (2026-11-28)
+
+`src/core/schema/project.ts`, `src/core/export/{manifest,zip}.ts`,
+`src/core/render/feature.ts`.
+
+The ZIP is the product's only output, so it is treated as a document rather than a
+dump of files: folder per exact size, a manifest that describes every entry, and a
+README that names the console screens.
+
+- **Folder-per-size, not a flat pile.** `apple/1320x2868/`, `apple/1179x2556/`,
+  `play/1080x1920/`. Inside a size folder every file is exactly the size the folder
+  claims, so "drag this folder into that slot" is the obvious action.
+- **Filenames carry order, not size.** `01-hero.png` for slot 1, then `02.png`,
+  `03.png`… The size is already the folder name; repeating it in the filename makes
+  re-sorting in a Finder window ambiguous. `01-hero` is special-cased because slot 1
+  is the hero and that is worth saying out loud.
+- **`manifest.json`** has `schemaVersion`, `generatedAt`, app name, store, template
+  id/name, tone, seed, one row per folder (`id`, `width`, `height`, `folder`,
+  `section`, `screenshots`), one row per file (`file`, `slot`, `sizeId`, width,
+  height, `headline`) and `extras` for the feature graphic. Assets are sorted by
+  path so each folder lists its slots in order.
+- **`README.txt`** is generated per store and is the part users actually read. It
+  gives the full path — *App Store Connect > My Apps > Distribution > App Store >
+  Media Manager* — then names each folder and the exact section it belongs in
+  (`iPhone 6.9" Display`, `Phone screenshots (2-8 images)`, `Feature graphic`). The
+  section strings live on the export targets so the README cannot drift from the UI.
+- **Reproducible archive.** Entries are inserted in sorted order and the timestamp
+  comes from the project, so the same inputs produce the same bytes — asserted in a
+  unit test. PNGs are stored at level 0 because they are already deflated.
+- **The Play feature graphic is rendered, not faked.** `renderFeatureGraphic` draws
+  a 1024×500 mesh banner from the app palette, the hero headline, and the hero
+  screenshot bleeding off the right edge at full height. It is the one asset no
+  screenshot slot can produce, so it is rendered after the set and counted in the
+  progress total.
+- **Collision guard.** Two assets resolving to one path throws instead of silently
+  overwriting; a ZIP with a missing slot is worse than a failed download.
+
+Deviations and follow-ups:
+
+- The plan sketched `buildZip(assets, project)`. The feature graphic is not a
+  screenshot slot, so the third argument `extras.featureGraphic` was added rather
+  than pretending it is an asset with slot 0.
+- `ProjectFile` here is part one of T17: identity, sizes and content. Screenshots as
+  data URLs, the taste vector and import validation arrive with T17; the type lives
+  in `schema/project.ts` now so there is no second, differently-shaped export type.
+- The app name is a text field, defaulting to the first uploaded filename. It only
+  appears in the manifest and README — never drawn on an image.
+- Feature graphic bytes (~580 KB) are dominated by the mesh gradient. Well under
+  Play's 8 MB cap; a later optimisation could quantise the mesh, not worth it now.
+
+Verified in headless Chrome by a rewritten `scripts/zip-check.mjs`, which now
+asserts the exact tree, per-folder pixel sizes, colour type 2, that every manifest
+entry exists in the archive, and that the README contains the right store sections.
+
 ### Verification commands
 
 ```bash
-npm test                       # 130 unit tests
+npm test                       # 139 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
 npx tsx scripts/make-fixtures.ts    # regenerate the analyzer fixtures
 npx tsx scripts/analyze-fixtures.ts # analyzer ranking over the fixtures
 node scripts/ui-shots.mjs      # headless Chrome, sample set, one shot per template
-node scripts/zip-check.mjs     # clicks Download, unzips, checks every PNG header
+node scripts/zip-check.mjs     # clicks Download, checks the ZIP tree, sizes, manifest, README
 node scripts/taste-check.mjs   # full calibration flow, including persistence
 ```
 
