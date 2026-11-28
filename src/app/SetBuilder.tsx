@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { analyzeScreens } from "../core/analyze";
 import { usableScreens } from "../core/analyze/rank";
 import { buildPanels } from "../core/copy/select";
@@ -103,6 +104,16 @@ const DEFAULT_APP_NAME = "Your app";
 
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
+const TILE_MODE_KEY = "shotwright.ui.tileMode";
+type TileMode = "grid" | "strip";
+
+function savedTileMode(): TileMode {
+  try {
+    return window.localStorage.getItem(TILE_MODE_KEY) === "strip" ? "strip" : "grid";
+  } catch {
+    return "grid";
+  }
+}
 const MAX_SCREENS = 8;
 /** Used before any screenshot exists, so the gallery still has an order. */
 const FALLBACK_PALETTE = ["#7c6cf0", "#101016", "#f3f3f0"];
@@ -175,6 +186,9 @@ export default function SetBuilder() {
   const [seed, setSeed] = useState(7);
   const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
   const [previews, setPreviews] = useState<Preview[]>([]);
+  /** Selected panel in the preview stage; grid mode is the default. */
+  const [selectedSlot, setSelectedSlot] = useState(1);
+  const [tileMode, setTileMode] = useState<TileMode>(savedTileMode);
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -454,6 +468,21 @@ export default function SetBuilder() {
     },
     [],
   );
+
+  // A blocked storage api must not break the builder; neither should a stale
+  // selection pointing at a panel that no longer exists.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(TILE_MODE_KEY, tileMode);
+    } catch {
+      /* storage disabled: view mode lasts for this session only */
+    }
+  }, [tileMode]);
+
+  useEffect(() => {
+    const count = renderContent.slots.length;
+    setSelectedSlot((current) => (count === 0 ? 1 : Math.min(Math.max(current, 1), count)));
+  }, [renderContent.slots.length]);
 
   /** Drop copy that no longer describes the current inputs. */
   function clearAuthored() {
@@ -947,6 +976,27 @@ export default function SetBuilder() {
     );
   }
 
+  const selectedPanel = renderContent.slots.find((s) => s.slot === selectedSlot);
+  const selectedPreview = previews.find((p) => p.slot === selectedSlot);
+  const selectedRead =
+    selectedPanel?.type === "app" ? byId.get(selectedPanel.screenId ?? "") : undefined;
+  const selectedLint = selectedPanel ? lintCopy(selectedPanel.headline, profile) : null;
+  const selectedTypeLabel = selectedPanel
+    ? `${selectedPanel.type.charAt(0).toUpperCase()}${selectedPanel.type.slice(1)}`
+    : "Panel";
+
+  function onTilesKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const target = event.target as HTMLElement;
+    if (target.closest("input, textarea, select")) return;
+    if (previews.length === 0) return;
+    event.preventDefault();
+    const current = previews.findIndex((p) => p.slot === selectedSlot);
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const next = previews[(Math.max(0, current) + step + previews.length) % previews.length];
+    if (next) setSelectedSlot(next.slot);
+  }
+
   return (
     <>
     <div className="studio-body render-grid">
@@ -1223,7 +1273,82 @@ export default function SetBuilder() {
 
       </section>
 
-      <section className="studio-stage">
+      <section className="studio-stage" data-mode={tileMode}>
+        {screens.length > 0 && (
+          <>
+            <div className="stage-toolbar">
+              <div className="stage-heading">
+                <p className="stage-kicker">
+                  <span className="badge">Slot {selectedSlot}</span>
+                  <span className="muted small"> · {selectedTypeLabel}</span>
+                </p>
+                <h2 className="stage-title">
+                  {selectedPanel?.headline ?? "Your screenshots, made store-ready"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="stage-mode"
+                aria-pressed={tileMode === "strip"}
+                title={
+                  tileMode === "grid"
+                    ? "Show a compact filmstrip of every panel"
+                    : "Show every preview as a card"
+                }
+                onClick={() => setTileMode((mode) => (mode === "grid" ? "strip" : "grid"))}
+              >
+                {tileMode === "grid" ? "Strip view" : "Grid view"}
+              </button>
+            </div>
+
+            <div className="stage-main">
+              {selectedPreview ? (
+                <img
+                  className="stage-preview"
+                  src={selectedPreview.url}
+                  width={selectedPreview.width}
+                  height={selectedPreview.height}
+                  alt={`Selected preview, slot ${selectedSlot}: ${selectedPanel?.headline ?? ""}`}
+                />
+              ) : (
+                <div className="stage-preview stage-placeholder muted small">
+                  Preparing preview…
+                </div>
+              )}
+              <div className="stage-inspector">
+                <p className="stage-descriptor">
+                  {selectedRead?.descriptors.summary ??
+                    (selectedPanel
+                      ? `${selectedTypeLabel} panel — drawn on the theme background, no screenshot needed.`
+                      : "Add screenshots to build a set.")}
+                </p>
+                {selectedRead?.reasons[0] && <p className="muted small">{selectedRead.reasons[0]}</p>}
+                {selectedPanel && (
+                  <label className="field stage-edit">
+                    <span>Headline for slot {selectedSlot}</span>
+                    <input
+                      className={selectedLint?.ok ? "" : "invalid"}
+                      value={selectedPanel.headline}
+                      maxLength={60}
+                      aria-label={`Headline for slot ${selectedSlot}`}
+                      onChange={(e) => setHeadlineEdit(selectedSlot, e.target.value)}
+                    />
+                  </label>
+                )}
+                {selectedLint?.violations[0] && (
+                  <p
+                    className={
+                      selectedLint.violations[0].severity === "error" ? "error small" : "muted small"
+                    }
+                  >
+                    {selectedLint.violations[0].message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
         {error && <p className="error">{error}</p>}
         {notice && <p className="notice">{notice}</p>}
         {aiNote && <p className="muted small">{aiNote}</p>}
@@ -1262,24 +1387,39 @@ export default function SetBuilder() {
               </div>
             )}
 
-            <div className="tiles">
+            <div
+              className="tiles"
+              data-mode={tileMode}
+              role="tablist"
+              aria-label="Panel previews"
+              onKeyDown={onTilesKeyDown}
+            >
               {previews.map((preview) => {
                 const slot = renderContent.slots.find((s) => s.slot === preview.slot);
                 const headline = slot?.headline ?? "";
                 const lint = lintCopy(headline, profile);
                 const read =
                   slot && slot.type === "app" ? byId.get(slot.screenId ?? "") : undefined;
+                const selected = selectedSlot === preview.slot;
                 return (
-                  <article key={preview.slot} className="tile">
+                  <article
+                    key={preview.slot}
+                    className={`tile${selected ? " selected" : ""}`}
+                    role="tab"
+                    aria-selected={selected}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setSelectedSlot(preview.slot)}
+                  >
                     <div className="tile-head">
                       <span className="badge">Slot {preview.slot}</span>
-                      <span className="muted small">
+                      <span className="muted small tile-summary">
                         {read ? read.descriptors.summary : "not analysed"}
                       </span>
                       <button
                         type="button"
                         className="link"
-                        onClick={() => {
+                        onClick={(event) => {
+                          event.stopPropagation();
                           if (slot?.type === "app" && slot.screenId) {
                             removeScreen(slot.screenId);
                           }
@@ -1297,7 +1437,7 @@ export default function SetBuilder() {
                       loading="lazy"
                     />
                     <input
-                      className={lint.ok ? "" : "invalid"}
+                      className={`tile-headline${lint.ok ? "" : " invalid"}`}
                       value={headline}
                       maxLength={60}
                       aria-label={`Headline for slot ${preview.slot}`}
@@ -1305,19 +1445,18 @@ export default function SetBuilder() {
                         setOverrides((prev) => ({ ...prev, [preview.slot]: e.target.value }))
                       }
                     />
-                    {slot?.subhead && <p className="muted small">{slot.subhead}</p>}
-                    {lint.violations[0] && (
-                      <p
-                        className={
-                          lint.violations[0].severity === "error" ? "error small" : "muted small"
-                        }
-                      >
-                        {lint.violations[0].message}
-                      </p>
-                    )}
-                    {read && read.reasons[0] && (
-                      <p className="muted small why">{read.reasons[0]}</p>
-                    )}
+                    <div className="tile-caption">
+                      {slot?.subhead && <p className="muted small">{slot.subhead}</p>}
+                      {lint.violations[0] && (
+                        <p
+                          className={
+                            lint.violations[0].severity === "error" ? "error small" : "muted small"
+                          }
+                        >
+                          {lint.violations[0].message}
+                        </p>
+                      )}
+                    </div>
                   </article>
                 );
               })}

@@ -211,10 +211,129 @@ try {
       (rail.after > 0 && rail.lastBottom <= rail.railBottom + 1);
     assert(scrollable && revealsLast, `${view.name}: A3 rail scrolls to its last child`, JSON.stringify(rail));
 
-    const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
-    const file = `out/ui-layout-${view.name}.png`;
+    const tiles = await evaluate(
+      cdp,
+      `(() => {
+        const list = document.querySelector(".tiles");
+        if (!list) return { error: "no .tiles" };
+        const items = [...list.querySelectorAll(".tile")];
+        const rows = [];
+        for (const item of [...items].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)) {
+          const top = item.getBoundingClientRect().top;
+          let row = rows.find((r) => Math.abs(r.top - top) <= 2);
+          if (!row) { row = { top, heights: [] }; rows.push(row); }
+          row.heights.push(item.getBoundingClientRect().height);
+        }
+        const deltas = rows.map((r) => Math.max(...r.heights) - Math.min(...r.heights));
+        const caption = items[0]?.querySelector(".tile-caption");
+        const selected = [...list.querySelectorAll('[aria-selected="true"]')];
+        return {
+          mode: list.dataset.mode,
+          items: items.length,
+          images: list.querySelectorAll("img").length,
+          inputs: list.querySelectorAll("input").length,
+          rows: rows.length,
+          maxRowDelta: Math.max(...deltas, 0),
+          captionMinHeight: caption ? getComputedStyle(caption).minHeight : null,
+          selectedCount: selected.length,
+          outline: selected[0] ? getComputedStyle(selected[0]).outlineStyle : "none",
+        };
+      })()`,
+    );
+    assert(tiles.error === undefined && tiles.mode === "grid", `${view.name}: grid mode is the default`, JSON.stringify(tiles));
+    assert(
+      tiles.items === 6 && tiles.images === 6 && tiles.inputs === 6,
+      `${view.name}: selector contract holds (one img + input per panel)`,
+      JSON.stringify(tiles),
+    );
+    assert(
+      tiles.maxRowDelta <= 2 && tiles.rows >= 1,
+      `${view.name}: A4 equal tile heights per row`,
+      JSON.stringify(tiles),
+    );
+    assert(
+      tiles.captionMinHeight !== null && parseFloat(tiles.captionMinHeight) > 0,
+      `${view.name}: A5 fixed caption space`,
+      JSON.stringify(tiles),
+    );
+    assert(
+      tiles.selectedCount === 1 && tiles.outline !== "none",
+      `${view.name}: A6 one selected tile with a visible outline`,
+      JSON.stringify(tiles),
+    );
+
+    const arrows = await evaluate(
+      cdp,
+      `(async () => {
+        const list = document.querySelector(".tiles");
+        const selected = list.querySelector('[aria-selected="true"]');
+        if (!selected) return "no selection";
+        selected.focus();
+        const before = selected.getAttribute("aria-selected") === "true" ? [...list.querySelectorAll('.tile')].indexOf(selected) : -1;
+        selected.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        await new Promise((r) => setTimeout(r, 80));
+        const all = [...list.querySelectorAll('.tile')];
+        const after = all.findIndex((t) => t.getAttribute("aria-selected") === "true");
+        return before === 0 && after === 1 ? "moved" : \`before=\${before} after=\${after}\`;
+      })()`,
+    );
+    assert(arrows === "moved", `${view.name}: ArrowRight moves the selection`, arrows);
+
+    await evaluate(cdp, `(() => {
+      const rail = document.querySelector(".controls");
+      if (rail) rail.scrollTop = 0;
+      const stage = document.querySelector(".studio-stage");
+      if (stage) stage.scrollTop = 0;
+      return "ok";
+    })()`);
+    let shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    let file = `out/ui-layout-${view.name}.png`;
     writeFileSync(file, Buffer.from(shot.data, "base64"));
     console.log(`wrote ${file}`);
+
+    const strip = await evaluate(
+      cdp,
+      `(async () => {
+        const toggle = [...document.querySelectorAll("button")].find((b) => /^(Strip view|Grid view)$/.test((b.textContent || "").trim()));
+        if (!toggle) return { error: "no mode toggle" };
+        toggle.click();
+        await new Promise((r) => setTimeout(r, 250));
+        const list = document.querySelector(".tiles");
+        const items = [...list.querySelectorAll(".tile")];
+        return {
+          mode: list.dataset.mode,
+          items: items.length,
+          images: list.querySelectorAll("img").length,
+          inputs: list.querySelectorAll("input").length,
+          widths: items.map((t) => Math.round(t.getBoundingClientRect().width)),
+          selected: list.querySelectorAll('[aria-selected="true"]').length,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      })()`,
+    );
+    assert(
+      strip.error === undefined &&
+        strip.mode === "strip" &&
+        strip.items === 6 &&
+        strip.images === 6 &&
+        strip.inputs === 6 &&
+        strip.selected === 1 &&
+        strip.widths.every((w) => w >= 90 && w <= 100) &&
+        strip.overflow <= 1,
+      `${view.name}: strip mode keeps every panel and input mounted`,
+      JSON.stringify(strip),
+    );
+    shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    file = `out/ui-layout-${view.name}-strip.png`;
+    writeFileSync(file, Buffer.from(shot.data, "base64"));
+    console.log(`wrote ${file}`);
+
+    await evaluate(cdp, `(async () => {
+      const toggle = [...document.querySelectorAll("button")].find((b) => /^(Strip view|Grid view)$/.test((b.textContent || "").trim()));
+      if (toggle) toggle.click();
+      await new Promise((r) => setTimeout(r, 200));
+      return "ok";
+    })()`);
   }
 
   cdp.close();
