@@ -409,6 +409,10 @@ This is the week-1 marketing asset — ship it before the generator if possible.
 
 **Done when:** it correctly reports size, alpha, aspect, count and bytes for both stores.
 
+**Status (2026-11-28):** implemented at `/#/validate`. Alpha is read from the PNG IHDR
+colour type rather than by scanning pixels, aspect is a column, and the other store's
+verdict is summarised before switching. See `scripts/validator-check.mjs`.
+
 ---
 
 ## 17. Project file (T17)

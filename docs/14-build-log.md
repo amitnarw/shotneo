@@ -460,11 +460,45 @@ is written, the download button is held, "Export anyway" saves all 6 PNGs and re
 the acknowledgement; without the fault the ZIP saves immediately and no panel appears.
 Plus 6 unit/SSR tests for the gate and the panel markup.
 
+### T16 — Standalone validator (2026-11-28)
+
+`src/app/ValidatorScreen.tsx`, `src/app/inspect.ts`, hash routing in `src/App.tsx`.
+
+The validator already existed as a "Check sizes" tab. T16 fixed the one thing it got
+wrong and finished the surface around it.
+
+- **Alpha comes from the PNG header, not a pixel scan.** The old code decoded every
+  pixel and looked for `alpha < 255`. A fully opaque RGBA export has no such pixel,
+  so it passed — but Apple rejects the *channel*, and that file is exactly what a
+  designer exports by accident. `hasAlphaChannel` now reads colour type 4/6 at byte 25,
+  over a 33-byte slice, in `src/app/inspect.ts`.
+- **Aspect is a column.** The report shows size, aspect (`2.17:1`), store class, alpha
+  and bytes per file, then the set-level count issues. Aspect was already enforced for
+  Play but invisible until it failed.
+- **Both stores without re-uploading.** The current store gets the full verdict; a
+  one-line summary says what the other store would flag, with a button that re-runs the
+  same files under it. Play allows alpha on screenshots, so switching stores genuinely
+  changes the answer.
+- **A real drop target.** The panel is the dropzone, with dragging state and a hint,
+  instead of a hidden file input. Nothing is read until drop, and nothing is stored.
+- **`/#/validate` is the shareable URL.** No router: the hash selects the tab and is
+  kept in sync with `replaceState`, so the page can be linked from a blog post and the
+  back button does not collect tabs.
+- **Failed reads say so.** Non-images are skipped; if nothing usable arrives the panel
+  says "No images found" rather than silently doing nothing.
+
+Verified by `scripts/validator-check.mjs`: it opens `/#/validate`, makes three PNGs in
+the page (colour types 2, 6 and 2), drops them through a real `DataTransfer`, and
+asserts size, aspect, alpha, bytes, the App Store verdict, the Play summary, the store
+switch, the Play aspect error and that Play accepts the alpha screenshot. Plus 8 unit
+tests for the header and aspect helpers.
+
 ### Verification commands
 
 
+
 ```bash
-npm test                       # 260 unit tests
+npm test                       # 268 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
@@ -478,6 +512,7 @@ node scripts/zip-check.mjs     # clicks Download, checks the ZIP tree, sizes, ma
 node scripts/taste-check.mjs   # full calibration flow, including persistence
 node scripts/copilot-check.mjs # UI with no worker, then with a CORS stand-in worker
 node scripts/validation-check.mjs # alpha gate, acknowledgement, then a clean download
+node scripts/validator-check.mjs  # /#/validate: drop three PNGs, both stores
 # local worker: npx wrangler dev worker/index.ts --port 8787
 #   VITE_COPILOT_URL=http://127.0.0.1:8787/ai/copy npm run dev
 ```

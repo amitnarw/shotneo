@@ -1,11 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SetBuilder from "./app/SetBuilder";
 import ValidatorScreen from "./app/ValidatorScreen";
 
 type Tab = "build" | "check";
 
+function tabFromHash(): Tab {
+  return window.location.hash.replace(/^#\/?/, "") === "validate" ? "check" : "build";
+}
+
 export default function App() {
-  const [tab, setTab] = useState<Tab>("build");
+  const [tab, setTab] = useState<Tab>(tabFromHash);
+
+  // The validator is the shareable page; keep the URL honest so /#/validate can be
+  // linked from a blog post without shipping a router.
+  useEffect(() => {
+    const sync = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  function go(next: Tab) {
+    setTab(next);
+    const hash = next === "check" ? "#/validate" : "#/build";
+    if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
+  }
 
   return (
     <main>
@@ -20,14 +38,14 @@ export default function App() {
           <button
             type="button"
             className={tab === "build" ? "active" : ""}
-            onClick={() => setTab("build")}
+            onClick={() => go("build")}
           >
             Build a set
           </button>
           <button
             type="button"
             className={tab === "check" ? "active" : ""}
-            onClick={() => setTab("check")}
+            onClick={() => go("check")}
           >
             Check sizes
           </button>

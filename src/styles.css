@@ -593,3 +593,18 @@ a {
 .issues .badge {
   margin-right: 2px;
 }
+
+/* Standalone validator (T16): a visible drop target, not a hidden input. */
+.dropzone {
+  border-style: dashed;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.dropzone.over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+}
+
+.dropzone-hint {
+  margin: 10px 0 0;
+}

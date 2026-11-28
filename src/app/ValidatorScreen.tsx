@@ -1,42 +1,51 @@
 import { useState } from "react";
 import { formatBytes, findSize, validateSet } from "../core/specs";
 import type { AssetMeta, SetValidation, Store } from "../core/specs";
+import { formatAspect, hasAlphaChannel } from "./inspect";
+
+/**
+ * The standalone validator.
+ *
+ * Week-one marketing asset as much as a tool: the first thing a suspicious user can
+ * do is check the screenshots they already have, with nothing installed and nothing
+ * uploaded. It reports size, store class, alpha, aspect, bytes and the set-level
+ * count, and can tell them what the *other* store would say before switching.
+ */
 
 interface Inspected {
   asset: AssetMeta;
   name: string;
 }
 
+function storeLabel(store: Store): string {
+  return store === "apple" ? "App Store" : "Google Play";
+}
+
 async function inspect(file: File, store: Store): Promise<Inspected> {
   const bitmap = await createImageBitmap(file);
   const { width, height } = bitmap;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("Canvas 2D is unavailable in this browser.");
-
-  ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
 
-  let hasAlpha = false;
-  if (file.type !== "image/jpeg") {
-    const { data } = ctx.getImageData(0, 0, width, height);
-    for (let i = 3; i < data.length; i += 4) {
-      if (data[i] !== 255) {
-        hasAlpha = true;
-        break;
-      }
-    }
-  }
-
-  canvas.width = 0;
-  canvas.height = 0;
+  // 33 bytes is all the IHDR needs; do not decode a megabyte to read one byte.
+  const header = new Uint8Array(await file.slice(0, 33).arrayBuffer());
 
   return {
     name: file.name,
-    asset: { id: file.name, store, width, height, bytes: file.size, hasAlpha },
+    asset: {
+      id: file.name,
+      store,
+      width,
+      height,
+      bytes: file.size,
+      hasAlpha: hasAlphaChannel(header),
+    },
+  };
+}
+
+function countIssues(validation: SetValidation): { errors: number; warnings: number } {
+  return {
+    errors: validation.issues.filter((issue) => issue.severity === "error").length,
+    warnings: validation.issues.filter((issue) => issue.severity === "warning").length,
   };
 }
 
@@ -44,10 +53,20 @@ export default function ValidatorScreen() {
   const [store, setStore] = useState<Store>("apple");
   const [items, setItems] = useState<Inspected[]>([]);
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const result: SetValidation | null =
-    items.length > 0 ? validateSet(items.map((i) => i.asset), store) : null;
+  const metas = items.map((item) => ({ ...item.asset, store }));
+  const result: SetValidation | null = items.length > 0 ? validateSet(metas, store) : null;
+
+  const other: Store = store === "apple" ? "play" : "apple";
+  const otherResult =
+    items.length > 0
+      ? validateSet(
+          items.map((item) => ({ ...item.asset, store: other })),
+          other,
+        )
+      : null;
 
   async function onFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -56,7 +75,12 @@ export default function ValidatorScreen() {
     try {
       const next: Inspected[] = [];
       for (const file of Array.from(files)) {
+        if (!file.type.startsWith("image/")) continue;
         next.push(await inspect(file, store));
+      }
+      if (next.length === 0) {
+        setError("No images found. Drop PNG or JPEG files.");
+        return;
       }
       setItems((prev) => [...prev, ...next]);
     } catch (e) {
@@ -68,7 +92,19 @@ export default function ValidatorScreen() {
 
   return (
     <>
-      <section className="panel">
+      <section
+        className={`panel dropzone ${dragging ? "over" : ""}`}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          void onFiles(event.dataTransfer.files);
+        }}
+      >
         <div className="row">
           <label>
             Store{" "}
@@ -78,7 +114,7 @@ export default function ValidatorScreen() {
             </select>
           </label>
           <label className="file">
-            Add screenshots
+            {items.length > 0 ? "Add images" : "Choose images"}
             <input
               type="file"
               accept="image/png,image/jpeg"
@@ -92,6 +128,9 @@ export default function ValidatorScreen() {
             </button>
           )}
         </div>
+        <p className="muted small dropzone-hint">
+          Drop PNGs here, or choose files. Nothing is uploaded and nothing is stored.
+        </p>
         {busy && <p className="muted">Reading images…</p>}
         {error && <p className="error">{error}</p>}
       </section>
@@ -103,7 +142,7 @@ export default function ValidatorScreen() {
           </strong>
           <span className="muted">
             {" "}
-            {items.length} image{items.length === 1 ? "" : "s"} checked.
+            {items.length} image{items.length === 1 ? "" : "s"} checked for {storeLabel(store)}.
           </span>
           {result.issues.length > 0 && (
             <ul>
@@ -113,6 +152,18 @@ export default function ValidatorScreen() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {otherResult && (
+            <p className="muted small">
+              As {storeLabel(other)}: {countIssues(otherResult).errors} error
+              {countIssues(otherResult).errors === 1 ? "" : "s"},{" "}
+              {countIssues(otherResult).warnings} warning
+              {countIssues(otherResult).warnings === 1 ? "" : "s"}.{" "}
+              <button type="button" className="link" onClick={() => setStore(other)}>
+                Check as {storeLabel(other)}
+              </button>
+            </p>
           )}
         </section>
       )}
@@ -124,20 +175,22 @@ export default function ValidatorScreen() {
               <tr>
                 <th>File</th>
                 <th>Size</th>
+                <th>Aspect</th>
                 <th>Class</th>
                 <th>Alpha</th>
                 <th>Bytes</th>
               </tr>
             </thead>
             <tbody>
-              {items.map(({ asset, name }) => {
+              {items.map(({ asset, name }, index) => {
                 const spec = findSize(store, asset.width, asset.height);
                 return (
-                  <tr key={name}>
+                  <tr key={`${name}-${index}`}>
                     <td className="name">{name}</td>
                     <td>
                       {asset.width}×{asset.height}
                     </td>
+                    <td>{formatAspect(asset.width, asset.height)}</td>
                     <td>{spec ? spec.deviceClass : <span className="warn">not accepted</span>}</td>
                     <td>{asset.hasAlpha ? <span className="warn">yes</span> : "no"}</td>
                     <td>{formatBytes(asset.bytes)}</td>
