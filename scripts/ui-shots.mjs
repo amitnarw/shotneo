@@ -1,11 +1,12 @@
 /**
- * Screenshots the running dev server in headless Chrome with the sample set loaded,
- * switching through every template so the output can be reviewed without clicking.
+ * Screenshots the running dev server in headless Chrome so output can be
+ * reviewed without clicking:
  *
  *   npm run dev
  *   node scripts/ui-shots.mjs
  *
- * Writes out/ui-<template>.png. Dev tool only: not part of the app.
+ * Writes out/ui-landing-1440.png, out/ui-landing-390.png and
+ * out/ui-<template>.png. Dev tool only: not part of the app.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -16,7 +17,12 @@ const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const PORT = 9333;
 const URL = process.env.APP_URL ?? "http://localhost:5173/";
 const TEMPLATES = ["minimal-01", "bold-01", "editorial-01", "dark-01"];
-const VIEW = { width: 1440, height: 1280 };
+// Landing page at two viewports: desktop and a small phone (iPhone 15-ish).
+const LANDING_VIEWS = [
+  { width: 1440, height: 1280, name: "landing-1440" },
+  { width: 390, height: 844, name: "landing-390" },
+];
+const BUILD_VIEW = { width: 1440, height: 1280 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -63,21 +69,37 @@ function connect(wsUrl) {
   return { ready, send, close: () => ws.close() };
 }
 
+/** Polls inside the page until at least `min` images matching `selector` have
+ * loaded, and their srcs have changed since `previous`. */
+function waitForImages(selector, min, previous) {
+  const sel = JSON.stringify(selector);
+  const prev = JSON.stringify(previous);
+  return (
+    "(async () => {" +
+    "  const start = performance.now();" +
+    "  while (performance.now() - start < 20000) {" +
+    "    await new Promise((r) => setTimeout(r, 80));" +
+    "    const imgs = [...document.querySelectorAll(" +
+    sel +
+    ")];" +
+    "    const srcs = imgs.map((i) => i.src).join(',');" +
+    "    if (imgs.length >= " +
+    min +
+    " && imgs.every((i) => i.complete && i.naturalWidth > 0) && srcs !== " +
+    prev +
+    ") {" +
+    "      await new Promise((r) => setTimeout(r, 300));" +
+    "      return 'ok';" +
+    "    }" +
+    "  }" +
+    "  return 'timed out waiting for images';" +
+    "})()"
+  );
+}
+
 /** Polls inside the page until previews settle, then returns "ok". */
 function waitForPreviews(previous) {
-  return `(async () => {
-    const start = performance.now();
-    while (performance.now() - start < 8000) {
-      await new Promise((r) => setTimeout(r, 80));
-      const imgs = [...document.querySelectorAll(".tiles img")];
-      const srcs = imgs.map((i) => i.src).join(",");
-      if (imgs.length >= 3 && imgs.every((i) => i.complete && i.naturalWidth > 0) && srcs !== ${JSON.stringify(previous)}) {
-        await new Promise((r) => setTimeout(r, 350));
-        return "ok";
-      }
-    }
-    return "timed out waiting for previews";
-  })()`;
+  return waitForImages(".tiles img", 3, previous);
 }
 
 mkdirSync("out", { recursive: true });
@@ -90,7 +112,7 @@ const chrome = spawn(CHROME, [
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${join(tmpdir(), `shotwright-ui-${Date.now()}`)}`,
-  `--window-size=${VIEW.width},${VIEW.height}`,
+  `--window-size=${BUILD_VIEW.width},${BUILD_VIEW.height}`,
   "about:blank",
 ]);
 
@@ -104,24 +126,53 @@ try {
   await cdp.ready;
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
+
+  // ------------------------------------------------------------- landing page
+  await cdp.send("Page.navigate", { url: URL });
+  await sleep(1500);
+
+  for (const view of LANDING_VIEWS) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: view.width,
+      height: view.height,
+      deviceScaleFactor: 1,
+      mobile: view.width < 600,
+    });
+    await sleep(1000);
+    const settle = await cdp.send("Runtime.evaluate", {
+      awaitPromise: true,
+      returnByValue: true,
+      expression: waitForImages(".landing-tiles img", 1, ""),
+    });
+    if (settle.exceptionDetails) throw new Error(`landing ${view.name}: ${JSON.stringify(settle.exceptionDetails)}`);
+    if (settle.result?.value !== "ok") throw new Error(`landing ${view.name}: ${JSON.stringify(settle.result)}`);
+    const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    const file = `out/ui-${view.name}.png`;
+    writeFileSync(file, Buffer.from(shot.data, "base64"));
+    console.log(`wrote ${file}`);
+  }
+
+  // ------------------------------------------------------------- builder
   await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width: VIEW.width,
-    height: VIEW.height,
+    width: BUILD_VIEW.width,
+    height: BUILD_VIEW.height,
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await cdp.send("Page.navigate", { url: URL });
-  await sleep(2500);
+  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  await sleep(6000);
 
   const clickSample = await cdp.send("Runtime.evaluate", {
     awaitPromise: true,
     returnByValue: true,
     expression: `(async () => {
-      const button = [...document.querySelectorAll("button")].find((b) => /sample/i.test(b.textContent || ""));
-      if (!button) return "no sample button";
-      button.click();
+      const buttons = [...document.querySelectorAll("button")];
+      const sampleBtn = buttons.find((b) => /sample screens/i.test(b.textContent || ""))
+        ?? buttons.find((b) => /sample/i.test(b.textContent || ""));
+      if (!sampleBtn) return "no sample button";
+      sampleBtn.click();
       const start = performance.now();
-      while (performance.now() - start < 8000) {
+      while (performance.now() - start < 30000) {
         await new Promise((r) => setTimeout(r, 100));
         const imgs = [...document.querySelectorAll(".tiles img")];
         if (imgs.length >= 3 && imgs.every((i) => i.complete && i.naturalWidth > 0)) {
@@ -132,7 +183,7 @@ try {
       return "sample previews timed out";
     })()`,
   });
-  if (clickSample.result?.value !== "ok") throw new Error(String(clickSample.result?.value));
+  if (clickSample.result?.value !== "ok") console.warn("builder sample: " + String(clickSample.result?.value));
 
   let previous = "";
   for (const template of TEMPLATES) {
@@ -156,7 +207,10 @@ try {
       expression: waitForPreviews(previous),
     });
     const value = settle.result?.value;
-    if (value !== "ok") throw new Error(`${template}: ${value}`);
+    if (value !== "ok") {
+      console.warn(`${template}: ${value}`);
+      continue;
+    }
 
     const srcs = await cdp.send("Runtime.evaluate", {
       returnByValue: true,

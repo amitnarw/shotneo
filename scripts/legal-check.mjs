@@ -100,7 +100,8 @@ try {
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
     source: "globalThis.__SHOTWRIGHT_ADS__ = true;",
   });
-  await cdp.send("Page.navigate", { url: URL });
+  // The tool now lives at #/build; "/" is the landing page.
+  await cdp.send("Page.navigate", { url: URL + "#/build" });
   await sleep(3000);
 
   // ------------------------------------------------------------- ad placement

@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import SetBuilder from "./app/SetBuilder";
+import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
 import { DeviceFramesPage, PrivacyPage } from "./app/LegalPages";
 import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
 import { SPONSOR, adsEnabled } from "./app/ads";
 
-type Route = "build" | "check" | "privacy" | "frames";
+type Route = "landing" | "build" | "check" | "privacy" | "frames";
 
 const HASHES: Record<Route, string> = {
+  landing: "#/",
   build: "#/build",
   check: "#/validate",
   privacy: "#/privacy",
@@ -16,10 +18,12 @@ const HASHES: Record<Route, string> = {
 
 function routeFromHash(): Route {
   const path = window.location.hash.replace(/^#\/?/, "");
+  if (path === "" || path === "landing") return "landing";
   if (path === "validate") return "check";
   if (path === "privacy") return "privacy";
   if (path === "legal/device-frames") return "frames";
-  return "build";
+  if (path === "build") return "build";
+  return "landing";
 }
 
 export default function App() {
@@ -42,31 +46,34 @@ export default function App() {
 
   return (
     <main>
-      <header className="masthead">
-        <div>
-          <h1>shotwright</h1>
-          <p className="muted">
-            Upload screenshots, get store-ready images. Everything runs in your browser.
-          </p>
-        </div>
-        <nav>
-          <button
-            type="button"
-            className={route === "build" ? "active" : ""}
-            onClick={() => go("build")}
-          >
-            Build a set
-          </button>
-          <button
-            type="button"
-            className={route === "check" ? "active" : ""}
-            onClick={() => go("check")}
-          >
-            Check sizes
-          </button>
-        </nav>
-      </header>
+      {route !== "landing" && (
+        <header className="masthead">
+          <div>
+            <h1>shotwright</h1>
+            <p className="muted">
+              Upload screenshots, get store-ready images. Everything runs in your browser.
+            </p>
+          </div>
+          <nav>
+            <button
+              type="button"
+              className={route === "build" ? "active" : ""}
+              onClick={() => go("build")}
+            >
+              Build a set
+            </button>
+            <button
+              type="button"
+              className={route === "check" ? "active" : ""}
+              onClick={() => go("check")}
+            >
+              Check sizes
+            </button>
+          </nav>
+        </header>
+      )}
 
+      {route === "landing" && <LandingScreen onBuild={() => go("build")} />}
       {route === "build" && <SetBuilder />}
       {route === "check" && <ValidatorScreen />}
       {route === "privacy" && <PrivacyPage onBack={() => go("build")} />}
