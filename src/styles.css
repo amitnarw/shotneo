@@ -220,9 +220,21 @@ fieldset.field legend {
 
 .tile-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
+}
+
+.tile-head .link {
+  margin-left: auto;
+}
+
+.why {
+  margin-top: 6px;
+}
+
+.skipped {
+  margin: 8px 0 0;
+  padding-left: 18px;
 }
 
 .badge {

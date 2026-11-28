@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { analyzeScreens } from "../core/analyze";
+import { usableScreens } from "../core/analyze/rank";
 import { buildContent, provisionalKinds } from "../core/copy/select";
 import { lintCopy, lintSet } from "../core/copy/lint";
+import type { ScreenAnalysis } from "../core/schema/analysis";
 import { validateSet } from "../core/specs";
 import type { AssetMeta, Store } from "../core/specs";
 import { ensureFonts } from "../core/render/fonts";
@@ -61,6 +64,8 @@ export default function SetBuilder() {
   const [taste, setTaste] = useState<TasteVector | null>(savedTaste);
   const [tuning, setTuning] = useState(false);
   const [screens, setScreens] = useState<Screen[]>([]);
+  const [analysis, setAnalysis] = useState<ScreenAnalysis[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, string>>({});
   const [seed, setSeed] = useState(7);
   const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
@@ -87,16 +92,76 @@ export default function SetBuilder() {
   /** Calibrated look first, then whatever suits the app's palette. */
   const gallery = useMemo(() => sortForTaste(TEMPLATES, palette, taste), [palette, taste]);
 
+  /**
+   * Analyze every screen once per upload. This is what decides the order, so it
+   * runs before the first preview render; until it lands the builder uses upload
+   * order, which is also the fallback if analysis finds nothing usable.
+   */
+  useEffect(() => {
+    if (screens.length === 0) {
+      setAnalysis([]);
+      setAnalyzing(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAnalyzing(true);
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const result = await analyzeScreens(
+            screens.map((screen) => ({
+              id: screen.id,
+              source: screen.canvas,
+              width: screen.canvas.width,
+              height: screen.canvas.height,
+            })),
+          );
+          if (!cancelled) setAnalysis(result);
+        } catch {
+          if (!cancelled) setAnalysis([]);
+        } finally {
+          if (!cancelled) setAnalyzing(false);
+        }
+      })();
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [screens]);
+
+  const byId = useMemo(() => new Map(analysis.map((a) => [a.id, a])), [analysis]);
+
+  /** Screens in listing order: analyzer slots first, upload order as fallback. */
+  const orderedScreens = useMemo(() => {
+    const usable = usableScreens(analysis);
+    if (usable.length === 0) return screens;
+    const lookup = new Map(screens.map((s) => [s.id, s]));
+    return usable
+      .map((a) => lookup.get(a.id))
+      .filter((s): s is Screen => s !== undefined);
+  }, [analysis, screens]);
+
+  const skipped = useMemo(
+    () => analysis.filter((a) => a.slot === null),
+    [analysis],
+  );
+
   const content = useMemo(
     () =>
       buildContent({
-        kinds: provisionalKinds(screens.length),
-        screenIds: screens.map((s) => s.id),
+        kinds:
+          orderedScreens.length > 0 && orderedScreens.every((s) => byId.has(s.id))
+            ? orderedScreens.map((s) => byId.get(s.id)?.descriptors.kind ?? "unknown")
+            : provisionalKinds(orderedScreens.length),
+        screenIds: orderedScreens.map((s) => s.id),
         tone,
         profile,
         seed,
       }),
-    [screens, tone, profile, seed],
+    [orderedScreens, byId, tone, profile, seed],
   );
 
   /** Content with any user edits applied. Everything downstream renders this. */
@@ -138,7 +203,8 @@ export default function SetBuilder() {
           const next: Preview[] = [];
 
           for (const slot of renderContent.slots) {
-            const screenshot = screens[slot.slot - 1];
+            const screenId = slot.screenId;
+            const screenshot = orderedScreens.find((s) => s.id === screenId);
             if (!screenshot) continue;
             const blob = await renderOne({
               template: getTemplate(templateId),
@@ -178,7 +244,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [screens, renderContent, templateId, store, seed, palette]);
+  }, [orderedScreens, renderContent, templateId, store, seed, palette]);
 
   useEffect(
     () => () => {
@@ -231,8 +297,8 @@ export default function SetBuilder() {
     setError(null);
   }
 
-  function removeScreen(index: number) {
-    setScreens((prev) => prev.filter((_, i) => i !== index));
+  function removeScreen(id: string) {
+    setScreens((prev) => prev.filter((s) => s.id !== id));
     setOverrides({});
   }
 
@@ -454,14 +520,18 @@ export default function SetBuilder() {
                 const slot = renderContent.slots.find((s) => s.slot === preview.slot);
                 const headline = slot?.headline ?? "";
                 const lint = lintCopy(headline, profile);
+                const read = slot ? byId.get(slot.screenId) : undefined;
                 return (
                   <article key={preview.slot} className="tile">
                     <div className="tile-head">
                       <span className="badge">Slot {preview.slot}</span>
+                      <span className="muted small">
+                        {read ? read.descriptors.summary : "not analysed"}
+                      </span>
                       <button
                         type="button"
                         className="link"
-                        onClick={() => removeScreen(preview.slot - 1)}
+                        onClick={() => removeScreen(slot?.screenId ?? "")}
                         title="Remove this screenshot"
                       >
                         Remove
@@ -485,19 +555,37 @@ export default function SetBuilder() {
                     />
                     {slot?.subhead && <p className="muted small">{slot.subhead}</p>}
                     {!lint.ok && <p className="error small">{lint.violations[0]?.message}</p>}
+                    {read && read.reasons[0] && (
+                      <p className="muted small why">{read.reasons[0]}</p>
+                    )}
                   </article>
                 );
               })}
             </div>
 
             {rendering && <p className="muted small">Rendering previews…</p>}
+            {analyzing && <p className="muted small">Reading your screenshots…</p>}
+
+            {analysis.length > 0 && skipped.length > 0 && (
+              <div className="panel">
+                <strong>{skipped.length === 1 ? "One screenshot was left out" : `${skipped.length} screenshots were left out`}</strong>
+                <ul className="skipped">
+                  {skipped.map((a) => (
+                    <li key={a.id} className="muted small">
+                      <span>{screens.find((s) => s.id === a.id)?.name ?? "Screenshot"}:</span>{" "}
+                      {a.reasons[0] ?? "not used"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </>
         )}
       </section>
 
-      {tuning && screens[0] ? (
+      {tuning && orderedScreens[0] ? (
         <TasteFlow
-          screenshot={screens[0].canvas}
+          screenshot={orderedScreens[0].canvas}
           headline={renderContent.slots[0]?.headline ?? "Your app, store-ready"}
           palette={palette}
           seed={seed}

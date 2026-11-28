@@ -100,13 +100,100 @@ Verified in headless Chrome by `scripts/taste-check.mjs`: cards render from the
 user's screenshot, "Neither" introduces an unseen card, four picks finish the flow,
 the look is stored, the gallery re-sorts, and both survive a reload.
 
+### T09 — Analyzer (2026-11-28)
+
+`src/core/schema/analysis.ts` plus `src/core/analyze/{crop,gates,palette,phash,descriptors,rank,index,thresholds}.ts`.
+
+The analyzer is the part that makes ordering feel intelligent without a model, so it
+is the strictest module in the project: every rule is a pure function over an RGBA
+array and a normalised luminance plane, and it is unit-tested in Node with no canvas.
+
+- **One decode at 256 px wide.** `analyzeRaster` takes a small raster; the browser
+  wrapper (`rasterFromSource`) draws the source down once. Nothing downstream needs
+  full resolution to decide that a screenshot has a keyboard in it, and the pass
+  stays well inside the 500 ms budget. `analyzeScreens` yields between screens so a
+  batch does not block the tab.
+- **Crop never invents content loss.** An earlier draft walked inward while rows
+  were flat, which always over-cropped by the search window and ate the app's own
+  header. The final rule is the inverse: take the nominal status-bar/home-indicator
+  inset (132/2556 and 102/2556), and undo it only when more than half of that strip
+  is busy (a full-bleed photo under the status bar). One inset set is used for both
+  platforms; the aspect ratios (2.17 vs 2.22) are too close to guess from.
+- **Keyboard is a full-width boundary counter, not a text-row counter.** Every app
+  has texty rows; a keypad has six or more near-full-width horizontal boundaries in
+  the bottom third. That distinction is what removed the fixture's false negative.
+- **`isEmpty` requires no structure, not just low edges.** It needs low centre edge
+  density, low centre colour variance, low whole-image edge density *and* at most
+  two row runs. A chart with three flat KPI cards is low-contrast but is not empty.
+  The check runs after structural classification, so `isEmpty` can never mask bars,
+  a calendar grid or a CTA.
+- **Splash yields to empty and to structure.** `isSplashOrLogin` requires one or two
+  dominant colour buckets, almost no edges, few content rows, and at most two row
+  runs; otherwise a dark list with flat cards looks exactly like a logo on black.
+- **Bars are flat vertical runs anchored to a common baseline.** Each column
+  contributes its longest constant-luminance run offset from the band background;
+  at least three such runs, two distinct heights, aligned bottoms. Glyph stems fail
+  the length test, full-height cards fail the distinct-heights test.
+- **CTA is a saturated row block.** Contiguous rows at least half-saturated across
+  40%+ of the width, stepping away from the rows above, for at least 2.5% of the
+  height. Counting saturated pixels rather than a contiguous run keeps the white
+  label inside the button from splitting it.
+- **Palette: histogram-seeded k-means, 8 iterations, 5 clusters, ΔE merge under 8.**
+  Near-white and near-black are dropped as chrome unless they hold more than 40% of
+  pixels, so a white app still gets white. `accent` is the most saturated surviving
+  cluster above saturation 0.12, or null for greyscale apps.
+- **dHash is 9×8 block-averaged, 64 bits.** Block averaging (not point sampling)
+  keeps it stable across the two downscale steps. Duplicates are pairs under Hamming
+  6; the lower-scoring member is excluded with an explanation that names the keeper.
+- **Ranking** follows the documented weights, with two hard rules on top: hard
+  exclusions are absolute, and slot 1 and slot 2 must differ in kind. If every screen
+  is flagged the least-flagged screen is kept anyway, with a reason saying so.
+- **Richness was rescaled** after the first UI run reported 12% for a dense list:
+  edge density ×4 + colour variance ×6 puts a dense list near 0.5 and an empty
+  screen near 0.1, which makes the score readable in the UI and meaningful in the
+  ranking.
+
+Wiring in `SetBuilder`:
+
+- Analysis runs once per upload (120 ms debounce) and produces `orderedScreens`
+  (slot order, exclusions removed) and the real `ScreenKind[]` for `buildContent`.
+  `provisionalKinds` is now only the fallback while analysis is running or if it
+  fails.
+- "Remove" is addressed by screen id, not by list index, because the visible order
+  is the analyzer's order, not the upload order.
+- Each tile shows its descriptor summary and the first reason; a panel lists every
+  left-out screenshot with the gate that caught it.
+- The taste flow now tunes on the hero screen (`orderedScreens[0]`).
+
+Deviations and follow-ups:
+
+- `hasPII` is always false: detection needs OCR, which is out of scope for a
+  no-network analyzer. The field stays so the Copilot contract does not change later.
+- The analyzer measures the status-bar crop but the renderer does not apply it yet.
+  Applying it belongs with the templates (they own the screenshot rectangle); until
+  then the UI must not claim the bars were removed, and it does not.
+- `hasDebugBanner`, `hasSystemDialog` and `hasToast` are implemented but have no
+  fixture yet, so they are the least-trusted gates. They only ever *remove* a
+  screenshot, and the "kept anyway" fallback prevents an empty set.
+
+Fixtures are generated by `scripts/make-fixtures.ts` into `tests/fixtures/screens/`
+(list, chart, map, keyboard, empty, paywall, splash, near-duplicate pair) and are
+committed. `scripts/analyze-fixtures.ts` prints the full ranking, and
+`scripts/analyze-debug.ts` prints raw signals and pairwise distances; both were used
+for every threshold above.
+
+Verified: 24 new unit tests, and the fixture set ranks as intended — duplicate and
+keyboard and splash and empty excluded, chart in slot 2, map and paywall retained.
+
 ### Verification commands
 
 ```bash
-npm test                       # 106 unit tests
+npm test                       # 130 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
+npx tsx scripts/make-fixtures.ts    # regenerate the analyzer fixtures
+npx tsx scripts/analyze-fixtures.ts # analyzer ranking over the fixtures
 node scripts/ui-shots.mjs      # headless Chrome, sample set, one shot per template
 node scripts/zip-check.mjs     # clicks Download, unzips, checks every PNG header
 node scripts/taste-check.mjs   # full calibration flow, including persistence
