@@ -1,7 +1,10 @@
 import type { TemplateMeta } from "../schema/template";
 import { minimal01 } from "./minimal-01";
+import { bold01 } from "./bold-01";
+import { editorial01 } from "./editorial-01";
+import { dark01 } from "./dark-01";
 
-export const TEMPLATES: TemplateMeta[] = [minimal01];
+export const TEMPLATES: TemplateMeta[] = [minimal01, bold01, editorial01, dark01];
 
 export function getTemplate(id: string): TemplateMeta {
   const template = TEMPLATES.find((t) => t.id === id);

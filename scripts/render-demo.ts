@@ -4,13 +4,24 @@
  *
  *   npx tsx scripts/render-demo.ts
  */
-import { createCanvas } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { getFrame, type Ctx2D } from "../src/core/render/frames";
 import { themeFromPalette } from "../src/core/render/theme";
-import { minimal01 } from "../src/core/templates/minimal-01";
+import { TEMPLATES, getTemplate } from "../src/core/templates/registry";
 import type { RenderSpec } from "../src/core/schema/template";
 import type { Drawable } from "../src/core/render/canvas";
+
+// Register the serif the browser uses so the preview's headline metrics match.
+// Inter is deliberately not registered: node canvas resolves one face per family,
+// so registering several weights makes every weight render bold. The sans falls
+// back to a system UI font, which is close enough for a composition preview.
+// (Node canvas also cannot read woff2.)
+const files = (pkg: string) => join("node_modules", "@fontsource", pkg, "files");
+GlobalFonts.registerFromPath(
+  join(files("instrument-serif"), "instrument-serif-latin-400-normal.woff"),
+);
 
 const roundRect = (
   ctx: { beginPath(): void; moveTo(x: number, y: number): void; arcTo(a: number, b: number, c: number, d: number, e: number): void; lineTo(x: number, y: number): void; closePath(): void },
@@ -118,6 +129,7 @@ function fakeScreenshot(): Drawable {
 
 function render(
   file: string,
+  templateId: string,
   width: number,
   height: number,
   profile: "ios" | "play",
@@ -144,7 +156,7 @@ function render(
     frame: getFrame("generic-iphone"),
   };
 
-  minimal01.render(ctx as unknown as Ctx2D, spec);
+  getTemplate(templateId).render(ctx as unknown as Ctx2D, spec);
 
   const buffer = canvas.toBuffer("image/png");
   // @napi-rs/canvas always encodes truecolour+alpha (colour type 6). The browser
@@ -158,5 +170,15 @@ function render(
 }
 
 mkdirSync("out", { recursive: true });
-render("out/demo-ios.png", 1320, 2868, "ios", "Build the streak", "Two taps a day, every day");
-render("out/demo-play.png", 1080, 1920, "play", "Build the streak", undefined);
+for (const template of TEMPLATES) {
+  render(
+    `out/${template.id}.png`,
+    template.id,
+    1320,
+    2868,
+    "ios",
+    "Build the streak",
+    "Two taps a day, every day",
+  );
+}
+render("out/demo-play.png", "bold-01", 1080, 1920, "play", "Build the streak", undefined);

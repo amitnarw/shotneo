@@ -16,6 +16,7 @@ Free, no signup, and everything happens in your browser.
 | T04 text engine (wrap, balance, fit) | done (13 tests) |
 | T05 device shells, backgrounds, themes | done |
 | T06 first template ("Air") rendering real PNGs | done |
+| T06b three more style families | done (4 templates, 63 tests) |
 
 ## Run it
 
@@ -35,9 +36,17 @@ npx tsx scripts/render-demo.ts   # writes preview PNGs to out/
 - `src/core/render/` — the renderer: opaque canvas surface, PNG colour-type assertion,
   fonts, word wrap with line balancing, binary-searched text fitting, vector device
   shells, palette-derived themes, deterministic backgrounds.
-- `src/core/templates/` — templates as data + a render function. One so far: `Air`.
+- `src/core/templates/` — templates as data + a render function. Four so far: `Air`
+  (minimal), `Pulse` (bold), `Masthead` (editorial serif), `Afterglow` (dark mesh).
 - `src/app/RenderPreview.tsx` — upload a screenshot, edit the headline, pick a size,
   download the exact-pixel PNG. Colours are sampled from your own screenshot.
+
+## Dev scripts
+
+```bash
+npx tsx scripts/render-demo.ts   # renders every template with a fake app screen
+node scripts/ui-shots.mjs        # screenshots the running dev server per template
+```
 - `src/app/ValidatorScreen.tsx` — check an existing set before uploading it.
 
 ## Invariants worth not breaking
