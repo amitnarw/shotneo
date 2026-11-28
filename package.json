@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:ui": "node scripts/ui-shots.mjs",
+    "check:zip": "node scripts/zip-check.mjs",
+    "check:taste": "node scripts/taste-check.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.0",

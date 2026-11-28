@@ -8,9 +8,13 @@ import { samplePalette } from "../core/render/palette";
 import { previewTarget, renderOne, renderSet } from "../core/render/set";
 import type { RenderTarget } from "../core/render/set";
 import { TEMPLATES, getTemplate } from "../core/templates/registry";
+import { bestTemplate, sortForTaste } from "../core/taste";
 import type { Tone } from "../core/schema/content";
+import type { TasteVector } from "../core/schema/taste";
+import { loadTaste, saveTaste } from "../store/taste";
 import { saveBlob, zipFiles } from "./download";
 import { sampleScreens } from "./sample";
+import TasteFlow from "./TasteFlow";
 
 interface Screen {
   id: string;
@@ -38,15 +42,24 @@ const TARGETS: Record<Store, RenderTarget[]> = {
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
 const MAX_SCREENS = 8;
+/** Used before any screenshot exists, so the gallery still has an order. */
+const FALLBACK_PALETTE = ["#7c6cf0", "#101016", "#f3f3f0"];
 
 function targetIds(store: Store): string[] {
   return TARGETS[store].map((t) => t.id);
 }
 
 export default function SetBuilder() {
+  /** Read once at startup: the gallery should be sorted on first paint. */
+  const savedTaste = useMemo(() => loadTaste(), []);
+
   const [store, setStore] = useState<Store>("apple");
-  const [tone, setTone] = useState<Tone>("bold");
-  const [templateId, setTemplateId] = useState("minimal-01");
+  const [tone, setTone] = useState<Tone>(savedTaste?.tone ?? "bold");
+  const [templateId, setTemplateId] = useState(
+    () => bestTemplate(savedTaste, TEMPLATES)?.id ?? "minimal-01",
+  );
+  const [taste, setTaste] = useState<TasteVector | null>(savedTaste);
+  const [tuning, setTuning] = useState(false);
   const [screens, setScreens] = useState<Screen[]>([]);
   const [overrides, setOverrides] = useState<Record<number, string>>({});
   const [seed, setSeed] = useState(7);
@@ -60,6 +73,19 @@ export default function SetBuilder() {
 
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
+
+  const palette = useMemo(() => {
+    const first = screens[0];
+    if (!first) return FALLBACK_PALETTE;
+    try {
+      return samplePalette(first.canvas);
+    } catch {
+      return FALLBACK_PALETTE;
+    }
+  }, [screens]);
+
+  /** Calibrated look first, then whatever suits the app's palette. */
+  const gallery = useMemo(() => sortForTaste(TEMPLATES, palette, taste), [palette, taste]);
 
   const content = useMemo(
     () =>
@@ -107,9 +133,6 @@ export default function SetBuilder() {
           await ensureFonts();
           if (cancelled) return;
 
-          const first = screens[0];
-          if (!first) return;
-          const palette = samplePalette(first.canvas);
           const target = TARGETS[store][0] as RenderTarget;
           const small = previewTarget(target, PREVIEW_WIDTH);
           const next: Preview[] = [];
@@ -155,7 +178,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [screens, renderContent, templateId, store, seed]);
+  }, [screens, renderContent, templateId, store, seed, palette]);
 
   useEffect(
     () => () => {
@@ -237,9 +260,6 @@ export default function SetBuilder() {
     setError(null);
     try {
       await ensureFonts();
-      const first = screens[0];
-      if (!first) return;
-      const palette = samplePalette(first.canvas);
       const assets = await renderSet({
         template: getTemplate(templateId),
         content: renderContent,
@@ -278,6 +298,21 @@ export default function SetBuilder() {
 
   const totalAssets = screens.length * sizeIds.length;
 
+  function applyTaste(vector: TasteVector) {
+    setTaste(vector);
+    const saved = saveTaste(vector);
+    const best = bestTemplate(vector, TEMPLATES);
+    if (best) setTemplateId(best.id);
+    setTone(vector.tone);
+    setOverrides({});
+    setTuning(false);
+    setNotice(
+      saved
+        ? `Saved your look${best ? ` — ${best.name} is now first in the gallery` : ""}.`
+        : "Look applied. This browser is blocking storage, so it will not be remembered.",
+    );
+  }
+
   return (
     <div className="render-grid">
       <section className="panel controls">
@@ -299,13 +334,26 @@ export default function SetBuilder() {
         <label className="field">
           <span>Template</span>
           <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-            {TEMPLATES.map((t) => (
+            {gallery.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} — {t.family}
+                {t.name} - {t.family}
               </option>
             ))}
           </select>
         </label>
+
+        <button
+          type="button"
+          onClick={() => setTuning(true)}
+          disabled={screens.length === 0}
+          title={
+            screens.length === 0
+              ? "Add a screenshot first: the cards use your own screen."
+              : "Four rounds of three looks, rendered with your screenshot"
+          }
+        >
+          Tune the look
+        </button>
 
         <label className="field">
           <span>Copy tone</span>
@@ -446,6 +494,19 @@ export default function SetBuilder() {
           </>
         )}
       </section>
+
+      {tuning && screens[0] ? (
+        <TasteFlow
+          screenshot={screens[0].canvas}
+          headline={renderContent.slots[0]?.headline ?? "Your app, store-ready"}
+          palette={palette}
+          seed={seed}
+          profile={profile}
+          initial={taste}
+          onApply={applyTaste}
+          onClose={() => setTuning(false)}
+        />
+      ) : null}
     </div>
   );
 }

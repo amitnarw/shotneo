@@ -64,20 +64,52 @@ Two bugs found only by looking at rendered pixels:
 | Gap | Why | Unblocks |
 |---|---|---|
 | Screen kinds are provisional | No analyzer yet | T09 |
-| No taste calibration | Needs the analyzer's palette + kinds and the full template set | T12 |
 | 4 of 12 templates | Ship the engine before the library | T11 |
 | No iPad/feature-graphic sizes | Templates need non-9:16 layout variants | later |
 | No Copilot | Studio must stand alone first | T13 |
 
+### T12 taste calibration
+
+The flow is four rounds of three cards, each a real render of slot 1 with the
+user's own screenshot. Implementation notes, and where it departs from
+`docs/08-taste-calibration.md`:
+
+- **Rounds are derived from the template library, not hard-coded.** Round 1 asks
+  about style family, 2 device, 3 background, 4 density. With four templates the
+  last two rounds can only show two distinct backgrounds; the card picker therefore
+  scores candidates on the round's axis first and visual distance second, so a
+  background round still contrasts flat colour against mesh instead of showing
+  three identical cards.
+- **A pick records the whole card, not one axis.** Templates are fixed bundles, so
+  composing `minimal` typography with `tilt3d` framing would describe a look no
+  template can produce. Taking the whole card means the vector always maps back to a
+  real template (`tasteScore` = 1 for every completed pick).
+- **"Neither" must change the screen.** With four templates and three cards, the
+  only honest retry is to force in the one template that was not shown. The round
+  keeps its question and its axis; only the cards change.
+- **Persistence is defensive by field.** `loadTaste` validates each enum separately
+  and falls back per field, so a hand-edited or older entry degrades to defaults
+  instead of discarding the whole look. Storage is probed with a write because
+  Safari private mode throws on `setItem`.
+- **Applying a look re-sorts the gallery and the copy tone.** The chosen template
+  moves to the top of the `<select>`; the vector's tone is fed into `buildContent`.
+  Nothing about slot order or headline evidence rules changes — taste is preference,
+  not conversion (see `docs/08 §7`).
+
+Verified in headless Chrome by `scripts/taste-check.mjs`: cards render from the
+user's screenshot, "Neither" introduces an unseen card, four picks finish the flow,
+the look is stored, the gallery re-sorts, and both survive a reload.
+
 ### Verification commands
 
 ```bash
-npm test                       # 82 unit tests
+npm test                       # 106 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
 node scripts/ui-shots.mjs      # headless Chrome, sample set, one shot per template
 node scripts/zip-check.mjs     # clicks Download, unzips, checks every PNG header
+node scripts/taste-check.mjs   # full calibration flow, including persistence
 ```
 
 `scripts/zip-check.mjs` is the important one: it proves the product's only output is
