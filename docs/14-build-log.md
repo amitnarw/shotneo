@@ -563,6 +563,40 @@ files found": `vite.config.ts` only matched `tests/**/*.test.ts`. The three
 include now covers `.tsx`, and the suite went from 279 to 292 with no code changes —
 seven tests were silently missing, which is worse than seven failures.
 
+### T19 — Performance pass (2026-11-28)
+
+`scripts/perf-analyze.ts`, `scripts/perf-check.mjs`.
+
+Measured on this machine (Windows desktop, headless Chrome, warm dev server), with a
+4× CPU throttle as a mid-range-phone proxy. These are the numbers the targets are
+judged against, not estimates.
+
+| Measurement | Result | Target |
+|---|---|---|
+| Analyzer, 8 screens (median of 25) | **110 ms** (13.7 ms/screen) | < 500 ms |
+| First result, 3 screens | **0.6 s** | < 4 s |
+| First result, 8 screens | **0.9 s** | < 4 s |
+| First result, 8 screens at 4× CPU | **2.4 s** | < 4 s |
+| Export, 16 assets (8 screens × 2 iOS sizes) | **1.5 s** | — |
+| Heap after 3 create/preview/remove cycles (post-GC) | **3.9 → 4.0 → 4.0 MB** | stable |
+
+Caveats recorded rather than hidden:
+
+- The plan's “48 assets” assumes more size targets than the product currently has. The
+  largest real export is 8 screens × 2 iOS sizes = 16, or 8 + feature graphic on Play.
+  At the measured rate, 48 would be ~4.5 s, well inside 25 s, but that is an
+  extrapolation, not a measurement.
+- 4× CPU throttling is a proxy for a mid-range Android, not a physical device. No
+  Android hardware was available; the number should be re-measured on a real phone
+  before launch.
+- Memory is stable across three cycles (0.1 MB growth after forced GC). The test
+  re-uses the same eight files, which is the realistic “try another look” pattern.
+
+The pass found one real bug: `validateExport` counted files across the whole archive,
+so 8 screens × 2 sizes = 16 tripped Apple's 10-per-class limit and opened the T15 gate
+for a perfectly valid set. Counting is now per size folder, with two tests covering
+16 valid files and 11 in one folder.
+
 ### Verification commands
 
 
@@ -570,8 +604,9 @@ seven tests were silently missing, which is worse than seven failures.
 
 
 
+
 ```bash
-npm test                       # 292 unit tests
+npm test                       # 294 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
@@ -588,6 +623,8 @@ node scripts/validation-check.mjs # alpha gate, acknowledgement, then a clean do
 node scripts/validator-check.mjs  # /#/validate: drop three PNGs, both stores
 node scripts/project-check.mjs    # save, reload, import, pixel-hash equality
 node scripts/legal-check.mjs      # ad placement, privacy and device-frames routes
+npm run perf:analyze              # analyzer CPU over the 8 fixtures
+npm run check:perf                # first result, export, 4x CPU and 3-cycle memory
 # local worker: npx wrangler dev worker/index.ts --port 8787
 #   VITE_COPILOT_URL=http://127.0.0.1:8787/ai/copy npm run dev
 ```

@@ -451,6 +451,11 @@ memory stable across 3 consecutive sets on a mid-range Android.
 
 **Done when:** measured and recorded in the PR.
 
+**Status (2026-11-28):** measured. Analyzer 110 ms for 8 screens; first result 0.6 s
+(3 screens) and 2.4 s at 4× CPU (8 screens); 16 assets export in 1.5 s; heap stable across
+3 cycles. See `scripts/perf-analyze.ts`, `scripts/perf-check.mjs` and the T19 entry in
+`14-build-log.md` for caveats (desktop only, 48-asset figure extrapolated).
+
 ---
 
 ## 20. Android wrapper (T20, post-launch)

@@ -1,14 +1,17 @@
-import { validateAsset, validateSet } from "../core/specs";
+import { findSize, rulesFor, validateAsset } from "../core/specs";
 import type { AssetMeta, SetValidation, Store, ValidationIssue } from "../core/specs";
 import type { RenderedAsset } from "../core/render/set";
 
 /**
  * The last gate before a file is written to disk.
  *
+ * Store count limits are per device class, not per archive. An export of eight screens
+ * at two iPhone sizes is sixteen files but eight screenshots in each console slot, so
+ * counting the archive would reject a perfectly valid set. Asset rules run per file;
+ * count and required-class rules run per size folder.
+ *
  * It is deliberately a pure function over metadata, not over canvas state: the same
  * inputs the ZIP will contain go in, and the exact issues the panel shows come out.
- * The builder calls it after rendering, so "Export anyway" is acknowledging a real
- * report rather than a pre-flight guess.
  */
 
 export interface FeatureGraphicMeta {
@@ -37,9 +40,51 @@ export function screenshotMetas(assets: RenderedAsset[], store: Store): AssetMet
 }
 
 export function validateExport(input: ValidateExportInput): SetValidation {
-  const issues: ValidationIssue[] = [
-    ...validateSet(screenshotMetas(input.assets, input.store), input.store).issues,
-  ];
+  const rules = rulesFor(input.store);
+  const metas = screenshotMetas(input.assets, input.store);
+  const issues: ValidationIssue[] = [];
+
+  for (const meta of metas) issues.push(...validateAsset(meta));
+
+  // Group by exact folder. Each size is uploaded to its own console slot, so each has
+  // its own 3-10 (Apple) or 2-8 (Play) limit.
+  const folders = new Map<string, AssetMeta[]>();
+  for (const meta of metas) {
+    const key = `${meta.width}x${meta.height}`;
+    const list = folders.get(key) ?? [];
+    list.push(meta);
+    folders.set(key, list);
+  }
+
+  for (const [folder, list] of folders) {
+    if (list.length < rules.minCount) {
+      issues.push({
+        code: "count",
+        severity: "error",
+        message: `${folder} has ${list.length} screenshot${list.length === 1 ? "" : "s"}; that slot needs at least ${rules.minCount}.`,
+      });
+    }
+    if (list.length > rules.maxCount) {
+      issues.push({
+        code: "count",
+        severity: "error",
+        message: `${folder} has ${list.length} screenshots; that slot allows at most ${rules.maxCount}.`,
+      });
+    }
+  }
+
+  // A missing required device class is a warning: the console accepts a larger class
+  // and downscales, but it currently lists one iPhone class as required.
+  for (const group of rules.requiredGroups) {
+    const present = metas.some((meta) => findSize(input.store, meta.width, meta.height)?.group === group);
+    if (!present) {
+      issues.push({
+        code: "required",
+        severity: "warning",
+        message: `No ${group} screenshot. Apple currently lists that iPhone class as required.`,
+      });
+    }
+  }
 
   if (input.featureGraphic) {
     const meta: AssetMeta = {
