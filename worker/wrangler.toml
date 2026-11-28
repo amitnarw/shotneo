@@ -1,0 +1,26 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "shotwright-copilot"
+main = "worker/index.ts"
+compatibility_date = "2026-11-01"
+
+# Secrets, set with `wrangler secret put`:
+#   ROUTER_URL       OpenAI-compatible gateway root, e.g. https://router.example.com/v1
+#   ROUTER_KEY       provider key for that gateway
+#   TURNSTILE_SECRET Cloudflare Turnstile secret (optional in local dev)
+#
+# Only provider API keys whose terms permit serving third-party traffic belong in
+# ROUTER_KEY. OAuth-login coding subscriptions are not licensed for this and will be
+# banned. See docs/07-copy-and-ai.md 3.5.
+
+[vars]
+# Model chain, best first. A comma-separated list; each model gets one retry.
+MODELS = "gemini-2.5-flash,groq-llama-3.3-70b,cerebras-llama-3.3-70b"
+DAILY_LIMIT = "30"
+# Replace with your Pages origin before deploying. "*" is safe (no credentials) but
+# lets any site call your quota.
+ALLOWED_ORIGIN = "*"
+
+[[kv_namespaces]]
+binding = "COPY_CACHE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_PREVIEW_KV_NAMESPACE_ID"

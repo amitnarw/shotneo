@@ -344,10 +344,62 @@ Verification: 190 tests (29 new caption tests), typecheck clean, build 335.9 KB 
 asserted "two backgrounds" now asserts "at least two", because a twelve-template shelf
 genuinely offers more variety than the four-template one it was written against.
 
+### T13 — Copilot, optional by construction (2026-11-28)
+
+`src/core/ai/{constants,schema,descriptor,http,probe,client}.ts`, `worker/{index,prompt,schema,router,validate,turnstile,hash,types}.ts`, `worker/wrangler.toml`.
+
+The only component with a per-use cost, so the design goal was not "make AI work" but
+"make AI's absence invisible". Two invariants fall out of that:
+
+- **Every failure is `204`.** No provider, quota exhausted, Turnstile rejected, timeout,
+  malformed model output, an internal throw — the browser sees the same empty response.
+  The UI has no AI error state to show because there is nothing to distinguish.
+- **The payload cannot carry an image.** `buildCopyRequest` accepts
+  `ScreenDescriptor`-shaped values only, and the wire schema has no image, filename, URL
+  or bundle-id field. The headless check also greps the request body for
+  image/base64/canvas and fails if one appears.
+
+What is enforced where:
+
+- **Client** builds the descriptor request, merges per slot, and caches nothing.
+  `mergeCopy` rejects a slot for an unknown/duplicate slot, a banned claim, an
+  over-budget string, a duplicate headline, or a repeated first word in slots 1–3. A
+  rejected slot keeps the template copy; partial success is the normal case.
+- **Worker** adds Turnstile → daily quota → KV cache → model chain → Zod → the same claim
+  linter. Model output is stripped of fences/prose, shape-checked, linted, and slots that
+  fail are dropped. If nothing survives, `204`.
+- **Double lint is deliberate.** The worker sees raw model text; the client may be an
+  older build. Both apply the rules, and neither trusts the other.
+
+Decisions worth recording:
+
+- **App names are not sent unless typed.** The README can use a name guessed from the
+  uploaded filename; the Copilot cannot, because the contract forbids sending filenames.
+  The input carries a one-line note saying so.
+- **Quota fails closed; cache fails open.** If the KV counter cannot be read, the worker
+  returns `204` rather than risk uncapped spend. A cache read/write failure does not stop
+  a generation, which is cheap and already paid for.
+- **One retry per model, 8 s per attempt.** `MODELS` is a comma-separated chain; the
+  first 2xx wins. Worst case stays inside the client's 9 s timeout.
+- **Zod is lazy-loaded.** The validator adds ~89 KB to a bundle whose whole premise is
+  free, instant, client-side use. `probeCopilot` and the request builder are Zod-free, so
+  the main chunk grew only ~6 KB; the AI chunk loads the first time someone clicks.
+- **Turnstile is optional in dev.** No secret means the check is skipped; production sets
+  it with `wrangler secret`. `ALLOWED_ORIGIN` defaults to `*` because the endpoint has no
+  credentials, and the README says to narrow it.
+- **OAuth-login models are explicitly out.** Only provider API keys whose terms permit
+  third-party traffic belong in `ROUTER_KEY`; the worker README repeats this because it
+  is the one misconfiguration that gets keys banned.
+
+Verification: 46 new unit tests (24 client/merge, 22 worker) covering every failure branch,
+plus `scripts/copilot-check.mjs`, which runs the real UI twice in headless Chrome: with no
+worker the button is disabled, the tooltip names templates, and the sample set renders;
+with a CORS stand-in worker the headlines change and the notice reports 3 of 3 accepted.
+
 ### Verification commands
 
 ```bash
-npm test                       # 190 unit tests
+npm test                       # 236 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
@@ -359,6 +411,9 @@ npx tsx scripts/analyze-fixtures.ts # analyzer ranking over the fixtures
 node scripts/ui-shots.mjs      # headless Chrome, sample set, one shot per template
 node scripts/zip-check.mjs     # clicks Download, checks the ZIP tree, sizes, manifest, README
 node scripts/taste-check.mjs   # full calibration flow, including persistence
+node scripts/copilot-check.mjs # UI with no worker, then with a CORS stand-in worker
+# local worker: npx wrangler dev worker/index.ts --port 8787
+#   VITE_COPILOT_URL=http://127.0.0.1:8787/ai/copy npm run dev
 ```
 
 `scripts/zip-check.mjs` is the important one: it proves the product's only output is

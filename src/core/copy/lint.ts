@@ -8,6 +8,25 @@ import { COPY_BUDGETS } from "../schema/content";
  * Policy text changes, so keep the rules boring and the messages explainable.
  */
 
+/**
+ * Display forms of the same rules, handed to the model so it does not have to guess,
+ * and echoed back by the server-side lint. Keep in sync with `BANNED`.
+ */
+export const BANNED_TERMS = [
+  "#1",
+  "no. 1",
+  "number one",
+  "best",
+  "top",
+  "leading",
+  "most popular",
+  "award",
+  "winner",
+  "price",
+  "free",
+  "download now",
+] as const;
+
 const BANNED: Array<{ rule: string; pattern: RegExp }> = [
   { rule: "ranking", pattern: /#\s?1\b/i },
   { rule: "ranking", pattern: /\bno\.?\s?1\b/i },

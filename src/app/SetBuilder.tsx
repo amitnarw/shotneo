@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { analyzeScreens } from "../core/analyze";
 import { usableScreens } from "../core/analyze/rank";
 import { buildContent, provisionalKinds } from "../core/copy/select";
+import { buildCopyRequest } from "../core/ai/descriptor";
+import { probeCopilot } from "../core/ai/probe";
+import type { ContentSpec } from "../core/schema/content";
+import { copilotEndpoint } from "./copilotConfig";
 import { lintCopy, lintSet } from "../core/copy/lint";
 import type { ScreenAnalysis } from "../core/schema/analysis";
 import { validateSet } from "../core/specs";
@@ -98,10 +102,16 @@ export default function SetBuilder() {
   const [taste, setTaste] = useState<TasteVector | null>(savedTaste);
   const [tuning, setTuning] = useState(false);
   const [appName, setAppName] = useState(DEFAULT_APP_NAME);
+  /** Only a name the user typed is sent to the Copilot; filename guesses stay local. */
+  const [appNameSource, setAppNameSource] = useState<"default" | "file" | "user">("default");
   const [screens, setScreens] = useState<Screen[]>([]);
   const [analysis, setAnalysis] = useState<ScreenAnalysis[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, string>>({});
+  const [copilot, setCopilot] = useState<"checking" | "ready" | "unavailable">("checking");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiContent, setAiContent] = useState<{ key: string; spec: ContentSpec } | null>(null);
+  const [aiNote, setAiNote] = useState<string | null>(null);
   const [seed, setSeed] = useState(7);
   const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -113,6 +123,17 @@ export default function SetBuilder() {
 
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
+
+  /** One probe per page load. A failure disables the button, never the builder. */
+  useEffect(() => {
+    let cancelled = false;
+    void probeCopilot({ endpoint: copilotEndpoint() }).then((ready) => {
+      if (!cancelled) setCopilot(ready ? "ready" : "unavailable");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const palette = useMemo(() => {
     const first = screens[0];
@@ -184,7 +205,9 @@ export default function SetBuilder() {
     [analysis],
   );
 
-  const content = useMemo(
+  const contentKey = `${tone}|${profile}|${seed}|${orderedScreens.map((s) => s.id).join(",")}`;
+
+  const libraryContent = useMemo(
     () =>
       buildContent({
         kinds:
@@ -198,6 +221,15 @@ export default function SetBuilder() {
       }),
     [orderedScreens, byId, tone, profile, seed],
   );
+
+  // AI copy is pinned to the input it was written for. A tone, store, seed or set
+  // change makes it stale, and stale copy is worse than template copy.
+  const content = aiContent?.key === contentKey ? aiContent.spec : libraryContent;
+
+  useEffect(() => {
+    setAiContent(null);
+    setAiNote(null);
+  }, [contentKey]);
 
   /** Content with any user edits applied. Everything downstream renders this. */
   const renderContent = useMemo(
@@ -322,7 +354,10 @@ export default function SetBuilder() {
           .replace(/[-_]+/g, " ")
           .trim()
           .slice(0, 40);
-        if (guess) setAppName(guess);
+        if (guess) {
+          setAppName(guess);
+          setAppNameSource("file");
+        }
       }
       setScreens((prev) => [...prev, ...added].slice(0, MAX_SCREENS));
     } catch (e) {
@@ -358,6 +393,65 @@ export default function SetBuilder() {
   function shuffleCopy() {
     setSeed((s) => s + 1);
     setOverrides({});
+    setAiContent(null);
+    setAiNote(null);
+  }
+
+  async function writeWithAi() {
+    if (copilot !== "ready" || orderedScreens.length === 0) return;
+
+    const descriptorScreens = orderedScreens
+      .map((screen, index) => {
+        const read = byId.get(screen.id);
+        return read ? { slot: index + 1, descriptor: read.descriptors } : null;
+      })
+      .filter((entry): entry is { slot: number; descriptor: ScreenAnalysis["descriptors"] } =>
+        entry !== null,
+      );
+
+    if (descriptorScreens.length === 0) {
+      setAiNote("Screenshots are still being read. Try again in a moment.");
+      return;
+    }
+
+    const request = buildCopyRequest({
+      app: {
+        ...(appNameSource === "user" && appName.trim() ? { name: appName.trim() } : {}),
+      },
+      tone,
+      profile,
+      screens: descriptorScreens,
+    });
+
+    setAiBusy(true);
+    setAiNote(null);
+    setNotice(null);
+    try {
+      // Zod and the response validator are only needed when someone asks for AI
+      // copy, so they live in a lazily loaded chunk.
+      const { generateCopy } = await import("../core/ai/client");
+      const outcome = await generateCopy(request, libraryContent, {
+        endpoint: copilotEndpoint(),
+      });
+
+      if (outcome.status === "ok") {
+        const total = libraryContent.slots.length;
+        const wrote = outcome.merged.accepted.length;
+        const kept = total - wrote;
+        setAiContent({ key: contentKey, spec: outcome.merged.content });
+        setNotice(
+          `AI wrote ${wrote} of ${total} headline${total === 1 ? "" : "s"}.${kept > 0 ? ` ${kept} kept the template copy.` : ""}`,
+        );
+      } else if (outcome.status === "rejected") {
+        setAiNote("AI answered, but nothing passed the store rules. Template copy is unchanged.");
+      } else if (outcome.status === "invalid") {
+        setAiNote("AI sent something unusable. Template copy is unchanged.");
+      } else {
+        setAiNote("AI did not answer just now. Template copy is unchanged.");
+      }
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   async function download() {
@@ -449,6 +543,17 @@ export default function SetBuilder() {
   const totalAssets =
     orderedScreens.length * sizeIds.length + (store === "play" && sizeIds.length > 0 ? 1 : 0);
 
+  const copilotTitle =
+    screens.length === 0
+      ? "Add a screenshot first."
+      : copilot === "checking"
+        ? "Checking whether AI is available..."
+        : copilot === "unavailable"
+          ? "AI is unavailable - using templates."
+          : analyzing
+            ? "Reading your screenshots first..."
+            : "Write the headlines from your screen summaries. Text only; images never leave this device.";
+
   function applyTaste(vector: TasteVector) {
     setTaste(vector);
     const saved = saveTaste(vector);
@@ -488,9 +593,15 @@ export default function SetBuilder() {
             value={appName}
             maxLength={40}
             placeholder={DEFAULT_APP_NAME}
-            onChange={(e) => setAppName(e.target.value)}
-            title="Used in manifest.json and README.txt. Not drawn on the images."
+            onChange={(e) => {
+              setAppName(e.target.value);
+              setAppNameSource("user");
+            }}
+            title="Used in manifest.json and README.txt. Sent to AI only if you type it."
           />
+          <span className="muted small">
+            Local only. The AI sees this only when you type it here, and never an image.
+          </span>
         </label>
 
         <label className="field">
@@ -573,8 +684,20 @@ export default function SetBuilder() {
           Shuffle headlines
         </button>
 
+        <button
+          type="button"
+          onClick={() => void writeWithAi()}
+          disabled={
+            screens.length === 0 || copilot !== "ready" || aiBusy || analyzing
+          }
+          title={copilotTitle}
+        >
+          {aiBusy ? "Writing headlines..." : aiContent ? "Rewrite with AI" : "Write with AI"}
+        </button>
+
         {error && <p className="error">{error}</p>}
         {notice && <p className="notice">{notice}</p>}
+        {aiNote && <p className="muted small">{aiNote}</p>}
 
         <p className="muted small">
           {screens.length === 0

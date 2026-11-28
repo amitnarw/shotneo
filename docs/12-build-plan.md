@@ -362,6 +362,10 @@ OAuth-login models intended for individual coding use — see `07-copy-and-ai.md
 **Done when:** with the worker unavailable, the button is disabled with a tooltip and Studio
 is unaffected; with it available, headlines change and every fallback branch has a test.
 
+**Status (2026-11-28):** implemented. Failure is always `204`; the client payload is built
+from `ScreenDescriptor` only; Zod is lazily loaded so the main bundle stays ~342 KB. See
+`14-build-log.md` T13 and `worker/README.md` for deployment.
+
 ---
 
 ## 14. Claim linter (T14)
