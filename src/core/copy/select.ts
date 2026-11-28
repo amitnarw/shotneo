@@ -1,8 +1,17 @@
 import { hashSeed, mulberry32 } from "../render/rng";
 import { COPY_BUDGETS } from "../schema/content";
-import type { ContentSpec, ContentSlot, Phrase, ScreenKind, Tone } from "../schema/content";
+import type { LayoutKind } from "../schema/template";
+import type {
+  ContentSpec,
+  ContentSlot,
+  PanelType,
+  Phrase,
+  ScreenKind,
+  Tone,
+} from "../schema/content";
 import { PHRASES, SCREEN_KINDS } from "./phrases";
-import { layoutRhythm } from "./rhythm";
+import { layoutRhythm, panelLayouts } from "./rhythm";
+import { panelPhrase } from "./panels";
 
 export interface ContentInput {
   /** One screen kind per ordered slot. */
@@ -133,14 +142,171 @@ export function buildContent(input: ContentInput): ContentSpec {
 
     slots.push({
       slot,
+      type: "app",
       screenId: input.screenIds[index] ?? `screen-${slot}`,
       headline: phrase.h,
-      subhead: budgets.subhead > 0 && phrase.s ? phrase.s : null,
+      subhead: budgets.subhead > 0 ? (phrase.s ?? null) : null,
       layout: layouts[index] ?? "hero",
     });
   });
 
   return { slots, tone: input.tone, source: "library" };
+}
+
+export interface PanelBuildInput {
+  /** One panel type per ordered slot. */
+  kinds: PanelType[];
+  screenIds: string[];
+  /** Optional analyzer screen kinds, aligned to the app panels in order. */
+  screenKinds?: ScreenKind[];
+  tone: Tone;
+  profile: "ios" | "play";
+  /** Same seed + same input must always produce the same copy. */
+  seed: number;
+}
+
+function pickScreenId(screenIds: string[], appIndex: number): string | null {
+  if (screenIds.length === 0) return null;
+  return screenIds[appIndex % screenIds.length] ?? null;
+}
+
+function appKind(screenKinds: ScreenKind[] | undefined, appIndex: number): ScreenKind {
+  if (screenKinds && screenKinds[appIndex] !== undefined) {
+    return screenKinds[appIndex];
+  }
+  return PROVISIONAL_KINDS[appIndex % PROVISIONAL_KINDS.length] as ScreenKind;
+}
+
+/**
+ * Build a discriminated panel set from an ordered list of panel types.
+ *
+ * Panels can outnumber screenshots: only `app` and `compare` panels reference an
+ * uploaded screen. Every other panel draws copy on the theme background, so a set
+ * can be longer than the screenshot library.
+ *
+ * - `app` panels: screenId taken from `screenIds` in order, wrapping to the first
+ *   screen when there are more app panels than screens. Copy from `PHRASES`, keyed
+ *   by the screen's analyzer kind (or a provisional kind).
+ * - `stat` panels: no generated copy — value and label are left blank for the user.
+ * - `statement`, `feature`, `proof`, `cta`: copy from `PANEL_PHRASES[type][tone]`.
+ * - Layout: hero for everything except `app` (rhythm-derived) and `compare`
+ *   (split rhythm when a before/after pair exists).
+ *
+ * Deterministic: the same seed and input always produce the same slots.
+ */
+export function buildPanels(input: PanelBuildInput): ContentSpec {
+  const budgets = COPY_BUDGETS[input.profile];
+  const layouts = panelLayouts(input.kinds);
+  const used = new Set<string>();
+  const firstWords = new Set<string>();
+  const slots: ContentSlot[] = [];
+  let appIndex = 0;
+
+  input.kinds.forEach((type, index) => {
+    const slot = index + 1;
+    const layout = layouts[index] ?? "hero";
+
+    if (type === "app") {
+      const screenId = pickScreenId(input.screenIds, appIndex);
+      const kind = appKind(input.screenKinds, appIndex);
+      appIndex += 1;
+
+      const phrase = pickPhrase({
+        kind,
+        tone: input.tone,
+        seed: input.seed,
+        slot,
+        used,
+        firstWords,
+        maxHeadline: budgets.headline,
+        maxSubhead: budgets.subhead,
+      });
+
+      used.add(phrase.h.toLowerCase());
+      firstWords.add(firstWord(phrase.h));
+
+      slots.push({
+        slot,
+        type: "app",
+        screenId,
+        headline: phrase.h,
+        subhead: budgets.subhead > 0 && phrase.s ? phrase.s : null,
+        layout,
+      });
+      return;
+    }
+
+    if (type === "compare") {
+      const layout = compareLayout(input.kinds, index);
+      slots.push({
+        slot,
+        type: "compare",
+        headline: "",
+        subhead: null,
+        layout,
+        beforeScreenId: null,
+        afterScreenId: null,
+        beforeLabel: "",
+        afterLabel: "",
+      });
+      return;
+    }
+
+    if (type === "stat") {
+      // Statistcis are user-typed only: we never generate a value, label or
+      // headline for a stat panel.
+      slots.push({
+        slot,
+        type: "stat",
+        headline: "",
+        subhead: null,
+        layout,
+        value: "",
+        label: "",
+      });
+      return;
+    }
+
+    if (type === "cta") {
+      const phrase = panelPhrase("cta", input.tone, input.seed, index);
+      slots.push({
+        slot,
+        type: "cta",
+        headline: phrase.headline,
+        subhead: null,
+        layout,
+        line: phrase.headline,
+        sub: phrase.sub ?? null,
+      });
+      return;
+    }
+
+    const phrase = panelPhrase(type, input.tone, input.seed, index);
+    const headline = phrase.headline;
+    used.add(headline.toLowerCase());
+    firstWords.add(firstWord(headline));
+
+    slots.push({
+      slot,
+      type,
+      headline,
+      subhead: budgets.subhead > 0 ? (phrase.sub ?? null) : null,
+      layout,
+    });
+  });
+
+  return { slots, tone: input.tone, source: "library" };
+}
+
+function compareLayout(kinds: PanelType[], index: number): LayoutKind {
+  // A compare panel is two screenshots side by side. Use a split rhythm layout
+  // when a neighbour is also a compare or app panel, otherwise fall back to hero.
+  const previous = kinds[index - 1];
+  const next = kinds[index + 1];
+  if (previous === "compare" || previous === "app" || next === "compare" || next === "app") {
+    return "split";
+  }
+  return "hero";
 }
 
 /**

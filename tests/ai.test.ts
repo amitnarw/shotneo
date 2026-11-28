@@ -17,10 +17,10 @@ const BASE: ContentSpec = {
   tone: "bold",
   source: "library",
   slots: [
-    { slot: 1, screenId: "a", headline: "Own every task", subhead: "One list", layout: "hero" },
-    { slot: 2, screenId: "b", headline: "Watch it climb", subhead: null, layout: "device-top" },
-    { slot: 3, screenId: "c", headline: "Set it once", subhead: null, layout: "media" },
-    { slot: 4, screenId: "d", headline: "Quietly brilliant", subhead: null, layout: "split" },
+    { slot: 1, type: "app", screenId: "a", headline: "Own every task", subhead: "One list", layout: "hero" },
+    { slot: 2, type: "app", screenId: "b", headline: "Watch it climb", subhead: null, layout: "device-top" },
+    { slot: 3, type: "app", screenId: "c", headline: "Set it once", subhead: null, layout: "media" },
+    { slot: 4, type: "app", screenId: "d", headline: "Quietly brilliant", subhead: null, layout: "split" },
   ],
 };
 
@@ -138,7 +138,9 @@ describe("mergeCopy", () => {
     expect(result.content.slots[0]?.subhead).toBe("Patterns, not guesses");
     // Layout and screen binding are untouched by AI.
     expect(result.content.slots[0]?.layout).toBe("hero");
-    expect(result.content.slots[2]?.screenId).toBe("c");
+    const third = result.content.slots[2];
+    expect(third?.type).toBe("app");
+    if (third?.type === "app") expect(third.screenId).toBe("c");
   });
 
   it("rejects a banned claim on Play and keeps the template line", () => {

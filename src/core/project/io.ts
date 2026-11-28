@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
 import type { ProjectDocument } from "../schema/project";
+import type { Tone } from "../schema/content";
 
 /**
  * Project import.
@@ -28,20 +29,6 @@ const screenshotSchema = z.object({
     }),
 });
 
-const slotSchema = z.object({
-  slot: z.number().int().min(1).max(8),
-  screenId: z.string().min(1),
-  headline: z.string().min(1).max(80),
-  subhead: z.string().max(120).nullable(),
-  layout: layoutSchema,
-});
-
-const contentSchema = z.object({
-  tone: toneSchema,
-  source: z.enum(["library", "ai", "user"]),
-  slots: z.array(slotSchema).min(1).max(8),
-});
-
 const sizeSchema = z.object({
   id: z.string().min(1).max(60),
   label: z.string().min(1).max(120),
@@ -59,6 +46,80 @@ const tasteSchema = z.object({
   colourTreatment: z.enum(["monochrome", "accent", "duotone", "full"]),
   tone: toneSchema,
   confidence: z.number().min(0).max(1),
+});
+
+// ---------------------------------------------------------------------------
+// v2 slot schema — a discriminated union on `type`.
+// ---------------------------------------------------------------------------
+
+const baseSlot = z.object({
+  slot: z.number().int().min(1).max(10),
+  headline: z.string().min(1).max(80),
+  subhead: z.string().max(120).nullable(),
+  layout: layoutSchema,
+  icon: z.string().max(80).nullable().optional(),
+});
+
+const appPanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("app"),
+  screenId: z.string().nullable(),
+});
+
+const statementPanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("statement"),
+});
+
+const featurePanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("feature"),
+});
+
+const statPanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("stat"),
+  value: z.string().max(80),
+  label: z.string().max(80),
+});
+
+const proofPanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("proof"),
+  quote: z.string().max(240).nullable().optional(),
+  source: z.string().max(120).nullable().optional(),
+});
+
+const comparePanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("compare"),
+  beforeScreenId: z.string().nullable(),
+  afterScreenId: z.string().nullable(),
+  beforeLabel: z.string().max(80),
+  afterLabel: z.string().max(80),
+});
+
+const ctaPanelSchema = z.object({
+  ...baseSlot.shape,
+  type: z.literal("cta"),
+  line: z.string().min(1).max(80),
+  sub: z.string().max(120).nullable(),
+});
+
+const slotSchema = z.discriminatedUnion("type", [
+  appPanelSchema,
+  statementPanelSchema,
+  featurePanelSchema,
+  statPanelSchema,
+  proofPanelSchema,
+  comparePanelSchema,
+  ctaPanelSchema,
+]);
+
+const contentSchema = z.object({
+  tone: toneSchema,
+  source: z.enum(["library", "ai", "user"]),
+  slots: z.array(slotSchema).min(1).max(10),
 });
 
 const documentSchema = z.object({
@@ -80,9 +141,63 @@ const documentSchema = z.object({
   taste: tasteSchema.nullable(),
 });
 
+// ---------------------------------------------------------------------------
+// v1 schema (pre-P1). Slots had no `type`; every slot was an `app` panel.
+// ---------------------------------------------------------------------------
+
+const v1SlotSchema = z.object({
+  slot: z.number().int().min(1).max(8),
+  screenId: z.string().min(1),
+  headline: z.string().min(1).max(80),
+  subhead: z.string().max(120).nullable(),
+  layout: layoutSchema,
+});
+
+const v1ContentSchema = z.object({
+  tone: toneSchema,
+  source: z.enum(["library", "ai", "user"]),
+  slots: z.array(v1SlotSchema).min(1).max(8),
+});
+
+const v1DocumentSchema = z.object({
+  kind: z.literal(PROJECT_KIND),
+  version: z.literal(1),
+  appName: z.string().min(1).max(60),
+  store: z.enum(["apple", "play"]),
+  template: z.object({
+    id: z.string().min(1).max(60),
+    name: z.string().min(1).max(60),
+  }),
+  tone: toneSchema,
+  seed: z.number().int(),
+  generatedAt: z.string().min(1).max(40),
+  sizes: z.array(sizeSchema).min(1).max(12),
+  content: v1ContentSchema,
+  screenshots: z.array(screenshotSchema).min(1).max(8),
+  palette: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).min(1).max(8),
+  taste: tasteSchema.nullable(),
+});
+
 export type ParseProjectResult =
   | { ok: true; doc: ProjectDocument }
   | { ok: false; error: string };
+
+type V1Content = z.infer<typeof v1ContentSchema>;
+interface V1ProjectDocument {
+  kind: typeof PROJECT_KIND;
+  version: 1;
+  appName: string;
+  store: "apple" | "play";
+  template: { id: string; name: string };
+  tone: Tone;
+  seed: number;
+  generatedAt: string;
+  sizes: z.infer<typeof sizeSchema>[];
+  content: V1Content;
+  screenshots: z.infer<typeof screenshotSchema>[];
+  palette: string[];
+  taste: z.infer<typeof tasteSchema> | null;
+}
 
 function readVersion(raw: unknown): number | null {
   if (!raw || typeof raw !== "object") return null;
@@ -94,6 +209,15 @@ function readKind(raw: unknown): string | null {
   if (!raw || typeof raw !== "object") return null;
   const value = (raw as Record<string, unknown>).kind;
   return typeof value === "string" ? value : null;
+}
+
+function failParse(error: z.ZodError): { ok: false; error: string } {
+  const first = error.issues[0];
+  const where = first?.path.join(".") || "the file";
+  return {
+    ok: false,
+    error: `This project is damaged at ${where}: ${first?.message ?? "unexpected value"}.`,
+  };
 }
 
 export function parseProject(text: string): ParseProjectResult {
@@ -112,7 +236,21 @@ export function parseProject(text: string): ParseProjectResult {
   }
 
   const version = readVersion(raw);
-  if (version !== PROJECT_VERSION) {
+  let doc: ProjectDocument;
+
+  if (version === 1) {
+    const parsed = v1DocumentSchema.safeParse(raw);
+    if (!parsed.success) return failParse(parsed.error);
+    doc = migrateV1toV2(parsed.data as V1ProjectDocument);
+    // Defence in depth: a migrated document must validate as v2.
+    const validated = documentSchema.safeParse(doc);
+    if (!validated.success) return failParse(validated.error);
+    doc = validated.data as ProjectDocument;
+  } else if (version === PROJECT_VERSION) {
+    const parsed = documentSchema.safeParse(raw);
+    if (!parsed.success) return failParse(parsed.error);
+    doc = parsed.data as ProjectDocument;
+  } else {
     return {
       ok: false,
       error:
@@ -121,18 +259,6 @@ export function parseProject(text: string): ParseProjectResult {
           : `This project was made with version ${version}; this build opens version ${PROJECT_VERSION}.`,
     };
   }
-
-  const parsed = documentSchema.safeParse(raw);
-  if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    const where = first?.path.join(".") || "the file";
-    return {
-      ok: false,
-      error: `This project is damaged at ${where}: ${first?.message ?? "unexpected value"}.`,
-    };
-  }
-
-  const doc = parsed.data as ProjectDocument;
 
   const ids = new Set<string>();
   for (const shot of doc.screenshots) {
@@ -143,15 +269,52 @@ export function parseProject(text: string): ParseProjectResult {
   }
 
   for (const slot of doc.content.slots) {
-    if (!ids.has(slot.screenId)) {
-      return {
-        ok: false,
-        error: `Slot ${slot.slot} points at a screenshot that is not in this project.`,
-      };
+    const refs: string[] = [];
+    if (slot.type === "app" && slot.screenId) refs.push(slot.screenId);
+    if (slot.type === "compare") {
+      if (slot.beforeScreenId) refs.push(slot.beforeScreenId);
+      if (slot.afterScreenId) refs.push(slot.afterScreenId);
+    }
+    for (const ref of refs) {
+      if (!ids.has(ref)) {
+        return {
+          ok: false,
+          error: `Slot ${slot.slot} points at a screenshot that is not in this project.`,
+        };
+      }
     }
   }
 
   return { ok: true, doc };
+}
+
+export function migrateV1toV2(doc: V1ProjectDocument): ProjectDocument {
+  return {
+    kind: doc.kind,
+    version: PROJECT_VERSION,
+    appName: doc.appName,
+    store: doc.store,
+    template: doc.template,
+    tone: doc.tone,
+    seed: doc.seed,
+    generatedAt: doc.generatedAt,
+    sizes: doc.sizes,
+    content: {
+      tone: doc.content.tone,
+      source: doc.content.source,
+      slots: doc.content.slots.map((slot) => ({
+        type: "app" as const,
+        screenId: slot.screenId,
+        headline: slot.headline,
+        subhead: slot.subhead,
+        layout: slot.layout,
+        slot: slot.slot,
+      })),
+    },
+    screenshots: doc.screenshots,
+    palette: doc.palette,
+    taste: doc.taste,
+  };
 }
 
 export function serializeProject(doc: ProjectDocument): string {

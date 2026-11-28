@@ -14,7 +14,7 @@ import type { TasteVector } from "./taste";
  * key is not enough.
  */
 
-export const PROJECT_VERSION = 1;
+export const PROJECT_VERSION = 2;
 export const PROJECT_KIND = "shotwright.project";
 
 export interface ExportSize {

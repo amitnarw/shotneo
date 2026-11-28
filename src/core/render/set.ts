@@ -2,8 +2,10 @@ import { createElementSurface, exportElementPng, pngHasAlpha } from "./canvas";
 import type { Drawable } from "./canvas";
 import { frameForAspect } from "./frames";
 import { themeFromPalette } from "./theme";
-import type { ContentSpec } from "../schema/content";
-import type { LayoutKind, Profile, TemplateMeta } from "../schema/template";
+import type { ContentSpec, ContentSlot } from "../schema/content";
+import type { LayoutKind, Profile, RenderSpec, TemplateMeta } from "../schema/template";
+import type { PanelStyleOverride } from "../schema/style";
+import { renderPanel } from "./panels";
 
 /** One output size the user asked for. */
 export interface RenderTarget {
@@ -24,6 +26,8 @@ export interface RenderedAsset {
   bytes: number;
   /** True when the PNG header declares an alpha channel. Apple rejects those. */
   hasAlpha: boolean;
+  /** Measured caption boxes for this asset, populated by templates and panel renderers. */
+  captions?: Array<{ x: number; y: number; w: number; h: number }>;
 }
 
 export interface PlannedAsset {
@@ -69,6 +73,13 @@ export interface RenderOneInput {
   palette: string[];
   seed: number;
   layout?: LayoutKind;
+  /** The panel being rendered. When set and not `app`, the panel renderer
+   * draws instead of the template. */
+  panel?: ContentSlot | null;
+  /** Optional per-panel style override. */
+  style?: PanelStyleOverride | null;
+  /** Caption boxes are collected here by the renderer. */
+  captions?: Array<{ x: number; y: number; w: number; h: number }>;
 }
 
 /**
@@ -79,9 +90,10 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
   const { target } = input;
   const { canvas, ctx } = createElementSurface(target.width, target.height);
   const theme = themeFromPalette(input.palette, "auto");
+  const captions = input.captions ?? [];
 
   try {
-    input.template.render(ctx, {
+    const spec: RenderSpec = {
       width: target.width,
       height: target.height,
       profile: target.profile,
@@ -93,7 +105,15 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       seed: input.seed,
       frame: frameForAspect(input.screenshot.width, input.screenshot.height),
       layout: input.layout ?? "hero",
-    });
+      captions,
+    };
+
+    if (input.panel && input.panel.type !== "app") {
+      renderPanel(ctx, spec, input.panel, input.style ?? null);
+    } else {
+      input.template.render(ctx, spec);
+    }
+
     return await exportElementPng(canvas, { w: target.width, h: target.height });
   } finally {
     // Free the backing store immediately; a set can hold ten 1320x2868 surfaces.
@@ -118,10 +138,14 @@ export interface RenderSetInput {
  *
  * Sequential on purpose: ten parallel 1320x2868 canvases would exhaust memory on a
  * mid-range phone, and this work is entirely local so there is nothing to gain.
+ *
+ * Screenshot lookup only happens for `app` and `compare` panels; every other panel
+ * renders without a screenshot, so panels can outnumber screenshots.
  */
 export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]> {
   const plan = planAssets(input.content, input.targets);
   const assets: RenderedAsset[] = [];
+  const fallback = input.screens.values().next().value;
 
   for (let i = 0; i < plan.length; i++) {
     const item = plan[i];
@@ -131,10 +155,18 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
     const target = input.targets.find((t) => t.id === item.sizeId);
     if (!slot || !target) continue;
 
-    const screenshot =
-      input.screens.get(slot.screenId) ??
-      input.screens.values().next().value ??
-      missingScreenshot();
+    let screenshot: Drawable | undefined;
+    if (slot.type === "app" || slot.type === "compare") {
+      const screenId = slot.type === "app" ? slot.screenId : slot.beforeScreenId;
+      screenshot =
+        input.screens.get(screenId ?? "") ??
+        fallback ??
+        missingScreenshot();
+    } else {
+      screenshot = missingScreenshot();
+    }
+
+    const captions: Array<{ x: number; y: number; w: number; h: number }> = [];
 
     const blob = await renderOne({
       template: input.template,
@@ -145,6 +177,9 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       palette: input.palette,
       seed: input.seed,
       layout: slot.layout,
+      panel: slot,
+      style: null,
+      captions,
     });
 
     assets.push({
@@ -156,6 +191,7 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       blob,
       bytes: blob.size,
       hasAlpha: await blobHasAlpha(blob),
+      captions,
     });
 
     input.onProgress?.(i + 1, plan.length);
@@ -167,7 +203,11 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
 }
 
 function missingScreenshot(): Drawable {
-  if (typeof document === "undefined") throw new Error("No screenshot supplied");
+  if (typeof document === "undefined") {
+    // Node / test environment: return a minimal drawable. Callers that actually
+    // draw the screenshot (compare) must supply a real canvas.
+    return { width: 2, height: 2 };
+  }
   const canvas = document.createElement("canvas");
   canvas.width = 2;
   canvas.height = 2;
@@ -200,3 +240,5 @@ export function previewTarget(target: RenderTarget, width: number): RenderTarget
     height: Math.round((width * target.height) / target.width),
   };
 }
+
+export type { PanelStyleOverride } from "../schema/style";

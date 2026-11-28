@@ -1,4 +1,4 @@
-import { findSize, rulesFor, validateAsset } from "../core/specs";
+import { findSize, rulesFor, validateAsset, validateTextArea } from "../core/specs";
 import type { AssetMeta, SetValidation, Store, ValidationIssue } from "../core/specs";
 import type { RenderedAsset } from "../core/render/set";
 
@@ -54,6 +54,17 @@ export function validateExport(input: ValidateExportInput): SetValidation {
     const list = folders.get(key) ?? [];
     list.push(meta);
     folders.set(key, list);
+  }
+
+  // Per-panel Play text-area check: marketing text must stay under roughly 20% of the
+  // image. Each asset is one panel at one size, so this is the per-panel check.
+  if (input.store === "play") {
+    for (const asset of input.assets) {
+      if (!asset.captions) continue;
+      issues.push(
+        ...validateTextArea(asset.captions, { w: asset.width, h: asset.height }, "play"),
+      );
+    }
   }
 
   for (const [folder, list] of folders) {

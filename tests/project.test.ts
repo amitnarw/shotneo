@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseProject, serializeProject } from "../src/core/project/io";
 import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
+import type { AppPanel } from "../src/core/schema/content";
 import type { ProjectDocument } from "../src/core/schema/project";
 
 /**
@@ -35,6 +36,7 @@ function document(overrides: Partial<ProjectDocument> = {}): ProjectDocument {
       slots: [
         {
           slot: 1,
+          type: "app",
           screenId: "shot-1",
           headline: "Know your week",
           subhead: "Patterns, not guesses",
@@ -109,7 +111,7 @@ describe("project rejection", () => {
 
   it("rejects a slot that points at a missing screenshot", () => {
     const doc = document();
-    doc.content.slots[0] = { ...doc.content.slots[0]!, screenId: "ghost" };
+    doc.content.slots[0] = { ...(doc.content.slots[0] as AppPanel), screenId: "ghost" };
     const result = parseProject(JSON.stringify(doc));
     expect(result.ok).toBe(false);
     if (result.ok) return;

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analyzeScreens } from "../core/analyze";
 import { usableScreens } from "../core/analyze/rank";
-import { buildContent, provisionalKinds } from "../core/copy/select";
+import { buildPanels } from "../core/copy/select";
 import { buildCopyRequest } from "../core/ai/descriptor";
 import { probeCopilot } from "../core/ai/probe";
-import type { ContentSpec } from "../core/schema/content";
+import type { ContentSpec, PanelType } from "../core/schema/content";
 import { copilotEndpoint } from "./copilotConfig";
 import { lintCopy, lintSet } from "../core/copy/lint";
 import type { ScreenAnalysis } from "../core/schema/analysis";
@@ -126,6 +126,13 @@ function decodeScreenshot(shot: ProjectScreenshot): Promise<HTMLCanvasElement> {
   });
 }
 
+function blankCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  return canvas;
+}
+
 export default function SetBuilder() {
   /** Read once at startup: the gallery should be sorted on first paint. */
   const savedTaste = useMemo(() => loadTaste(), []);
@@ -142,8 +149,12 @@ export default function SetBuilder() {
   const [appNameSource, setAppNameSource] = useState<"default" | "file" | "user">("default");
   const [screens, setScreens] = useState<Screen[]>([]);
   const [analysis, setAnalysis] = useState<ScreenAnalysis[]>([]);
+  /** Ordered list of panel types; drives `buildPanels`. Edited by the panel list UI. */
+  const [panelTypes, setPanelTypes] = useState<PanelType[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, string>>({});
+  /** Type-specific field edits keyed by panel slot (stat value/label, proof quote/source, etc.). */
+  const [panelEdits, setPanelEdits] = useState<Record<number, Record<string, string>>>({});
   const [copilot, setCopilot] = useState<"checking" | "ready" | "unavailable">("checking");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiContent, setAiContent] = useState<{ key: string; spec: ContentSpec } | null>(null);
@@ -257,21 +268,38 @@ export default function SetBuilder() {
     [analysis],
   );
 
+  // Default panel structure: six panels when there are enough screens, otherwise
+  // one app panel per screen plus a CTA, clamped to a minimum of three panels.
+  useEffect(() => {
+    const n = orderedScreens.length;
+    if (n === 0) {
+      setPanelTypes([]);
+      return;
+    }
+    if (n >= 3) {
+      setPanelTypes(["statement", "app", "app", "app", "proof", "cta"] as PanelType[]);
+    } else {
+      setPanelTypes([...Array(Math.max(2, n)).fill("app") as PanelType[], "cta"]);
+    }
+  }, [orderedScreens.length]);
+
   const contentKey = `${tone}|${profile}|${seed}|${orderedScreens.map((s) => s.id).join(",")}`;
 
   const libraryContent = useMemo(
     () =>
-      buildContent({
-        kinds:
-          orderedScreens.length > 0 && orderedScreens.every((s) => byId.has(s.id))
-            ? orderedScreens.map((s) => byId.get(s.id)?.descriptors.kind ?? "unknown")
-            : provisionalKinds(orderedScreens.length),
-        screenIds: orderedScreens.map((s) => s.id),
-        tone,
-        profile,
-        seed,
-      }),
-    [orderedScreens, byId, tone, profile, seed],
+      panelTypes.length === 0
+        ? { slots: [], tone, source: "library" as const }
+        : buildPanels({
+            kinds: panelTypes,
+            screenIds: orderedScreens.map((s) => s.id),
+            screenKinds: orderedScreens.map(
+              (s) => byId.get(s.id)?.descriptors.kind ?? "unknown",
+            ),
+            tone,
+            profile,
+            seed,
+          }),
+    [panelTypes, orderedScreens, byId, tone, profile, seed],
   );
 
   // Generated or restored copy is pinned to the input it was made for. Stale copy is
@@ -295,10 +323,38 @@ export default function SetBuilder() {
       ...content,
       slots: content.slots.map((slot) => {
         const edited = overrides[slot.slot]?.trim();
-        return edited ? { ...slot, headline: edited } : slot;
+        const extra = panelEdits[slot.slot] ?? {};
+        switch (slot.type) {
+          case "stat":
+            return {
+              ...(edited ? { ...slot, headline: edited } : slot),
+              value: extra.value ?? slot.value,
+              label: extra.label ?? slot.label,
+            };
+          case "proof":
+            return {
+              ...(edited ? { ...slot, headline: edited } : slot),
+              quote: extra.quote ?? slot.quote,
+              source: extra.source ?? slot.source,
+            };
+          case "cta":
+            return {
+              ...(edited ? { ...slot, headline: edited } : slot),
+              line: extra.line ?? slot.line,
+              sub: extra.sub ?? slot.sub,
+            };
+          case "compare":
+            return {
+              ...(edited ? { ...slot, headline: edited } : slot),
+              beforeLabel: extra.beforeLabel ?? slot.beforeLabel,
+              afterLabel: extra.afterLabel ?? slot.afterLabel,
+            };
+          default:
+            return edited ? { ...slot, headline: edited } : slot;
+        }
       }),
     }),
-    [content, overrides],
+    [content, overrides, panelEdits],
   );
 
   const setLint = useMemo(
@@ -328,18 +384,26 @@ export default function SetBuilder() {
           const next: Preview[] = [];
 
           for (const slot of renderContent.slots) {
-            const screenId = slot.screenId;
-            const screenshot = orderedScreens.find((s) => s.id === screenId);
-            if (!screenshot) continue;
+            // Only `app` (and `compare`) panels reference a screenshot; every other
+            // panel draws on the theme background, so there is nothing to look up.
+            let screenshot: HTMLCanvasElement | undefined;
+            if (slot.type === "app") {
+              const screenId = slot.screenId;
+              if (!screenId) continue;
+              screenshot = orderedScreens.find((s) => s.id === screenId)?.canvas;
+              if (!screenshot) continue;
+            }
+
             const blob = await renderOne({
               template: getTemplate(templateId),
               headline: slot.headline,
               subhead: slot.subhead,
-              screenshot: screenshot.canvas,
+              screenshot: screenshot ?? blankCanvas(),
               target: small,
               palette,
               seed,
               layout: slot.layout,
+              panel: slot,
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);
@@ -388,6 +452,7 @@ export default function SetBuilder() {
 
   function resetEdits(nextStore: Store) {
     setOverrides({});
+    setPanelEdits({});
     setSizeIds(targetIds(nextStore));
     clearAuthored();
     setLockedOrder(null);
@@ -468,6 +533,61 @@ export default function SetBuilder() {
   function shuffleCopy() {
     setSeed((s) => s + 1);
     setOverrides({});
+    setPanelEdits({});
+    clearAuthored();
+  }
+
+  function changePanelType(slot: number, next: PanelType) {
+    setPanelTypes((prev) => prev.map((t, i) => (i + 1 === slot ? next : t)));
+    setOverrides({});
+    setPanelEdits({});
+    clearAuthored();
+  }
+
+  function setHeadlineEdit(slot: number, value: string) {
+    setOverrides((prev) => ({ ...prev, [slot]: value }));
+  }
+
+  function setFieldEdit(slot: number, field: string, value: string) {
+    setPanelEdits((prev) => ({
+      ...prev,
+      [slot]: { ...(prev[slot] ?? {}), [field]: value },
+    }));
+  }
+
+  function addPanel() {
+    setPanelTypes((prev) => {
+      if (prev.length >= 10) return prev;
+      return [...prev, "cta"];
+    });
+    setOverrides({});
+    setPanelEdits({});
+    clearAuthored();
+  }
+
+  function removePanel(slot: number) {
+    setPanelTypes((prev) => {
+      if (prev.length <= 3) return prev;
+      return prev.filter((_, i) => i + 1 !== slot);
+    });
+    setOverrides({});
+    setPanelEdits({});
+    clearAuthored();
+  }
+
+  function movePanel(slot: number, dir: -1 | 1) {
+    setPanelTypes((prev) => {
+      const i = slot - 1;
+      const j = i + dir;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      const a = next[i];
+      const b = next[j];
+      if (a === undefined || b === undefined) return prev;
+      next[i] = b;
+      next[j] = a;
+      return next;
+    });
     clearAuthored();
   }
 
@@ -695,7 +815,8 @@ export default function SetBuilder() {
       // Play needs a 1024x500 banner that no screenshot slot can produce.
       let featureGraphic: FeatureGraphic | undefined;
       if (store === "play") {
-        const heroId = renderContent.slots[0]?.screenId;
+        const heroSlot = renderContent.slots.find((s) => s.type === "app");
+        const heroId = heroSlot?.screenId;
         const hero = orderedScreens.find((s) => s.id === heroId) ?? orderedScreens[0];
         if (hero) {
           setProgress({ done: assets.length, total: assets.length + 1 });
@@ -776,9 +897,9 @@ export default function SetBuilder() {
     setNotice("Download cancelled. Nothing was saved.");
   }
 
-  // The Play feature graphic is one extra file and is not a screenshot slot.
+  // Every panel renders at every requested size; panels can outnumber screenshots.
   const totalAssets =
-    orderedScreens.length * sizeIds.length + (store === "play" && sizeIds.length > 0 ? 1 : 0);
+    renderContent.slots.length * sizeIds.length + (store === "play" && sizeIds.length > 0 ? 1 : 0);
 
   const copilotTitle =
     screens.length === 0
@@ -883,6 +1004,130 @@ export default function SetBuilder() {
             ))}
           </select>
         </label>
+
+        <fieldset className="field">
+          <legend>Panels</legend>
+          <p className="muted small">
+            Panels can outnumber screenshots. Only app and compare panels use a
+            screenshot; every other panel draws on the theme background.
+          </p>
+          {renderContent.slots.map((panel) => (
+            <div key={panel.slot} className="panel-row">
+              <span className="badge">Panel {panel.slot}</span>
+              <select
+                value={panel.type}
+                onChange={(e) =>
+                  changePanelType(panel.slot, e.target.value as PanelType)
+                }
+              >
+                {["app", "statement", "feature", "stat", "proof", "compare", "cta"].map(
+                  (t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ),
+                )}
+              </select>
+              <input
+                value={panel.headline}
+                onChange={(e) => setHeadlineEdit(panel.slot, e.target.value)}
+                placeholder="Headline"
+              />
+              {panel.type === "stat" && (
+                <>
+                  <input
+                    value={panelEdits[panel.slot]?.value ?? panel.value}
+                    onChange={(e) => setFieldEdit(panel.slot, "value", e.target.value)}
+                    placeholder="Value"
+                  />
+                  <input
+                    value={panelEdits[panel.slot]?.label ?? panel.label}
+                    onChange={(e) => setFieldEdit(panel.slot, "label", e.target.value)}
+                    placeholder="Label"
+                  />
+                </>
+              )}
+              {panel.type === "proof" && (
+                <>
+                  <input
+                    value={panelEdits[panel.slot]?.quote ?? panel.quote ?? ""}
+                    onChange={(e) => setFieldEdit(panel.slot, "quote", e.target.value)}
+                    placeholder="Quote"
+                  />
+                  <input
+                    value={panelEdits[panel.slot]?.source ?? panel.source ?? ""}
+                    onChange={(e) => setFieldEdit(panel.slot, "source", e.target.value)}
+                    placeholder="Source"
+                  />
+                </>
+              )}
+              {panel.type === "cta" && (
+                <>
+                  <input
+                    value={panelEdits[panel.slot]?.line ?? panel.line}
+                    onChange={(e) => setFieldEdit(panel.slot, "line", e.target.value)}
+                    placeholder="Line"
+                  />
+                  <input
+                    value={panelEdits[panel.slot]?.sub ?? panel.sub ?? ""}
+                    onChange={(e) => setFieldEdit(panel.slot, "sub", e.target.value)}
+                    placeholder="Sub"
+                  />
+                </>
+              )}
+              {panel.type === "compare" && (
+                <>
+                  <input
+                    value={
+                      panelEdits[panel.slot]?.beforeLabel ?? panel.beforeLabel
+                    }
+                    onChange={(e) =>
+                      setFieldEdit(panel.slot, "beforeLabel", e.target.value)
+                    }
+                    placeholder="Before label"
+                  />
+                  <input
+                    value={panelEdits[panel.slot]?.afterLabel ?? panel.afterLabel}
+                    onChange={(e) =>
+                      setFieldEdit(panel.slot, "afterLabel", e.target.value)
+                    }
+                    placeholder="After label"
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => removePanel(panel.slot)}
+                disabled={renderContent.slots.length <= 3}
+              >
+                Remove
+              </button>
+              <button
+                type="button"
+                onClick={() => movePanel(panel.slot, -1)}
+                disabled={panel.slot === 1}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                onClick={() => movePanel(panel.slot, 1)}
+                disabled={panel.slot === renderContent.slots.length}
+              >
+                ↓
+              </button>
+            </div>
+          ))}
+          <div className="row">
+            <button
+              type="button"
+              onClick={addPanel}
+              disabled={renderContent.slots.length >= 10}
+            >
+              Add panel
+            </button>
+          </div>
+        </fieldset>
 
         <fieldset className="field">
           <legend>Export sizes</legend>
@@ -1012,7 +1257,8 @@ export default function SetBuilder() {
                 const slot = renderContent.slots.find((s) => s.slot === preview.slot);
                 const headline = slot?.headline ?? "";
                 const lint = lintCopy(headline, profile);
-                const read = slot ? byId.get(slot.screenId) : undefined;
+                const read =
+                  slot && slot.type === "app" ? byId.get(slot.screenId ?? "") : undefined;
                 return (
                   <article key={preview.slot} className="tile">
                     <div className="tile-head">
@@ -1023,7 +1269,11 @@ export default function SetBuilder() {
                       <button
                         type="button"
                         className="link"
-                        onClick={() => removeScreen(slot?.screenId ?? "")}
+                        onClick={() => {
+                          if (slot?.type === "app" && slot.screenId) {
+                            removeScreen(slot.screenId);
+                          }
+                        }}
                         title="Remove this screenshot"
                       >
                         Remove

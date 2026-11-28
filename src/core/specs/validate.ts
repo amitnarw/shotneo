@@ -9,6 +9,7 @@ import type {
   StoreRules,
   ValidationIssue,
 } from "./types";
+import type { ContentSlot } from "../schema/content";
 
 export function rulesFor(store: Store): StoreRules {
   return store === "apple" ? APPLE_RULES : PLAY_RULES;
@@ -191,6 +192,32 @@ export function validateTextArea(
       message: `Caption text covers ${(ratio * 100).toFixed(1)}% of the image; ${profile === "play" ? "Play" : "iOS"} allows about ${(limit * 100).toFixed(0)}%.`,
     },
   ];
+}
+
+/**
+ * Per-panel Play text-area check used by the export gate.
+ *
+ * Google Play asks marketing text to stay under roughly 20% of the image. This is
+ * conservative: it sums the caption boxes a panel actually drew and ignores
+ * overlap, so a panel near the edge is flagged early.
+ *
+ * `panel` is part of the signature so P3 can apply per-type limits; today the
+ * 20% cap applies uniformly to every panel type.
+ */
+export function validatePanelTextArea(
+  panel: ContentSlot,
+  canvasW: number,
+  canvasH: number,
+  captions: Array<{ x: number; y: number; w: number; h: number }>,
+): { ok: boolean; ratio: number } {
+  void panel;
+  if (canvasW <= 0 || canvasH <= 0) return { ok: true, ratio: 0 };
+  const area = captions.reduce(
+    (sum, r) => sum + Math.max(0, r.w) * Math.max(0, r.h),
+    0,
+  );
+  const ratio = area / (canvasW * canvasH);
+  return { ok: ratio <= 0.2, ratio };
 }
 
 export function formatBytes(bytes: number): string {

@@ -1,5 +1,5 @@
 import type { LayoutKind } from "../schema/template";
-import type { ScreenKind } from "../schema/content";
+import type { PanelType, ScreenKind } from "../schema/content";
 
 /**
  * Layout rhythm.
@@ -60,4 +60,38 @@ export function layoutRhythm(kinds: ScreenKind[]): LayoutKind[] {
     }
   });
   return out;
+}
+
+/**
+ * Panel layouts.
+ *
+ * App panels keep the screenshot-driven rhythm: each app panel draws its layout
+ * from `layoutRhythm` using a provisional screen-kind sequence, so two app panels
+ * next to each other still compose differently. Every other panel is a full-bleed
+ * hero — the copy carries the panel, there is no device to place.
+ *
+ * `compare` panels are handled by the caller (`buildPanels`), which assigns a
+ * split-style rhythm layout when a before/after pair is present.
+ */
+
+const PANEL_PROVISIONAL: ScreenKind[] = [
+  "list",
+  "chart",
+  "detail",
+  "settings",
+  "form",
+  "paywall",
+  "onboarding",
+  "unknown",
+];
+
+export function panelLayouts(types: PanelType[]): LayoutKind[] {
+  const provisional = types.map((_, index) =>
+    PANEL_PROVISIONAL[index % PANEL_PROVISIONAL.length] as ScreenKind,
+  );
+  const rhythm = layoutRhythm(provisional);
+  return types.map((type, index) => {
+    if (type === "app") return rhythm[index] ?? "hero";
+    return "hero";
+  });
 }

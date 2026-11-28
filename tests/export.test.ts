@@ -53,6 +53,7 @@ function project(store: Store, sizes: ExportSize[]): ProjectFile {
       source: "library",
       slots: HEADLINES.map((headline, index) => ({
         slot: index + 1,
+        type: "app" as const,
         screenId: `screen-${index + 1}`,
         headline,
         subhead: null,
