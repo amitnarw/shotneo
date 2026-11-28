@@ -1,6 +1,7 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { roundRect } from "../render/canvas";
 import { mix, withAlpha } from "../render/color";
 import { captionSink } from "./util";
@@ -15,6 +16,8 @@ import { captionSink } from "./util";
  *
  * Cropping one screenshot four ways is what makes a collage affordable: it needs no
  * second upload and no per-slot screen picker.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const grid01: TemplateMeta = {
   id: "grid-01",
@@ -33,22 +36,36 @@ export const grid01: TemplateMeta = {
     const s = width / 1320;
     const pad = 44 * s;
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const headColor = typeColour(colour, theme, "heading");
+
     ctx.save();
     ctx.fillStyle = mix(theme.bg, theme.accent, 0.08);
     ctx.fillRect(0, 0, width, height);
 
     // Copy sits in the top band; the grid owns everything below it.
     const headBox = { x: pad, y: height * 0.045, w: width - pad * 2, h: height * 0.19 };
+    const headlineText =
+      style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
     drawFitted(
       ctx,
-      spec.headline,
-      { family: FONT_TEXT, weight: 800, fontSize: 96, lineHeight: 1.02, align: "left" },
+      headlineText,
+      {
+        family: headType.fontFamily,
+        weight: headType.fontWeight,
+        fontSize: 96 * s * style.scale,
+        lineHeight: headType.lineHeight,
+        letterSpacing: headType.letterSpacing,
+        align: "left",
+      },
       headBox,
       {
         min: 44 * s,
         max: 108 * s,
         maxLines: 2,
-        color: theme.fg,
+        color: headColor,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },
     );

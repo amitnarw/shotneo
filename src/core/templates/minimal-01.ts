@@ -1,9 +1,10 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { withAlpha } from "../render/color";
-import { roundRect } from "../render/canvas";
 import { renderLayout } from "../render/layouts";
+import { roundRect } from "../render/canvas";
 import { captionSink } from "./util";
 
 /**
@@ -15,6 +16,11 @@ import { captionSink } from "./util";
  *
  * Since T11 the composition comes from `renderLayout`, so the same template
  * renders four layouts without owning any of the band maths.
+ *
+ * P3: consumes `spec.style` (TypeStyle) and `spec.colour` (ColourStyle), falling
+ * back to the defaults when absent. When a style override is active, font family,
+ * weight, tracking and case come from the pairing; colours come from the colour
+ * style. Layout geometry is unchanged.
  */
 export const minimal01: TemplateMeta = {
   id: "minimal-01",
@@ -33,6 +39,13 @@ export const minimal01: TemplateMeta = {
     const s = width / 1320;
     const pad = (profile === "play" ? 48 : 96) * s;
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
+
     ctx.save();
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
@@ -48,7 +61,7 @@ export const minimal01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.606,
         radius: 28 * s,
         shadow: false,
@@ -75,16 +88,25 @@ export const minimal01: TemplateMeta = {
           ctx.fill();
         }
 
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_TEXT, weight: 800, fontSize: 120, lineHeight: 1.04, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 120 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 48 * s,
             max: 172 * s,
             maxLines: 2,
-            color: theme.fg,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -96,9 +118,16 @@ export const minimal01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 400, fontSize: 40, lineHeight: 1.4, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 40 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: subheadTop, w: g.head.w, h: 160 * s },
-          { min: 26 * s, max: 44 * s, maxLines: 2, color: theme.muted },
+          { min: 26 * s, max: 44 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.4;
       },

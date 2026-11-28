@@ -1,7 +1,8 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { roundRect } from "../render/canvas";
@@ -13,6 +14,8 @@ import { captionSink } from "./util";
  * Rounded bars step down from the top-right like a level meter. Straight device,
  * no tilt: where Pulse is a loud disc, Signal is a loud graph. The bars live above
  * the headline so they never cross the copy.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const signal01: TemplateMeta = {
   id: "signal-01",
@@ -34,6 +37,13 @@ export const signal01: TemplateMeta = {
     const s = width / 1320;
     const pad = (profile === "play" ? 56 : 88) * s;
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
+
     ctx.save();
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
@@ -52,7 +62,7 @@ export const signal01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.62,
         radius: 22 * s,
         shadow: true,
@@ -75,16 +85,25 @@ export const signal01: TemplateMeta = {
           }
         }
 
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_TEXT, weight: 800, fontSize: 170, lineHeight: 1.0, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 170 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 64 * s,
             max: 184 * s,
             maxLines: 2,
-            color: theme.fg,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -96,9 +115,16 @@ export const signal01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 500, fontSize: 36, lineHeight: 1.4, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 36 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: top, w: g.head.w, h: 140 * s },
-          { min: 24 * s, max: 38 * s, maxLines: 2, color: withAlpha(theme.fg, 0.8) },
+          { min: 24 * s, max: 38 * s, maxLines: 2, color: bodyColor },
         );
         return top + sub.lines.length * sub.fontSize * 1.4;
       },

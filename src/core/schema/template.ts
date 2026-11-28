@@ -1,5 +1,6 @@
 import type { Drawable } from "../render/canvas";
 import type { BackgroundKind } from "../render/backgrounds";
+import type { ColourStyle, TypeStyle } from "./style";
 import type { Ctx2D, FrameGeometry } from "../render/frames";
 import type { Theme } from "../render/theme";
 
@@ -36,6 +37,10 @@ export interface RenderSpec {
    * Play caption-area test and available to the export validator.
    */
   captions?: Array<{ x: number; y: number; w: number; h: number }>;
+  /** Per-panel typography override (falls back to project/template default). */
+  style?: TypeStyle | null;
+  /** Per-panel colour override (falls back to project/template default). */
+  colour?: ColourStyle | null;
 }
 
 export interface TemplateMeta {

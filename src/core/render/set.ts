@@ -3,8 +3,8 @@ import type { Drawable } from "./canvas";
 import { frameForAspect } from "./frames";
 import { themeFromPalette } from "./theme";
 import type { ContentSpec, ContentSlot } from "../schema/content";
+import type { ColourStyle, PanelStyleOverride, TypeStyle } from "../schema/style";
 import type { LayoutKind, Profile, RenderSpec, TemplateMeta } from "../schema/template";
-import type { PanelStyleOverride } from "../schema/style";
 import { renderPanel } from "./panels";
 
 /** One output size the user asked for. */
@@ -78,6 +78,8 @@ export interface RenderOneInput {
   panel?: ContentSlot | null;
   /** Optional per-panel style override. */
   style?: PanelStyleOverride | null;
+  /** Optional per-panel colour override. */
+  colour?: ColourStyle | null;
   /** Caption boxes are collected here by the renderer. */
   captions?: Array<{ x: number; y: number; w: number; h: number }>;
 }
@@ -106,6 +108,8 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       frame: frameForAspect(input.screenshot.width, input.screenshot.height),
       layout: input.layout ?? "hero",
       captions,
+      style: input.style?.type ?? null,
+      colour: input.colour ?? null,
     };
 
     if (input.panel && input.panel.type !== "app") {
@@ -131,6 +135,10 @@ export interface RenderSetInput {
   palette: string[];
   seed: number;
   onProgress?: (done: number, total: number) => void;
+  /** Project-level typography default. */
+  style?: TypeStyle | null;
+  /** Project-level colour default. */
+  colour?: ColourStyle | null;
 }
 
 /**
@@ -178,7 +186,7 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       seed: input.seed,
       layout: slot.layout,
       panel: slot,
-      style: null,
+      style: input.style ? { type: input.style, colour: input.colour ?? undefined } : null,
       captions,
     });
 

@@ -100,3 +100,28 @@ describe("applyTextScrim", () => {
     expect(head.alpha).toBeLessThanOrEqual(body.alpha);
   });
 });
+
+describe("colour contrast validation (P3)", () => {
+  it("flags manual headline colour that fails 3:1 against background", () => {
+    // White headline on light background fails 3:1
+    const ratio = contrastRatio("#ffffff", "#f3f3f0");
+    expect(ratio).toBeLessThan(3);
+  });
+
+  it("passes manual headline colour that meets 3:1 against background", () => {
+    const ratio = contrastRatio("#000000", "#ffffff");
+    expect(ratio).toBeGreaterThanOrEqual(3);
+  });
+
+  it("passes body text that meets 4.5:1 against background", () => {
+    const ratio = contrastRatio("#000000", "#ffffff");
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("detects low-contrast accent on background", () => {
+    const ratio = contrastRatio("#cccccc", "#f3f3f0");
+    // Light grey on light grey is low contrast
+    expect(ratio).toBeLessThan(3);
+  });
+});
+

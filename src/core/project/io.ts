@@ -2,6 +2,7 @@ import { z } from "zod";
 import { PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
 import type { ProjectDocument } from "../schema/project";
 import type { Tone } from "../schema/content";
+import { DEFAULT_COLOUR_STYLE, DEFAULT_TYPE_STYLE } from "../schema/style";
 
 /**
  * Project import.
@@ -46,6 +47,29 @@ const tasteSchema = z.object({
   colourTreatment: z.enum(["monochrome", "accent", "duotone", "full"]),
   tone: toneSchema,
   confidence: z.number().min(0).max(1),
+});
+
+const typeStyleSchema = z.object({
+  pairingId: z.string().min(1),
+  headingFamily: z.string().min(1),
+  bodyFamily: z.string().min(1),
+  headingWeight: z.number().refine((n) => [400, 600, 700, 800].includes(n), {
+    message: "headingWeight must be 400, 600, 700 or 800",
+  }),
+  bodyWeight: z.number().refine((n) => [400, 600].includes(n), {
+    message: "bodyWeight must be 400 or 600",
+  }),
+  scale: z.number().min(0.85).max(1.25),
+  tracking: z.number().min(-0.03).max(0.03),
+  align: z.enum(["left", "center"]),
+  uppercase: z.enum(["none", "headline"]),
+});
+
+const colourStyleSchema = z.object({
+  mode: z.enum(["adapt", "manual"]),
+  headline: z.string().regex(/^#[0-9a-f]{6}$/i).nullable().optional(),
+  accent: z.string().regex(/^#[0-9a-f]{6}$/i).nullable().optional(),
+  backgroundBase: z.string().regex(/^#[0-9a-f]{6}$/i).nullable().optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -139,6 +163,8 @@ const documentSchema = z.object({
   screenshots: z.array(screenshotSchema).min(1).max(8),
   palette: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).min(1).max(8),
   taste: tasteSchema.nullable(),
+  style: typeStyleSchema.nullable().optional(),
+  colour: colourStyleSchema.nullable().optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -314,6 +340,8 @@ export function migrateV1toV2(doc: V1ProjectDocument): ProjectDocument {
     screenshots: doc.screenshots,
     palette: doc.palette,
     taste: doc.taste,
+    style: DEFAULT_TYPE_STYLE,
+    colour: DEFAULT_COLOUR_STYLE,
   };
 }
 

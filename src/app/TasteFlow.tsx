@@ -79,7 +79,7 @@ export default function TasteFlow({
       setBusy(true);
       setError(null);
       try {
-        await ensureFonts();
+        await ensureFonts("inter-instrument");
         const next: Record<string, string> = {};
         for (const card of round.cards) {
           if (cancelled) return;

@@ -1,8 +1,9 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
-import { luminance, mix, saturation, withAlpha } from "../render/color";
+import { resolveType, typeColour } from "../render/type";
+import { luminance, mix, saturation } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { captionSink } from "./util";
 
@@ -13,6 +14,8 @@ import { captionSink } from "./util";
  * stands straight and fully visible, which reads as "serious app" rather than
  * "marketing". The duotone comes from the background: base black pulled toward the
  * app's accent, never a coloured device.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const vault01: TemplateMeta = {
   id: "vault-01",
@@ -36,6 +39,13 @@ export const vault01: TemplateMeta = {
     const s = width / 1320;
     const pad = (profile === "play" ? 60 : 100) * s;
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
+
     const base = mix("#06060a", theme.accent, 0.1);
     ctx.save();
     ctx.fillStyle = base;
@@ -55,23 +65,32 @@ export const vault01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.6,
         radius: 20 * s,
         shadow: true,
         scrim: base,
       },
       (g) => {
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline.toUpperCase(),
-          { family: FONT_TEXT, weight: 700, fontSize: 150, lineHeight: 1.02, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 150 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 56 * s,
             max: 158 * s,
             maxLines: 2,
-            color: "#f7f7f4",
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -87,9 +106,16 @@ export const vault01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 400, fontSize: 36, lineHeight: 1.45, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 36 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: top, w: g.head.w, h: 140 * s },
-          { min: 24 * s, max: 38 * s, maxLines: 2, color: withAlpha("#ffffff", 0.66) },
+          { min: 24 * s, max: 38 * s, maxLines: 2, color: bodyColor },
         );
         return top + sub.lines.length * sub.fontSize * 1.45;
       },

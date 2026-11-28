@@ -1,6 +1,7 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { captionSink } from "./util";
@@ -13,6 +14,8 @@ import { captionSink } from "./util";
  *
  * The old fixed kicker ("THE QUICK WAY") was removed in T11: it was a claim printed
  * on every user's listing, and no template should assert something about the app.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const bold01: TemplateMeta = {
   id: "bold-01",
@@ -34,6 +37,13 @@ export const bold01: TemplateMeta = {
     const s = width / 1320;
     const pad = (profile === "play" ? 64 : 90) * s;
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
+
     ctx.save();
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
@@ -49,7 +59,7 @@ export const bold01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.667,
         tilt: -0.055,
         radius: 26 * s,
@@ -70,16 +80,25 @@ export const bold01: TemplateMeta = {
           ctx.fillRect(0, 0, width, height);
         }
 
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_TEXT, weight: 800, fontSize: 190, lineHeight: 0.96, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 190 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 76 * s,
             max: 200 * s,
             maxLines: 2,
-            color: theme.fg,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -91,9 +110,16 @@ export const bold01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 500, fontSize: 40, lineHeight: 1.35, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 40 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: subheadTop, w: g.head.w, h: 150 * s },
-          { min: 26 * s, max: 40 * s, maxLines: 2, color: withAlpha(theme.fg, 0.8) },
+          { min: 26 * s, max: 40 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.35;
       },

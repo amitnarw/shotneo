@@ -10,6 +10,8 @@ import { lintCopy, lintSet } from "../core/copy/lint";
 import type { ScreenAnalysis } from "../core/schema/analysis";
 import type { SetValidation, Store } from "../core/specs";
 import { ensureFonts } from "../core/render/fonts";
+import type { TypeStyle, ColourStyle } from "../core/schema/style";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../core/schema/style";
 import { samplePalette } from "../core/render/palette";
 import { blobHasAlpha, previewTarget, renderOne, renderSet } from "../core/render/set";
 import type { RenderTarget } from "../core/render/set";
@@ -30,6 +32,10 @@ import type { FeatureGraphicMeta } from "./exportGate";
 import { injectedFault } from "./faults";
 import { sampleScreens } from "./sample";
 import TasteFlow from "./TasteFlow";
+import TypePanel from "./components/TypePanel";
+import ColourPanel from "./components/ColourPanel";
+import IconPicker from "./components/IconPicker";
+import LogoUpload from "./components/LogoUpload";
 
 interface Screen {
   id: string;
@@ -174,6 +180,10 @@ export default function SetBuilder() {
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Project-level typography default. Null means use DEFAULT_TYPE_STYLE. */
+  const [style, setStyle] = useState<TypeStyle | null>(null);
+  /** Project-level colour default. Null means use DEFAULT_COLOUR_STYLE. */
+  const [colour, setColour] = useState<ColourStyle | null>(null);
 
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
@@ -376,7 +386,8 @@ export default function SetBuilder() {
       void (async () => {
         try {
           setRendering(true);
-          await ensureFonts();
+          const effectiveStyle = style ?? DEFAULT_TYPE_STYLE;
+          await ensureFonts(effectiveStyle.pairingId);
           if (cancelled) return;
 
           const target = TARGETS[store][0] as RenderTarget;
@@ -404,6 +415,7 @@ export default function SetBuilder() {
               seed,
               layout: slot.layout,
               panel: slot,
+              style: effectiveStyle ? { type: effectiveStyle, colour: colour ?? undefined } : null,
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);
@@ -687,6 +699,8 @@ export default function SetBuilder() {
         screenshots,
         palette,
         taste,
+        style: style ?? DEFAULT_TYPE_STYLE,
+        colour: colour ?? DEFAULT_COLOUR_STYLE,
       };
 
       const { serializeProject } = await import("../core/project/io");
@@ -744,6 +758,8 @@ export default function SetBuilder() {
       setScreens(restoredScreens);
       setLockedOrder(restoredScreens);
       setRestoredPalette(doc.palette);
+      setStyle(doc.style ?? null);
+      setColour(doc.colour ?? null);
 
       const keptSizes = doc.sizes
         .map((size) => size.id)
@@ -783,7 +799,8 @@ export default function SetBuilder() {
     setNotice(null);
     setError(null);
     try {
-      await ensureFonts();
+      const effectiveStyle = style ?? DEFAULT_TYPE_STYLE;
+      await ensureFonts(effectiveStyle.pairingId);
       const assets = await renderSet({
         template: getTemplate(templateId),
         content: renderContent,
@@ -792,6 +809,8 @@ export default function SetBuilder() {
         palette,
         seed,
         onProgress: (done, total) => setProgress({ done, total }),
+        style: effectiveStyle,
+        colour: colour ?? DEFAULT_COLOUR_STYLE,
       });
 
       const project: ProjectFile = {
@@ -973,6 +992,11 @@ export default function SetBuilder() {
             ))}
           </select>
         </label>
+
+        <TypePanel style={style} onChange={setStyle} />
+        <ColourPanel colour={colour} onChange={setColour} />
+        <IconPicker value={null} onChange={() => {}} />
+        <LogoUpload value={null} onChange={() => {}} />
 
         <button
           type="button"

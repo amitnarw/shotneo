@@ -1,6 +1,8 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
-import { FONT_SERIF, FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
+import { FONT_SERIF } from "../render/fonts";
 import { luminance, mix } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { captionSink } from "./util";
@@ -16,6 +18,8 @@ import { captionSink } from "./util";
  * editorial voice comes from the flat image, not from hardware. The masthead is
  * rules only — no invented kicker or issue number, because those would be printed
  * on a real app's listing.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const editorial01: TemplateMeta = {
   id: "editorial-01",
@@ -41,6 +45,13 @@ export const editorial01: TemplateMeta = {
     const ink = "#161514";
     const rule = mix(ink, paper, 0.72);
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
+
     ctx.save();
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, width, height);
@@ -56,7 +67,7 @@ export const editorial01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.845,
         radius: 6 * s,
         shadow: false,
@@ -69,16 +80,25 @@ export const editorial01: TemplateMeta = {
         ctx.fillStyle = rule;
         ctx.fillRect(pad, ruleY, width - pad * 2, Math.max(1, 2 * s));
 
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_SERIF, weight: 400, fontSize: 200, lineHeight: 0.98, align: g.align },
+          headlineText,
+          {
+            family: style.headingFamily === "Instrument Serif" ? FONT_SERIF : headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 200 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 64 * s,
             max: 206 * s,
             maxLines: 2,
-            color: ink,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -90,9 +110,16 @@ export const editorial01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 400, fontSize: 38, lineHeight: 1.5, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 38 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: subheadTop, w: g.head.w * 0.94, h: 160 * s },
-          { min: 24 * s, max: 38 * s, maxLines: 2, color: mix(ink, paper, 0.32) },
+          { min: 24 * s, max: 38 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.5;
       },

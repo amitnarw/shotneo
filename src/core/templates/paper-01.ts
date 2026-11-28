@@ -1,7 +1,8 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { luminance, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { captionSink, paperTone } from "./util";
@@ -12,6 +13,8 @@ import { captionSink, paperTone } from "./util";
  * A grain wash over warm paper, a hairline frame, and a floating device with a soft
  * shadow. The caption is deliberately small: this is the template for apps that
  * want the screenshot to speak and the headline to label.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const paper01: TemplateMeta = {
   id: "paper-01",
@@ -33,6 +36,13 @@ export const paper01: TemplateMeta = {
     const s = width / 1320;
     const pad = 96 * s;
     const paper = paperTone(theme.accent, 0.05);
+
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
     ctx.fillStyle = paper;
@@ -57,7 +67,7 @@ export const paper01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.64,
         tilt: 0,
         radius: 24 * s,
@@ -65,16 +75,25 @@ export const paper01: TemplateMeta = {
         scrim: paper,
       },
       (g) => {
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_TEXT, weight: 700, fontSize: 96, lineHeight: 1.08, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 96 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           { ...g.head, h: Math.min(g.head.h, 300 * s) },
           {
             min: 40 * s,
             max: 116 * s,
             maxLines: 2,
-            color: "#1a1a18",
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -86,9 +105,16 @@ export const paper01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 400, fontSize: 32, lineHeight: 1.5, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 32 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: top, w: g.head.w, h: 120 * s },
-          { min: 22 * s, max: 34 * s, maxLines: 2, color: withAlpha("#1a1a18", 0.62) },
+          { min: 22 * s, max: 34 * s, maxLines: 2, color: bodyColor },
         );
         return top + sub.lines.length * sub.fontSize * 1.5;
       },

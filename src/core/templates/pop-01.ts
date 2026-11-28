@@ -1,7 +1,8 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { luminance, saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { roundRect } from "../render/canvas";
@@ -14,6 +15,8 @@ import { captionSink } from "./util";
  * A saturated panel behind a tilted device and a scatter of confetti drawn from the
  * seed. The type stays Inter (no rounded family is bundled) but the weight and the
  * tight tracking give it the chunky feel the style needs.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const pop01: TemplateMeta = {
   id: "pop-01",
@@ -37,6 +40,13 @@ export const pop01: TemplateMeta = {
     const s = width / 1320;
     const pad = 86 * s;
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
+
     ctx.save();
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
@@ -55,7 +65,7 @@ export const pop01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.6,
         tilt: -0.045,
         radius: 26 * s,
@@ -98,16 +108,25 @@ export const pop01: TemplateMeta = {
         }
         ctx.restore();
 
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_TEXT, weight: 800, fontSize: 170, lineHeight: 0.98, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 170 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 60 * s,
             max: 176 * s,
             maxLines: 2,
-            color: theme.fg,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -119,9 +138,16 @@ export const pop01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 600, fontSize: 36, lineHeight: 1.35, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 36 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: top, w: g.head.w, h: 130 * s },
-          { min: 24 * s, max: 38 * s, maxLines: 2, color: withAlpha(theme.fg, 0.85) },
+          { min: 24 * s, max: 38 * s, maxLines: 2, color: bodyColor },
         );
         return top + sub.lines.length * sub.fontSize * 1.35;
       },

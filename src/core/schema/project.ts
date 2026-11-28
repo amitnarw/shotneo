@@ -1,4 +1,5 @@
 import type { Store } from "../specs/types";
+import type { ColourStyle, TypeStyle } from "./style";
 import type { ContentSpec, Tone } from "./content";
 import type { TasteVector } from "./taste";
 
@@ -62,4 +63,8 @@ export interface ProjectDocument extends ProjectFile {
   palette: string[];
   /** Null when the user has never calibrated. */
   taste: TasteVector | null;
+  /** Project-level typography default. */
+  style?: TypeStyle | null;
+  /** Project-level colour default. */
+  colour?: ColourStyle | null;
 }

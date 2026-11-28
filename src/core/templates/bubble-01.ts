@@ -1,6 +1,7 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { mix, saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { mulberry32 } from "../render/rng";
@@ -12,6 +13,8 @@ import { captionSink } from "./util";
  * Large translucent circles drift behind a floating device. The circles are drawn
  * from the seed, so a set looks composed rather than random, and each slot keeps the
  * identical field — which is what makes a set feel designed as a set.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const bubble01: TemplateMeta = {
   id: "bubble-01",
@@ -33,6 +36,13 @@ export const bubble01: TemplateMeta = {
     const s = width / 1320;
     const pad = (profile === "play" ? 56 : 88) * s;
     const ground = mix(theme.bg, theme.accent, 0.3);
+
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const bodyType = resolveType(style, "body");
+    const headColor = typeColour(colour, theme, "heading");
+    const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
     ctx.fillStyle = ground;
@@ -61,7 +71,7 @@ export const bubble01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         deviceScale: 0.6,
         tilt: 0,
         radius: 28 * s,
@@ -69,16 +79,25 @@ export const bubble01: TemplateMeta = {
         scrim: ground,
       },
       (g) => {
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline,
-          { family: FONT_TEXT, weight: 800, fontSize: 150, lineHeight: 1.02, align: g.align },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 150 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: g.align,
+          },
           g.head,
           {
             min: 56 * s,
             max: 164 * s,
             maxLines: 2,
-            color: theme.fg,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
@@ -90,9 +109,16 @@ export const bubble01: TemplateMeta = {
         const sub = drawFitted(
           ctx,
           spec.subhead,
-          { family: FONT_TEXT, weight: 500, fontSize: 34, lineHeight: 1.4, align: g.align },
+          {
+            family: bodyType.fontFamily,
+            weight: bodyType.fontWeight,
+            fontSize: 34 * s * style.scale,
+            lineHeight: bodyType.lineHeight,
+            letterSpacing: bodyType.letterSpacing,
+            align: g.align,
+          },
           { x: g.head.x, y: top, w: g.head.w, h: 130 * s },
-          { min: 22 * s, max: 36 * s, maxLines: 2, color: withAlpha(theme.fg, 0.82) },
+          { min: 22 * s, max: 36 * s, maxLines: 2, color: bodyColor },
         );
         return top + sub.lines.length * sub.fontSize * 1.4;
       },

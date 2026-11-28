@@ -1,6 +1,7 @@
 import type { TemplateMeta } from "../schema/template";
+import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
-import { FONT_TEXT } from "../render/fonts";
+import { resolveType, typeColour } from "../render/type";
 import { renderLayout } from "../render/layouts";
 import { captionSink } from "./util";
 
@@ -13,6 +14,8 @@ import { captionSink } from "./util";
  *
  * Play only because the hard-edged plate and the 20% text budget are what Play
  * rewards; the same composition on iOS looks unfinished next to a device shell.
+ *
+ * P3: consumes `spec.style` / `spec.colour`, falling back to defaults.
  */
 export const direct01: TemplateMeta = {
   id: "direct-01",
@@ -33,6 +36,11 @@ export const direct01: TemplateMeta = {
     const ink = theme.isDark ? "#f4f4f1" : "#0d0d0f";
     const ground = theme.isDark ? "#0d0d0f" : "#f4f4f1";
 
+    const style = spec.style ?? DEFAULT_TYPE_STYLE;
+    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+    const headType = resolveType(style, "heading");
+    const headColor = typeColour(colour, theme, "heading");
+
     ctx.save();
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, width, height);
@@ -48,22 +56,31 @@ export const direct01: TemplateMeta = {
         screenshot: spec.screenshot,
         scale: s,
         pad,
-        align: "left",
+        align: style.align,
         radius: 0,
         shadow: false,
         scrim: ground,
       },
       (g) => {
+        const headlineText =
+          style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         const headline = drawFitted(
           ctx,
-          spec.headline.toUpperCase(),
-          { family: FONT_TEXT, weight: 900, fontSize: 150, lineHeight: 0.98, align: "left" },
+          headlineText,
+          {
+            family: headType.fontFamily,
+            weight: headType.fontWeight,
+            fontSize: 150 * s * style.scale,
+            lineHeight: headType.lineHeight,
+            letterSpacing: headType.letterSpacing,
+            align: "left",
+          },
           g.head,
           {
             min: 56 * s,
             max: 160 * s,
             maxLines: 2,
-            color: ink,
+            color: headColor,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );
