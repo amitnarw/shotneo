@@ -5,6 +5,8 @@
  * carries the decision, so its copy matters most.
  */
 
+import type { LayoutKind } from "./template";
+
 export type Tone = "bold" | "warm" | "technical" | "playful";
 
 export type ScreenKind =
@@ -29,6 +31,8 @@ export interface ContentSlot {
   screenId: string;
   headline: string;
   subhead: string | null;
+  /** Composition for this slot. Slots in a set deliberately differ. */
+  layout: LayoutKind;
 }
 
 export interface ContentSpec {

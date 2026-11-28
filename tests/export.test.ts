@@ -56,6 +56,7 @@ function project(store: Store, sizes: ExportSize[]): ProjectFile {
         screenId: `screen-${index + 1}`,
         headline,
         subhead: null,
+        layout: "hero" as const,
       })),
     },
   };

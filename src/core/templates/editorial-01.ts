@@ -1,15 +1,20 @@
 import type { TemplateMeta } from "../schema/template";
-import { drawFlat } from "../render/frames";
 import { drawFitted } from "../render/text";
 import { FONT_SERIF, FONT_TEXT } from "../render/fonts";
 import { luminance, mix } from "../render/color";
+import { renderLayout } from "../render/layouts";
 
 /**
  * "Masthead" — the editorial one.
  *
- * A serif headline, hairline rules and a photo-plate screenshot that bleeds off
- * the bottom. This is the template that makes an app look considered rather
- * than marketed, and it is the reason a serif is bundled at all.
+ * A serif headline, a hairline masthead and a full-width photo plate. This is the
+ * template that makes an app look considered rather than marketed, and it is the
+ * reason a serif is bundled at all.
+ *
+ * It is the one template that always uses plates rather than a device shell: the
+ * editorial voice comes from the flat image, not from hardware. The masthead is
+ * rules only — no invented kicker or issue number, because those would be printed
+ * on a real app's listing.
  */
 export const editorial01: TemplateMeta = {
   id: "editorial-01",
@@ -39,71 +44,64 @@ export const editorial01: TemplateMeta = {
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, width, height);
 
-    // Masthead rule with a small caps kicker.
-    const ruleY = (profile === "play" ? 96 : 132) * s;
-    ctx.fillStyle = rule;
-    ctx.fillRect(pad, ruleY, width - pad * 2, Math.max(1, 2 * s));
-
-    drawFitted(
+    const geometry = renderLayout(
       ctx,
-      "A BETTER WAY",
-      { family: FONT_TEXT, weight: 600, fontSize: 24, lineHeight: 1.2, align: "left" },
-      { x: pad, y: ruleY + 22 * s, w: (width - pad * 2) * 0.6, h: 44 * s },
-      { min: 16 * s, max: 26 * s, maxLines: 1, color: mix(ink, paper, 0.35) },
-    );
-
-    drawFitted(
-      ctx,
-      "01",
-      { family: FONT_TEXT, weight: 600, fontSize: 24, lineHeight: 1.2, align: "right" },
-      { x: width - pad - 120 * s, y: ruleY + 22 * s, w: 120 * s, h: 44 * s },
-      { min: 16 * s, max: 26 * s, maxLines: 1, color: mix(ink, paper, 0.35) },
-    );
-
-    const headlineTop = ruleY + (profile === "play" ? 96 : 150) * s;
-
-    const headline = drawFitted(
-      ctx,
-      spec.headline,
-      { family: FONT_SERIF, weight: 400, fontSize: 200, lineHeight: 0.98, align: "left" },
-      { x: pad, y: headlineTop, w: width - pad * 2, h: 480 * s },
-      { min: 84 * s, max: 206 * s, maxLines: 2, color: ink },
-    );
-
-    const headlineBottom = headlineTop + headline.lines.length * headline.fontSize * 0.98;
-    let blockBottom = headlineBottom;
-
-    if (spec.subhead) {
-      const subheadTop = headlineBottom + 30 * s;
-      const sub = drawFitted(
-        ctx,
-        spec.subhead,
-        { family: FONT_TEXT, weight: 400, fontSize: 38, lineHeight: 1.5, align: "left" },
-        { x: pad, y: subheadTop, w: (width - pad * 2) * 0.86, h: 160 * s },
-        { min: 26 * s, max: 40 * s, maxLines: 2, color: mix(ink, paper, 0.32) },
-      );
-      blockBottom = subheadTop + sub.lines.length * sub.fontSize * 1.5;
-    }
-
-    // The plate sits directly under the text block and runs off the bottom of the
-    // canvas, so there is no dead band between copy and image.
-    const plateTop = blockBottom + 70 * s;
-    drawFlat(
-      ctx,
-      spec.screenshot,
       {
-        x: pad,
-        y: plateTop,
-        w: width - pad * 2,
-        h: height - plateTop + 60 * s,
+        kind: spec.layout ?? "hero",
+        width,
+        height,
+        profile,
+        frame: spec.frame,
+        screenshot: spec.screenshot,
+        scale: s,
+        pad,
+        align: "left",
+        deviceScale: 0.845,
         radius: 6 * s,
+        shadow: false,
+        mediaStyle: "plate",
+        scrim: paper,
       },
-      { shadow: false },
+      (g) => {
+        // Masthead rule.
+        const ruleY = (profile === "play" ? 84 : 120) * s;
+        ctx.fillStyle = rule;
+        ctx.fillRect(pad, ruleY, width - pad * 2, Math.max(1, 2 * s));
+
+        const headline = drawFitted(
+          ctx,
+          spec.headline,
+          { family: FONT_SERIF, weight: 400, fontSize: 200, lineHeight: 0.98, align: g.align },
+          g.head,
+          { min: 64 * s, max: 206 * s, maxLines: 2, color: ink },
+        );
+        const bottom = g.head.y + headline.lines.length * headline.fontSize * 0.98;
+
+        if (!spec.subhead) return bottom;
+
+        const subheadTop = bottom + 28 * s;
+        const sub = drawFitted(
+          ctx,
+          spec.subhead,
+          { family: FONT_TEXT, weight: 400, fontSize: 38, lineHeight: 1.5, align: g.align },
+          { x: g.head.x, y: subheadTop, w: g.head.w * 0.94, h: 160 * s },
+          { min: 24 * s, max: 38 * s, maxLines: 2, color: mix(ink, paper, 0.32) },
+        );
+        return subheadTop + sub.lines.length * sub.fontSize * 1.5;
+      },
     );
 
-    // Hairline above the plate, in the ink colour rather than white.
-    ctx.fillStyle = rule;
-    ctx.fillRect(pad, plateTop - 18 * s, width - pad * 2, Math.max(1, 1.5 * s));
+    // Hairline above the plate, in ink rather than white. Drawn after the media so
+    // it uses the final plate position (a two-line headline pushes the plate down).
+    if (geometry.media) {
+      ctx.fillStyle = rule;
+      ctx.fillRect(
+        geometry.media.x,
+        geometry.media.y - 18 * s,
+        geometry.media.w,
+        Math.max(1, 1.5 * s),
+      );
+    }
 
     ctx.restore();
   },

@@ -249,6 +249,7 @@ export default function SetBuilder() {
               target: small,
               palette,
               seed,
+              layout: slot.layout,
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);

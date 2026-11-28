@@ -8,6 +8,14 @@ export type TypographyClass = "geometric" | "grotesk" | "serif" | "rounded";
 export type ColourTreatment = "monochrome" | "accent" | "duotone" | "full";
 export type Density = "hero" | "caption" | "collage";
 export type DevicePresentation = "straight" | "tilt3d" | "floating" | "flat";
+
+/**
+ * Composition bands, shared by every template. `hero` puts the device at the
+ * bottom under a dominant headline, `device-top` leads with the screen,
+ * `split` sets copy and device side by side, and `media` is a full-bleed
+ * screenshot with the copy over a scrim.
+ */
+export type LayoutKind = "hero" | "device-top" | "split" | "media";
 export type Profile = "ios" | "play";
 
 export interface RenderSpec {
@@ -21,6 +29,8 @@ export interface RenderSpec {
   theme: Theme;
   seed: number;
   frame: FrameGeometry;
+  /** Composition to use. Defaults to `hero` inside templates that support it. */
+  layout?: LayoutKind;
 }
 
 export interface TemplateMeta {

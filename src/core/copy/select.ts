@@ -2,6 +2,7 @@ import { hashSeed, mulberry32 } from "../render/rng";
 import { COPY_BUDGETS } from "../schema/content";
 import type { ContentSpec, ContentSlot, Phrase, ScreenKind, Tone } from "../schema/content";
 import { PHRASES, SCREEN_KINDS } from "./phrases";
+import { layoutRhythm } from "./rhythm";
 
 export interface ContentInput {
   /** One screen kind per ordered slot. */
@@ -112,6 +113,7 @@ export function buildContent(input: ContentInput): ContentSpec {
   const used = new Set<string>();
   const firstWords = new Set<string>();
   const slots: ContentSlot[] = [];
+  const layouts = layoutRhythm(input.kinds);
 
   input.kinds.forEach((kind, index) => {
     const slot = index + 1;
@@ -134,6 +136,7 @@ export function buildContent(input: ContentInput): ContentSpec {
       screenId: input.screenIds[index] ?? `screen-${slot}`,
       headline: phrase.h,
       subhead: budgets.subhead > 0 && phrase.s ? phrase.s : null,
+      layout: layouts[index] ?? "hero",
     });
   });
 

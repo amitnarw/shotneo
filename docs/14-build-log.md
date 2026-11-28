@@ -239,13 +239,72 @@ Verified in headless Chrome by a rewritten `scripts/zip-check.mjs`, which now
 asserts the exact tree, per-folder pixel sizes, colour type 2, that every manifest
 entry exists in the archive, and that the README contains the right store sections.
 
+### T11 part 1 — The shared layout axis (2026-11-28)
+
+`src/core/render/layouts.ts`, `src/core/copy/rhythm.ts`, and a rewrite of all four
+existing templates.
+
+Before this, every template owned its whole composition, so every slot in a set
+rendered identically apart from the copy. That is the cheapest way to look like a
+template. The fix is not more templates — it is separating *where things sit* from
+*what they look like*.
+
+- **`LayoutKind = hero | device-top | split | media`.** Hero is the bottom-anchored
+  device under a dominant headline; device-top leads with the screen and puts the
+  copy underneath; split sets copy left and media right; media is a full-bleed
+  screenshot with the copy over a scrim. All four are single-screenshot by design —
+  a second screenshot would need a per-slot screen picker and break "upload once".
+- **One geometry function, two profiles.** `layoutGeometry()` returns the headline
+  box and the media rect. iOS places a device shell by the frame's aspect; Play
+  places a flat plate. Templates never compute bands.
+- **The copy owns the order.** `renderLayout(ctx, spec, drawCopy)` calls the
+  template's copy callback first, takes the returned baseline, and only then places
+  a bottom-anchored device. A two-line headline can therefore never be covered.
+- **Caps that prevent the obvious failures.** `device-top` caps media height at 52%
+  of the canvas, and `split` caps device width at 0.66 of the canvas regardless of
+  what the template prefers. Without those, Masthead's 0.845 plate put the headline
+  off-canvas and sat on top of the split copy. Both were visible on the first
+  contact sheet.
+- **Scrims are base colours, not black.** The `media` scrim takes an opaque template
+  colour and applies its own alpha, so a light template fades through paper instead
+  of through grey.
+- **Rhythm is small and explainable.** Slot 1 is always `hero`; analytical kinds
+  (chart, map, calendar) get `device-top`; detail-ish kinds get `split`; the rest get
+  `media`; if a slot would repeat its neighbour, the cycle advances. A three-list set
+  becomes hero → media → split instead of three identical cards.
+
+Template changes made while refactoring:
+
+- **Air** keeps its accent rule and glow, now positioned from the geometry.
+- **Pulse** loses the fixed "THE QUICK WAY" kicker. It was a claim printed on every
+  user's listing; no template should assert something about the app.
+- **Masthead** loses its "ISSUE ONE" kicker and page number for the same reason. It
+  keeps the rules and the serif, and always renders plates rather than a device
+  shell. Its hero plate is now an 0.845-width card instead of a full-bleed plate.
+- **Afterglow** keeps the mesh and the pool of light, now centred on the media box.
+
+Verification:
+
+- `scripts/layout-sheet.ts` renders every template × every layout at quarter size,
+  for iOS and Play (`PROFILE=play`), as one contact sheet. Both sheets were reviewed;
+  the three problems above were found and fixed on the second pass.
+- 22 new tests: geometry invariants (copy on-canvas, media below copy in device-top,
+  split never covers the copy column, plate caps) plus the rhythm rules.
+- 161 tests total, typecheck clean, build 325.2 KB / 107.2 KB gzip.
+- `zip-check.mjs` still passes; the media slot's PNG dropped to ~300 KB, which is the
+  full-bleed layout compressing better than a device composite.
+
+Remaining for T11: the eight new templates, all built on this axis.
+
 ### Verification commands
 
 ```bash
-npm test                       # 139 unit tests
+npm test                       # 161 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
+npx tsx scripts/layout-sheet.ts # every template x every layout, one contact sheet
+$env:PROFILE="play"; npx tsx scripts/layout-sheet.ts
 npx tsx scripts/make-fixtures.ts    # regenerate the analyzer fixtures
 npx tsx scripts/analyze-fixtures.ts # analyzer ranking over the fixtures
 node scripts/ui-shots.mjs      # headless Chrome, sample set, one shot per template

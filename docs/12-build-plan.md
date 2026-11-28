@@ -303,7 +303,7 @@ App Store Connect / Play Console screens.
 
 **Read:** `09-templates.md §2`
 
-**Prerequisite (decided after T10):** layouts become a shared composition axis, not
+**Prerequisite (done 2026-11-28):** layouts became a shared composition axis, not
 per-template code. A layout ("hero", "device-top", "device-bottom", "split") decides
 where the screenshot sits; the template keeps type, colour, background and frame
 treatment. Adding a layout is then one helper plus golden-hash tests, not eleven

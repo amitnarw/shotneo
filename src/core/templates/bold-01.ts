@@ -1,16 +1,17 @@
 import type { TemplateMeta } from "../schema/template";
-import { drawDevice, drawFlat } from "../render/frames";
 import { drawFitted } from "../render/text";
 import { FONT_TEXT } from "../render/fonts";
-import { saturation } from "../render/color";
-import { withAlpha } from "../render/color";
+import { saturation, withAlpha } from "../render/color";
+import { renderLayout } from "../render/layouts";
 
 /**
  * "Pulse" — the loud one.
  *
- * Huge type, a saturated disc bleeding behind the device, and the phone cropped
- * by the bottom edge. Built for apps whose screenshots are low-contrast and need
- * the marketing frame to carry the energy.
+ * Huge type and a saturated disc bleeding behind the device. Built for apps whose
+ * screenshots are low-contrast and need the marketing frame to carry the energy.
+ *
+ * The old fixed kicker ("THE QUICK WAY") was removed in T11: it was a claim printed
+ * on every user's listing, and no template should assert something about the app.
  */
 export const bold01: TemplateMeta = {
   id: "bold-01",
@@ -36,78 +37,60 @@ export const bold01: TemplateMeta = {
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Saturated disc, offset so the curve reads as deliberate rather than centred.
-    const discCx = width * 0.5;
-    const discCy = height * (profile === "play" ? 0.62 : 0.6);
-    const discR = width * 0.78;
-    const disc = ctx.createRadialGradient(discCx, discCy, discR * 0.1, discCx, discCy, discR);
-    disc.addColorStop(0, withAlpha(theme.accent, 0.95));
-    disc.addColorStop(0.62, withAlpha(theme.accent, 0.55));
-    disc.addColorStop(1, withAlpha(theme.accent, 0));
-    ctx.fillStyle = disc;
-    ctx.fillRect(0, 0, width, height);
-
-    // Kicker.
-    drawFitted(
+    renderLayout(
       ctx,
-      "THE QUICK WAY",
-      { family: FONT_TEXT, weight: 700, fontSize: 28, lineHeight: 1.2, align: "left" },
-      { x: pad, y: 150 * s, w: width - pad * 2, h: 60 * s },
-      { min: 20 * s, max: 32 * s, maxLines: 1, color: withAlpha(theme.fg, 0.72) },
+      {
+        kind: spec.layout ?? "hero",
+        width,
+        height,
+        profile,
+        frame: spec.frame,
+        screenshot: spec.screenshot,
+        scale: s,
+        pad,
+        align: "left",
+        deviceScale: 0.667,
+        tilt: -0.055,
+        radius: 26 * s,
+        shadow: true,
+        scrim: theme.bg,
+      },
+      (g) => {
+        // Saturated disc, centred on wherever the device went.
+        if (g.media) {
+          const discCx = g.media.x + g.media.w / 2;
+          const discCy = g.media.y + g.media.h * 0.5;
+          const discR = Math.max(width * 0.72, g.media.w * 1.35);
+          const disc = ctx.createRadialGradient(discCx, discCy, discR * 0.1, discCx, discCy, discR);
+          disc.addColorStop(0, withAlpha(theme.accent, 0.95));
+          disc.addColorStop(0.62, withAlpha(theme.accent, 0.55));
+          disc.addColorStop(1, withAlpha(theme.accent, 0));
+          ctx.fillStyle = disc;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        const headline = drawFitted(
+          ctx,
+          spec.headline,
+          { family: FONT_TEXT, weight: 800, fontSize: 190, lineHeight: 0.96, align: g.align },
+          g.head,
+          { min: 76 * s, max: 200 * s, maxLines: 2, color: theme.fg },
+        );
+        const bottom = g.head.y + headline.lines.length * headline.fontSize * 0.96;
+
+        if (!spec.subhead) return bottom;
+
+        const subheadTop = bottom + 28 * s;
+        const sub = drawFitted(
+          ctx,
+          spec.subhead,
+          { family: FONT_TEXT, weight: 500, fontSize: 40, lineHeight: 1.35, align: g.align },
+          { x: g.head.x, y: subheadTop, w: g.head.w, h: 150 * s },
+          { min: 26 * s, max: 40 * s, maxLines: 2, color: withAlpha(theme.fg, 0.8) },
+        );
+        return subheadTop + sub.lines.length * sub.fontSize * 1.35;
+      },
     );
-
-    const headline = drawFitted(
-      ctx,
-      spec.headline,
-      { family: FONT_TEXT, weight: 800, fontSize: 190, lineHeight: 0.96, align: "left" },
-      { x: pad, y: 226 * s, w: width - pad * 2, h: 520 * s },
-      { min: 88 * s, max: 200 * s, maxLines: 2, color: theme.fg },
-    );
-
-    const headlineBottom = 226 * s + headline.lines.length * headline.fontSize * 0.96;
-
-    if (spec.subhead) {
-      drawFitted(
-        ctx,
-        spec.subhead,
-        { family: FONT_TEXT, weight: 500, fontSize: 40, lineHeight: 1.35, align: "left" },
-        { x: pad, y: headlineBottom + 28 * s, w: width - pad * 2, h: 150 * s },
-        { min: 28 * s, max: 42 * s, maxLines: 2, color: withAlpha(theme.fg, 0.78) },
-      );
-    }
-
-    // Device deliberately bleeds past the bottom edge. Play gets the same
-    // treatment but without a bezel: Play listings read better frameless.
-    const deviceW = (profile === "play" ? 780 : 880) * s;
-    const shellH = (deviceW * spec.frame.shell.h) / spec.frame.shell.w;
-
-    if (profile === "play") {
-      const plateTop = Math.min(
-        height * 0.46,
-        headlineBottom + (spec.subhead ? 150 : 70) * s,
-      );
-      drawFlat(
-        ctx,
-        spec.screenshot,
-        {
-          x: (width - deviceW) / 2,
-          y: plateTop,
-          w: deviceW,
-          h: height - plateTop + 40 * s,
-          radius: 26 * s,
-        },
-        { shadow: true },
-      );
-    } else {
-      const deviceY = height - shellH + 90 * s;
-      drawDevice(
-        ctx,
-        spec.frame,
-        spec.screenshot,
-        { x: (width - deviceW) / 2, y: deviceY, w: deviceW },
-        { shadow: true, tilt: -0.055 },
-      );
-    }
 
     ctx.restore();
   },

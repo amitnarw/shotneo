@@ -1,9 +1,9 @@
 import type { TemplateMeta } from "../schema/template";
-import { drawDevice, drawFlat } from "../render/frames";
 import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { FONT_TEXT } from "../render/fonts";
 import { luminance, saturation, withAlpha } from "../render/color";
+import { renderLayout } from "../render/layouts";
 
 /**
  * "Afterglow" — the cinematic one.
@@ -41,55 +41,58 @@ export const dark01: TemplateMeta = {
 
     ctx.save();
 
-    const headline = drawFitted(
+    renderLayout(
       ctx,
-      spec.headline,
-      { family: FONT_TEXT, weight: 700, fontSize: 150, lineHeight: 1.02, align: "center" },
-      { x: pad, y: 250 * s, w: width - pad * 2, h: 420 * s },
-      { min: 72 * s, max: 164 * s, maxLines: 2, color: theme.fg },
+      {
+        kind: spec.layout ?? "hero",
+        width,
+        height,
+        profile,
+        frame: spec.frame,
+        screenshot: spec.screenshot,
+        scale: s,
+        pad,
+        align: "center",
+        deviceScale: 0.62,
+        tilt: 0.035,
+        radius: 24 * s,
+        shadow: true,
+        scrim: theme.bg,
+      },
+      (g) => {
+        // Pool of light under the device, so it floats rather than sits.
+        if (g.media) {
+          const cx = g.media.x + g.media.w / 2;
+          const cy = g.media.y + g.media.h * 0.55;
+          const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, g.media.w * 0.95);
+          glow.addColorStop(0, withAlpha(theme.accent, 0.38));
+          glow.addColorStop(1, withAlpha(theme.accent, 0));
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        const headline = drawFitted(
+          ctx,
+          spec.headline,
+          { family: FONT_TEXT, weight: 700, fontSize: 150, lineHeight: 1.02, align: g.align },
+          g.head,
+          { min: 60 * s, max: 164 * s, maxLines: 2, color: theme.fg },
+        );
+        const bottom = g.head.y + headline.lines.length * headline.fontSize * 1.02;
+
+        if (!spec.subhead) return bottom;
+
+        const subheadTop = bottom + 26 * s;
+        const sub = drawFitted(
+          ctx,
+          spec.subhead,
+          { family: FONT_TEXT, weight: 400, fontSize: 38, lineHeight: 1.4, align: g.align },
+          { x: g.head.x, y: subheadTop, w: g.head.w, h: 130 * s },
+          { min: 24 * s, max: 38 * s, maxLines: 2, color: withAlpha(theme.fg, 0.68) },
+        );
+        return subheadTop + sub.lines.length * sub.fontSize * 1.4;
+      },
     );
-
-    const headlineBottom = 250 * s + headline.lines.length * headline.fontSize * 1.02;
-
-    if (spec.subhead) {
-      drawFitted(
-        ctx,
-        spec.subhead,
-        { family: FONT_TEXT, weight: 400, fontSize: 38, lineHeight: 1.4, align: "center" },
-        { x: pad, y: headlineBottom + 26 * s, w: width - pad * 2, h: 130 * s },
-        { min: 26 * s, max: 40 * s, maxLines: 2, color: withAlpha(theme.fg, 0.68) },
-      );
-    }
-
-    const deviceW = (profile === "play" ? 780 : 820) * s;
-    const shellH = (deviceW * spec.frame.shell.h) / spec.frame.shell.w;
-    const deviceY = Math.max(headlineBottom + 180 * s, height - shellH - 150 * s);
-
-    // Pool of light under the device.
-    const glowCx = width / 2;
-    const glowCy = deviceY + shellH * 0.55;
-    const glow = ctx.createRadialGradient(glowCx, glowCy, 0, glowCx, glowCy, deviceW * 0.95);
-    glow.addColorStop(0, withAlpha(theme.accent, 0.38));
-    glow.addColorStop(1, withAlpha(theme.accent, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-
-    if (profile === "play") {
-      drawFlat(
-        ctx,
-        spec.screenshot,
-        { x: (width - deviceW) / 2, y: deviceY, w: deviceW, h: shellH, radius: 24 * s },
-        { shadow: true },
-      );
-    } else {
-      drawDevice(
-        ctx,
-        spec.frame,
-        spec.screenshot,
-        { x: (width - deviceW) / 2, y: deviceY, w: deviceW },
-        { shadow: true, tilt: 0.035 },
-      );
-    }
 
     ctx.restore();
   },

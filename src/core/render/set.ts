@@ -3,7 +3,7 @@ import type { Drawable } from "./canvas";
 import { frameForAspect } from "./frames";
 import { themeFromPalette } from "./theme";
 import type { ContentSpec } from "../schema/content";
-import type { Profile, TemplateMeta } from "../schema/template";
+import type { LayoutKind, Profile, TemplateMeta } from "../schema/template";
 
 /** One output size the user asked for. */
 export interface RenderTarget {
@@ -66,6 +66,7 @@ export interface RenderOneInput {
   target: RenderTarget;
   palette: string[];
   seed: number;
+  layout?: LayoutKind;
 }
 
 /**
@@ -89,6 +90,7 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       theme,
       seed: input.seed,
       frame: frameForAspect(input.screenshot.width, input.screenshot.height),
+      layout: input.layout ?? "hero",
     });
     return await exportElementPng(canvas, { w: target.width, h: target.height });
   } finally {
@@ -140,6 +142,7 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       target,
       palette: input.palette,
       seed: input.seed,
+      layout: slot.layout,
     });
 
     assets.push({
