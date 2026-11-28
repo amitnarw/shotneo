@@ -64,6 +64,9 @@ export function lintCopy(
 ): LintResult {
   const violations: LintViolation[] = [];
   const budget = COPY_BUDGETS[profile][role];
+  // Play enforces screenshot copy hard; App Store review is less mechanical, so the
+  // same claim is surfaced as a warning there rather than blocking an export.
+  const claimSeverity = profile === "play" ? "error" : "warning";
 
   for (const { rule, pattern } of BANNED) {
     const match = text.match(pattern);
@@ -71,8 +74,8 @@ export function lintCopy(
       violations.push({
         rule,
         term: match[0],
-        severity: "error",
-        message: `"${match[0]}" is a ${rule} claim; store review rejects these.`,
+        severity: claimSeverity,
+        message: `"${match[0]}" is a ${rule} claim; ${profile === "play" ? "Play rejects these." : "App Store review may object."}`,
       });
     }
   }

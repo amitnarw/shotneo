@@ -378,6 +378,10 @@ user-typed headlines.
 **Done when:** `"#1 habit tracker"` and `"Free forever"` are blocked on `play` and flagged as
 warnings on `ios`.
 
+**Status (2026-11-28):** implemented. Claim severity is per profile (Play error, iOS
+warning); length/empty/duplicate stay errors; the whole phrase library is tested against
+both stores. See `tests/lint.test.ts`.
+
 ---
 
 ## 15. Validation UI surface (T15)

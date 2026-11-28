@@ -141,11 +141,17 @@ describe("mergeCopy", () => {
     expect(result.content.slots[2]?.screenId).toBe("c");
   });
 
-  it("rejects a banned claim and keeps the template line", () => {
-    const result = mergeCopy(BASE, response([{ slot: 2, h: "Free forever" }]), "ios");
+  it("rejects a banned claim on Play and keeps the template line", () => {
+    const result = mergeCopy(BASE, response([{ slot: 2, h: "Free forever" }]), "play");
     expect(result.accepted).toHaveLength(0);
     expect(result.rejected[0]?.reason).toBe("banned");
     expect(result.content).toBe(BASE);
+  });
+
+  it("accepts the same claim on iOS as a warning, not a block", () => {
+    const result = mergeCopy(BASE, response([{ slot: 2, h: "Free forever" }]), "ios");
+    expect(result.accepted).toHaveLength(1);
+    expect(result.content.slots[1]?.headline).toBe("Free forever");
   });
 
   it("rejects a headline over the profile budget", () => {
@@ -315,7 +321,7 @@ describe("generateCopy", () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(response([{ slot: 1, h: "Best free app" }])),
     );
-    const outcome = await generateCopy(REQUEST, BASE, {
+    const outcome = await generateCopy({ ...REQUEST, profile: "play" }, BASE, {
       endpoint: "/ai/copy",
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });

@@ -773,7 +773,15 @@ export default function SetBuilder() {
                       }
                     />
                     {slot?.subhead && <p className="muted small">{slot.subhead}</p>}
-                    {!lint.ok && <p className="error small">{lint.violations[0]?.message}</p>}
+                    {lint.violations[0] && (
+                      <p
+                        className={
+                          lint.violations[0].severity === "error" ? "error small" : "muted small"
+                        }
+                      >
+                        {lint.violations[0].message}
+                      </p>
+                    )}
                     {read && read.reasons[0] && (
                       <p className="muted small why">{read.reasons[0]}</p>
                     )}

@@ -396,10 +396,40 @@ plus `scripts/copilot-check.mjs`, which runs the real UI twice in headless Chrom
 worker the button is disabled, the tooltip names templates, and the sample set renders;
 with a CORS stand-in worker the headlines change and the notice reports 3 of 3 accepted.
 
+### T14 — Claim linter, per store (2026-11-28)
+
+`src/core/copy/lint.ts`, `tests/lint.test.ts`.
+
+The linter already existed and was wired into AI acceptance, the phrase library and
+typed headlines. What T14 changed is the part that was wrong: every claim was an
+`error` on both stores, which contradicts the documented behaviour and made the iOS
+path stricter than App Store review actually is.
+
+- **Claim severity follows the store.** On Play a ranking, superlative, award, price
+  or call-to-action is an `error` and blocks the export. On iOS the same text is a
+  `warning`: it is shown, it does not block. Length, empty headlines and duplicate
+  headlines remain errors everywhere, because those are mechanical rather than policy.
+- **The rules are the documented ones**, including `\bdownload now\b` rather than a
+  bare `download`, so an app about downloads can still say what it does.
+- **Emoji stay asymmetric too**: error on Play, warning on iOS.
+- **Warnings now reach the tile.** The editor used to render only when `lint.ok` was
+  false, which hid exactly the warnings this task introduced. Each tile shows its first
+  violation and styles it by severity.
+
+`tests/lint.test.ts` runs the full matrix: 13 claim strings × both stores, the exact
+budget boundaries (34/26 chars, subhead 60), emoji, empty text, duplicates, the
+first-word rule restricted to slots 1–3, and every phrase in the library (600+ strings)
+against both profiles. That last test is what would catch a future phrase that is too
+long for Play, which is the most likely way this regresses.
+
+One bug found while writing it: the first version linted subheads against Play, whose
+subhead budget is deliberately `0`, flagging perfectly good iOS subheads. The library
+test caught it immediately — subheads are only meaningful on iOS.
+
 ### Verification commands
 
 ```bash
-npm test                       # 236 unit tests
+npm test                       # 254 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen

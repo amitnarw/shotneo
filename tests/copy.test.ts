@@ -179,10 +179,13 @@ describe("buildContent", () => {
 });
 
 describe("claim linter", () => {
-  it("rejects rankings and superlatives", () => {
-    expect(lintCopy("#1 app for focus", "ios").ok).toBe(false);
-    expect(lintCopy("The best habit app", "ios").ok).toBe(false);
-    expect(lintCopy("Award winning design", "ios").ok).toBe(false);
+  it("rejects rankings and superlatives on Play, warns on iOS", () => {
+    for (const text of ["#1 app for focus", "The best habit app", "Award winning design"]) {
+      expect(lintCopy(text, "play").ok, text).toBe(false);
+      const ios = lintCopy(text, "ios");
+      expect(ios.ok, text).toBe(true);
+      expect(ios.violations.every((v) => v.severity === "warning"), text).toBe(true);
+    }
   });
 
   it("rejects price and call-to-action claims", () => {

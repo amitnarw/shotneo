@@ -257,7 +257,7 @@ describe("provider chain", () => {
     const fetchImpl = vi.fn(async () =>
       routerResponse(JSON.stringify({ headlines: [{ slot: 1, h: "Best free app" }] })),
     );
-    const response = await handleRequest(post(), env(), {
+    const response = await handleRequest(post({ ...REQUEST_BODY, profile: "play" }), env(), {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(response.status).toBe(204);
@@ -274,7 +274,7 @@ describe("provider chain", () => {
         }),
       ),
     );
-    const response = await handleRequest(post(), env(), {
+    const response = await handleRequest(post({ ...REQUEST_BODY, profile: "play" }), env(), {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(response.status).toBe(200);
@@ -283,7 +283,8 @@ describe("provider chain", () => {
       headlines: Array<{ slot: number; h: string; s: string | null }>;
       source: string;
     };
-    expect(body.headlines).toEqual([{ slot: 2, h: "Watch it climb", s: "Live trends" }]);
+    // Play has no subhead budget, so the subhead is dropped even for a good slot.
+    expect(body.headlines).toEqual([{ slot: 2, h: "Watch it climb", s: null }]);
     expect(body.source).toBe("9router:gemini-test");
   });
 
