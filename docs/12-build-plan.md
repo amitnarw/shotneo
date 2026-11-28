@@ -394,6 +394,11 @@ requires an explicit click.
 **Done when:** a set with a deliberate alpha issue shows the warning and the download is
 gated behind one acknowledgement.
 
+**Status (2026-11-28):** implemented. The ZIP is built then held; errors open
+`ValidationPanel`, and only "Export anyway" saves the already-built blob. `hasAlpha` is read
+from the PNG header. See `tests/validation.test.ts`, `tests/validation-panel.test.tsx` and
+`scripts/validation-check.mjs`.
+
 ---
 
 ## 16. Standalone validator page (T16)

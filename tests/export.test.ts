@@ -71,6 +71,7 @@ function asset(slot: number, size: ExportSize): RenderedAsset {
     filename: `${slot}-${size.id}.png`,
     blob: new Blob([`pixels for slot ${slot} at ${size.width}x${size.height}`]),
     bytes: 40,
+    hasAlpha: false,
   };
 }
 

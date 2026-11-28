@@ -1,4 +1,4 @@
-import { createElementSurface, exportElementPng } from "./canvas";
+import { createElementSurface, exportElementPng, pngHasAlpha } from "./canvas";
 import type { Drawable } from "./canvas";
 import { frameForAspect } from "./frames";
 import { themeFromPalette } from "./theme";
@@ -22,6 +22,8 @@ export interface RenderedAsset {
   filename: string;
   blob: Blob;
   bytes: number;
+  /** True when the PNG header declares an alpha channel. Apple rejects those. */
+  hasAlpha: boolean;
 }
 
 export interface PlannedAsset {
@@ -153,6 +155,7 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       filename: item.filename,
       blob,
       bytes: blob.size,
+      hasAlpha: await blobHasAlpha(blob),
     });
 
     input.onProgress?.(i + 1, plan.length);
@@ -174,6 +177,18 @@ function missingScreenshot(): Drawable {
     ctx.fillRect(0, 0, 2, 2);
   }
   return canvas;
+}
+
+/**
+ * Read the IHDR colour type from a blob. Only the first 33 bytes are needed, so this
+ * costs one tiny slice per asset rather than re-buffering a megabyte of PNG.
+ */
+export async function blobHasAlpha(blob: Blob): Promise<boolean> {
+  try {
+    return pngHasAlpha(new Uint8Array(await blob.slice(0, 33).arrayBuffer()));
+  } catch {
+    return false;
+  }
 }
 
 /** Small helper for the preview tiles: keep the aspect, fix the width. */

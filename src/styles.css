@@ -570,3 +570,26 @@ a {
   margin: 0;
   font-size: 14px;
 }
+
+/* Export check (T15): functional, but readable enough to act on. */
+.validation {
+  margin-bottom: 16px;
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 12px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.issues code {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.issues .badge {
+  margin-right: 2px;
+}

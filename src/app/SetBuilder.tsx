@@ -8,11 +8,10 @@ import type { ContentSpec } from "../core/schema/content";
 import { copilotEndpoint } from "./copilotConfig";
 import { lintCopy, lintSet } from "../core/copy/lint";
 import type { ScreenAnalysis } from "../core/schema/analysis";
-import { validateSet } from "../core/specs";
-import type { AssetMeta, Store } from "../core/specs";
+import type { SetValidation, Store } from "../core/specs";
 import { ensureFonts } from "../core/render/fonts";
 import { samplePalette } from "../core/render/palette";
-import { previewTarget, renderOne, renderSet } from "../core/render/set";
+import { blobHasAlpha, previewTarget, renderOne, renderSet } from "../core/render/set";
 import type { RenderTarget } from "../core/render/set";
 import { TEMPLATES, getTemplate } from "../core/templates/registry";
 import { bestTemplate, sortForTaste } from "../core/taste";
@@ -25,6 +24,10 @@ import { renderFeatureGraphic } from "../core/render/feature";
 import { PROJECT_VERSION } from "../core/schema/project";
 import type { ProjectFile } from "../core/schema/project";
 import { saveBlob } from "./download";
+import ValidationPanel from "./components/ValidationPanel";
+import { errorCount, needsAcknowledgement, validateExport } from "./exportGate";
+import type { FeatureGraphicMeta } from "./exportGate";
+import { injectedFault } from "./faults";
 import { sampleScreens } from "./sample";
 import TasteFlow from "./TasteFlow";
 
@@ -39,6 +42,18 @@ interface Preview {
   url: string;
   width: number;
   height: number;
+}
+
+/**
+ * A rendered archive waiting for the user to acknowledge validation errors. The ZIP
+ * is already built, so "Export anyway" saves it without rendering again.
+ */
+interface PendingExport {
+  zip: Blob;
+  filename: string;
+  validation: SetValidation;
+  assetCount: number;
+  hasFeature: boolean;
 }
 
 /**
@@ -112,6 +127,7 @@ export default function SetBuilder() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiContent, setAiContent] = useState<{ key: string; spec: ContentSpec } | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
+  const [pendingExport, setPendingExport] = useState<PendingExport | null>(null);
   const [seed, setSeed] = useState(7);
   const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -230,6 +246,11 @@ export default function SetBuilder() {
     setAiContent(null);
     setAiNote(null);
   }, [contentKey]);
+
+  // A pending archive is only valid for the inputs that produced it.
+  useEffect(() => {
+    setPendingExport(null);
+  }, [contentKey, store, templateId, sizeIds]);
 
   /** Content with any user edits applied. Everything downstream renders this. */
   const renderContent = useMemo(
@@ -455,7 +476,7 @@ export default function SetBuilder() {
   }
 
   async function download() {
-    if (screens.length === 0) return;
+    if (screens.length === 0 || pendingExport) return;
     const chosen = TARGETS[store].filter((t) => sizeIds.includes(t.id));
     if (chosen.length === 0) {
       setError("Pick at least one export size.");
@@ -513,23 +534,46 @@ export default function SetBuilder() {
       }
 
       const zip = await buildZip(assets, project, featureGraphic ? { featureGraphic } : {});
-      saveBlob(zip, `shotwright-${store}-${templateId}.zip`);
+      const filename = `shotwright-${store}-${templateId}.zip`;
 
-      const metas: AssetMeta[] = assets.map((a) => ({
-        id: a.filename,
+      // The check runs on metadata that matches the archive, not on assumptions.
+      // A dev-only fault can mark one asset transparent so the gate is testable;
+      // production builds drop that branch.
+      const forced = injectedFault() === "alpha" ? assets[0]?.filename : undefined;
+      const checked = forced
+        ? assets.map((asset) => (asset.filename === forced ? { ...asset, hasAlpha: true } : asset))
+        : assets;
+
+      const featureMeta: FeatureGraphicMeta | undefined = featureGraphic
+        ? {
+            id: "play/feature-graphic.png",
+            width: featureGraphic.width,
+            height: featureGraphic.height,
+            bytes: featureGraphic.blob.size,
+            hasAlpha: await blobHasAlpha(featureGraphic.blob),
+          }
+        : undefined;
+
+      const validation = validateExport({
+        assets: checked,
         store,
-        width: a.width,
-        height: a.height,
-        bytes: a.bytes,
-        hasAlpha: false,
-      }));
-      const validation = validateSet(metas, store);
-      const blocking = validation.issues.filter((i) => i.severity === "error");
+        ...(featureMeta ? { featureGraphic: featureMeta } : {}),
+      });
 
+      if (needsAcknowledgement(validation)) {
+        setPendingExport({
+          zip,
+          filename,
+          validation,
+          assetCount: assets.length,
+          hasFeature: Boolean(featureGraphic),
+        });
+        return;
+      }
+
+      saveBlob(zip, filename);
       setNotice(
-        blocking.length === 0
-          ? `Exported ${assets.length} screenshots${featureGraphic ? " plus the 1024×500 feature graphic" : ""}. Every file is the exact size the ${store === "apple" ? "App Store" : "Play"} Console accepts, and README.txt says where each one goes.`
-          : `Exported ${assets.length} PNGs, but ${blocking.length} would be rejected: ${blocking[0]?.message ?? ""}`,
+        `Exported ${assets.length} screenshots${featureGraphic ? " plus the 1024×500 feature graphic" : ""}. Every file is the exact size the ${store === "apple" ? "App Store" : "Play"} Console accepts, and README.txt says where each one goes.`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -537,6 +581,23 @@ export default function SetBuilder() {
       setExporting(false);
       setProgress({ done: 0, total: 0 });
     }
+  }
+
+  /** Save the archive the user has explicitly acknowledged. */
+  function confirmExport() {
+    const pending = pendingExport;
+    if (!pending) return;
+    saveBlob(pending.zip, pending.filename);
+    const problems = errorCount(pending.validation);
+    setPendingExport(null);
+    setNotice(
+      `Exported anyway: ${pending.assetCount} screenshot${pending.assetCount === 1 ? "" : "s"}${pending.hasFeature ? " plus the feature graphic" : ""}, with ${problems} known problem${problems === 1 ? "" : "s"}. Check them before uploading.`,
+    );
+  }
+
+  function cancelExport() {
+    setPendingExport(null);
+    setNotice("Download cancelled. Nothing was saved.");
   }
 
   // The Play feature graphic is one extra file and is not a screenshot slot.
@@ -674,10 +735,12 @@ export default function SetBuilder() {
           </button>
         </div>
 
-        <button type="button" className="primary" onClick={() => void download()} disabled={screens.length === 0 || exporting}>
+        <button type="button" className="primary" onClick={() => void download()} disabled={screens.length === 0 || exporting || pendingExport !== null}>
           {exporting
             ? `Rendering ${progress.done}/${progress.total}…`
-            : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
+            : pendingExport
+              ? "Waiting for your OK"
+              : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
         </button>
 
         <button type="button" onClick={shuffleCopy} disabled={screens.length === 0}>
@@ -708,6 +771,15 @@ export default function SetBuilder() {
       </section>
 
       <section>
+        {pendingExport && (
+          <ValidationPanel
+            validation={pendingExport.validation}
+            fileName={pendingExport.filename}
+            onExportAnyway={confirmExport}
+            onBack={cancelExport}
+          />
+        )}
+
         {screens.length === 0 ? (
           <div className="panel empty">
             <h2>Your screenshots, made store-ready</h2>

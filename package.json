@@ -14,7 +14,8 @@
     "check:ui": "node scripts/ui-shots.mjs",
     "check:zip": "node scripts/zip-check.mjs",
     "check:taste": "node scripts/taste-check.mjs",
-    "check:copilot": "node scripts/copilot-check.mjs"
+    "check:copilot": "node scripts/copilot-check.mjs",
+    "check:validation": "node scripts/validation-check.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.0",

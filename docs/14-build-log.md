@@ -426,10 +426,45 @@ One bug found while writing it: the first version linted subheads against Play, 
 subhead budget is deliberately `0`, flagging perfectly good iOS subheads. The library
 test caught it immediately — subheads are only meaningful on iOS.
 
+### T15 — Export gate and validation panel (2026-11-28)
+
+`src/app/exportGate.ts`, `src/app/components/ValidationPanel.tsx`, `src/app/faults.ts`.
+
+The validator existed but ran *after* the file was saved, so an invalid set still
+downloaded and the notice was just an apology. T15 makes the check the gate.
+
+- **Render once, decide once.** `download()` builds the ZIP, then validates metadata
+  that matches the archive. If there is an error, the archive is held in memory and the
+  panel opens; "Export anyway" saves that same blob without re-rendering. "Go back"
+  discards it.
+- **Alpha is measured, not assumed.** `RenderedAsset` now carries `hasAlpha`, read
+  from the PNG's IHDR colour type over a 33-byte slice. The old code passed
+  `hasAlpha: false` for every file, which made the rule untestable.
+- **The Play feature graphic is validated separately.** It is an extra with its own
+  no-alpha rule, so it goes through `validateAsset` rather than `validateSet` (which
+  would also have counted it as a screenshot).
+- **Warnings do not gate.** A missing required iPhone class is still shown, but only
+  errors open the panel. The panel states how many of each.
+- **Every issue names its file.** The panel lists severity, the asset filename (or
+  "whole set" for count/required issues) and the message. It says nothing has been
+  downloaded and that "Export anyway" leaves the files unchanged.
+- **A pending archive dies with its inputs.** Changing tone, store, template, sizes or
+  the screenshot set clears it, so an acknowledgement cannot apply to a different set.
+
+The dev-only fault hook `__SHOTWRIGHT_FAULT__ = "alpha"` marks one asset transparent
+in metadata so the gate can be exercised in a browser; `import.meta.env.DEV` removes
+it from production builds.
+
+Verified by `scripts/validation-check.mjs`: with the fault, the panel appears, no ZIP
+is written, the download button is held, "Export anyway" saves all 6 PNGs and reports
+the acknowledgement; without the fault the ZIP saves immediately and no panel appears.
+Plus 6 unit/SSR tests for the gate and the panel markup.
+
 ### Verification commands
 
+
 ```bash
-npm test                       # 254 unit tests
+npm test                       # 260 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
@@ -442,6 +477,7 @@ node scripts/ui-shots.mjs      # headless Chrome, sample set, one shot per templ
 node scripts/zip-check.mjs     # clicks Download, checks the ZIP tree, sizes, manifest, README
 node scripts/taste-check.mjs   # full calibration flow, including persistence
 node scripts/copilot-check.mjs # UI with no worker, then with a CORS stand-in worker
+node scripts/validation-check.mjs # alpha gate, acknowledgement, then a clean download
 # local worker: npx wrangler dev worker/index.ts --port 8787
 #   VITE_COPILOT_URL=http://127.0.0.1:8787/ai/copy npm run dev
 ```
