@@ -47,11 +47,17 @@ export async function ensureFonts(pairingId: string): Promise<void> {
   const families = new Set([pairing.heading, pairing.body]);
   const weights = new Set<number>([pairing.headingWeight, pairing.bodyWeight]);
 
-  await Promise.all(
-    Array.from(families).flatMap((family) =>
-      Array.from(weights).map((weight) => loadFamily(family, weight)),
-    ),
+  const loadPromises = Array.from(families).flatMap((family) =>
+    Array.from(weights).map((weight) => loadFamily(family, weight)),
   );
+
+  // Headless Chrome can be slow or unresponsive with FontFace. Never let font
+  // loading block a render indefinitely: after 5s we proceed with fallback
+  // fonts. Metrics may differ slightly, but the render never hangs.
+  await Promise.all([
+    Promise.all(loadPromises).catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 5000)),
+  ]);
 
   if (typeof document !== "undefined" && document.fonts) {
     await document.fonts.ready;
