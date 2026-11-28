@@ -191,14 +191,18 @@ universally mishandled by competitors.
 
 ---
 
-## D12 — Web-first; Android later as a thin wrapper.
+## D12 — Web-first; no wrapper. A native app, if ever, is a rewrite.
 
-**Decision:** ship a PWA. An Android app is a Trusted Web Activity / Capacitor wrapper
-shipped after launch.
+**Decision:** ship a PWA. There is no TWA, Bubblewrap or Capacitor wrapper in the plan.
+If a mobile app is built later, it will be a full native rewrite in React Native or
+Cotton, evaluated on its own merits.
 
-**Why:** with no backend, a wrapper is days of work. On mobile there is no ad blocker and
-in-app CPMs beat desktop display on a developer audience — so the app may be the better ad
-surface. Play Billing is irrelevant because nothing is sold.
+**Why:** a wrapper buys distribution at the cost of a second, weaker surface: a TWA
+cannot use native AdMob or a share sheet, while a Capacitor app bundles a WebView and
+still needs its own release cycle. For a client-side tool whose advantage is zero
+install, a wrapper is the worst of both worlds. A rewrite is honest about the cost and
+can use the platform properly.
 
-**Condition:** the wrapper must add native affordances (share sheet, file picker, offline
-asset cache). A bare WebView with ads risks a low-quality/spam classification.
+**Condition:** revisit only after the web app has real usage. The rewrite must preserve
+the analyzer, the template set, the export contract and the project file; it is a new
+client, not a new product.

@@ -48,9 +48,12 @@ Placements:
 - **not** interstitials before download (see §4)
 - never over the preview canvas
 
-### 2.4 The Android app may out-earn the website
-No ad blocker in-app, and in-app CPMs beat desktop display on this audience. This is a
-reason to ship the TWA wrapper sooner rather than later.
+### 2.4 The native-app upside is explicitly out of scope
+No ad blocker in-app, and in-app CPMs beat desktop display on this audience. That is a
+real upside, but it is not a reason to ship a wrapper: there is no TWA, Bubblewrap or
+Capacitor build in the plan. A native app would be a full rewrite in React Native or
+Cotton, deferred until the web app has enough mobile usage to justify it. Until then the
+ad model is web-only.
 
 ---
 
@@ -102,7 +105,7 @@ No images, no app names, no user identifiers.
 
 - If sponsorship outperforms ads by a wide margin (likely), drop display ads entirely and
   run two sponsor slots. Fewer, better ads.
-- If the Android app's CPM materially beats web, prioritise mobile and treat web as the
-  acquisition channel.
+- If a future native app's CPM materially beats web, that would justify scheduling the
+  React Native/Cotton rewrite; until then web is the only surface.
 - If an agency API reaches ~$2k MRR, that becomes the business and everything else becomes
   marketing.

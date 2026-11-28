@@ -597,6 +597,23 @@ so 8 screens × 2 sizes = 16 tripped Apple's 10-per-class limit and opened the T
 for a perfectly valid set. Counting is now per size folder, with two tests covering
 16 valid files and 11 in one folder.
 
+### T20 — Deferred: no wrapper, possible native rewrite (2026-11-28)
+
+Decision recorded, no code written.
+
+- **No TWA, Bubblewrap or Capacitor.** The wrapper route is removed from the plan and
+  from the monetization case.
+- **If a mobile app happens, it is a full rewrite** in React Native or Cotton. The
+  framework choice is deliberately open until that work is scheduled.
+- **Nothing about the web product depends on this.** The site is the product; a mobile
+  client would be a distribution decision made after real usage, not a launch task.
+- **A future client must preserve the analyzer, templates, export contract and project
+  file.** Those are the product; the renderer and UI shell are replaceable.
+
+Updated to match: `01-decisions.md` D12, `10-monetization.md` 2.4, `11-roadmap.md` M9 and
+`13-open-questions.md` OQ13. The Android-wrapper references elsewhere in this log are
+historical and describe work that was never started.
+
 ### Verification commands
 
 

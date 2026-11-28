@@ -119,14 +119,15 @@ instructions, on a mid-range Android phone.
 
 ---
 
-## M9 — Android wrapper (0.5 week, post-launch)
+## M9 — Native rewrite (deferred, not scheduled)
 
-- TWA (or Capacitor) wrapper
-- Native affordances: share sheet, file picker, offline asset cache
-- AdMob integration
+- **Not a wrapper.** No TWA, Bubblewrap or Capacitor.
+- A future mobile app is a full rewrite in React Native or Cotton, if the web app earns it.
+- Must preserve the analyzer, templates, export contract and project format.
+- Would add native share sheet, file picker, offline project storage and a native ad SDK.
 
-**Done when:** the wrapper passes Play's quality bar (not a bare WebView) and installs and
-runs offline for previously-generated projects.
+**Done when:** the web app shows enough mobile usage to justify a second implementation.
+Until then this phase is out of scope and has no estimate.
 
 ---
 
@@ -136,7 +137,7 @@ runs offline for previously-generated projects.
 |---|---|
 | M0–M4 (usable product) | **4** |
 | M5–M8 (launchable) | **4** |
-| M9 | 0.5 |
+| M9 (deferred) | — |
 | **Total to launch** | **~8 weeks** |
 
 The Duo deadline (April 2027) sits comfortably after this. Ship the validator in week 1 to

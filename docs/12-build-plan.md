@@ -458,10 +458,21 @@ memory stable across 3 consecutive sets on a mid-range Android.
 
 ---
 
-## 20. Android wrapper (T20, post-launch)
+## 20. Native app (T20, deferred — not a wrapper)
 
-TWA via Bubblewrap, or Capacitor. Add share sheet, file picker, offline asset cache, AdMob.
-Must not be a bare WebView.
+**Status (2026-11-28):** deferred by product decision. Not in launch scope.
+
+The original plan was a TWA/Bubblewrap or Capacitor wrapper. That is rejected. If a
+mobile app is built, it will be a **full native rewrite** — React Native or Cotton,
+chosen when the work is scheduled — not a wrapper around the web app.
+
+**Why the wrapper was rejected:** a TWA cannot use native AdMob or a share sheet, and a
+Capacitor app still bundles a WebView and needs its own release cycle. For a client-side
+tool whose advantage is zero install, a wrapper is the worst of both worlds.
+
+**Revisit when:** the web app shows enough mobile usage to justify a second client. The
+rewrite must preserve the analyzer, the template set, the export contract and the project
+file; it is a new client, not a new product.
 
 ---
 

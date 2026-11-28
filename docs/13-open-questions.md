@@ -101,3 +101,12 @@ research shows decision weight collapses after 3.
 **Recommendation:** no — one default set, and let calibration be the place where alternatives
 appear. Two outputs on first run makes the "which do I use?" problem before the user has
 seen anything.
+
+---
+
+## OQ13 — Native app: framework and timing
+**Blocks:** nothing now. T20 is deferred and out of launch scope.
+**Options:** React Native / Cotton, as a full rewrite. No TWA, Bubblewrap or Capacitor.
+**Trigger to revisit:** the web app shows enough mobile usage to justify a second client.
+**Recommendation:** decide the framework when the work is scheduled, not before. Preserve
+the analyzer, templates, export contract and project format; everything else is replaceable.
