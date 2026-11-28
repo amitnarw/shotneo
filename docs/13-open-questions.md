@@ -105,8 +105,48 @@ seen anything.
 ---
 
 ## OQ13 — Native app: framework and timing
+**Status:** resolved — deferred.
 **Blocks:** nothing now. T20 is deferred and out of launch scope.
-**Options:** React Native / Cotton, as a full rewrite. No TWA, Bubblewrap or Capacitor.
+**Decision:** if a mobile app is built, it is a **full native rewrite** in React Native or
+Cotton — no TWA, Bubblewrap or Capacitor wrapper (D12). The framework is chosen when the
+work is scheduled, not before.
 **Trigger to revisit:** the web app shows enough mobile usage to justify a second client.
-**Recommendation:** decide the framework when the work is scheduled, not before. Preserve
-the analyzer, templates, export contract and project format; everything else is replaceable.
+**Preserve:** the analyzer, templates, export contract and project format; everything else
+is replaceable.
+
+---
+
+## OQ14 — Art provenance for the background `art` family
+**Blocks:** P2 background art presets; the lazy art URL in `BackgroundPreset.src`.
+**Options:**
+- A. Ship only self-designed / CC0 art, with a per-preset source line.
+- B. Allow user-uploaded art (licence and content risk — rejected, see D14).
+- C. Use popular "generic device" frames found online (rejected — no licence, D10/D14).
+**Recommendation:** A. Every art preset must carry a `source` field naming the creator and
+licence, and the art family must not ship until each preset's provenance is reviewed.
+Blocks launch of the art presets, not the rest of the background catalog.
+
+---
+
+## OQ15 — Font licensing review before launch
+**Blocks:** P3 typography; bundling 16 OFL families.
+**Options:**
+- A. Trust the `OFL-1.1` licence field in `FONT_CATALOG` and ship.
+- B. Verify each `src/assets/fonts/<family>/OFL.txt` is present, valid, and permits
+  commercial embedding and web use; record the review date.
+**Recommendation:** B. All 16 families are listed as OFL-1.1, but OFL has no "approved
+vendor" list — a pre-launch review confirms each family is genuinely OFL and that the
+bundled files match the licensed source. Blocks the font-catalog launch gate, not
+development.
+
+---
+
+## OQ16 — Default 6-panel set shape
+**Blocks:** the default panel set the analyzer + `buildContent` assemble on first upload.
+**Options:**
+- A. Fixed shape: statement → stat → app → proof → cta (six panels).
+- B. Category-driven shape (Health gets stat/proof, Utility gets app/compare, etc.).
+- C. User-picked: calibration chooses the panel sequence.
+**Recommendation:** A for v1 (simple, deterministic, easy to validate). Revisit B/C after
+aggregation data shows which panel sequences win per category. Stat/proof values remain
+user-typed only regardless of shape (D13, OQ14 unrelated but adjacent).

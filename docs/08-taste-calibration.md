@@ -77,7 +77,20 @@ project file so it survives a device switch.
 2. **Sets `tone`** for phrase selection and for the Copilot prompt.
 3. **Locks the set style** — all slots use one template family; only layout variants within
    that family may differ per slot.
-4. **Optional default for future projects** on the same device.
+4. **Sets `colourTreatment` and `typographyClass`**, which flow into the project's default
+   `TypeStyle`/`ColourStyle`. Panels may still carry their own `PanelStyleOverride`; those
+   overrides are persisted in the project file and survive reload (see
+   `docs/07-copy-and-ai.md §7`). The taste vector sets the default, never per-panel
+   overrides.
+5. **Optional default for future projects** on the same device.
+
+### What the vector does not decide
+
+- **Panel set shape.** The vector picks a *style*, not which panels appear or in what
+  order. The default set shape (e.g. statement → stat → app → proof → cta, six panels) is
+  a template-level default and is still open — see OQ16.
+- **Stat / proof content.** `stat.value`/`label` and `proof.quote`/`source` are
+  user-typed only; the vector never seeds them (D13: never invent stats).
 
 ---
 

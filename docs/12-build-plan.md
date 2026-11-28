@@ -271,6 +271,8 @@ a keyboard-open screen, an empty state, a paywall, a near-duplicate pair, a spla
 **Done when:** the fixture set produces the expected rejections (keyboard, empty, duplicate)
 and the reason strings read naturally.
 
+**Status (2026-11-28):** complete. 24 analyzer unit tests; fixture set ranks as intended.
+
 ---
 
 ## 10. Export + ZIP (T10)
@@ -297,6 +299,9 @@ Structure:
 **Done when:** unzipping yields exactly the expected tree and the README names the correct
 App Store Connect / Play Console screens.
 
+**Status (2026-11-28):** complete. ZIP tree, per-folder sizes, colour type 2, manifest and
+README verified by `scripts/zip-check.mjs`.
+
 ---
 
 ## 11. Templates ×11 (T11)
@@ -316,6 +321,9 @@ Build the remaining 11, in this order: `signal`, `vault`, `direct`, `grid`, `air
 **Done when:** every Play-capable template passes a unit test asserting caption slots cover
 ≤20% of canvas area, and golden hashes are committed.
 
+**Status (2026-11-28):** complete. 12 templates on the shared layout axis; 29 caption tests;
+golden hashes committed.
+
 ---
 
 ## 12. Taste calibration (T12)
@@ -333,6 +341,9 @@ src/store/taste.ts              → persist to localStorage
 
 **Done when:** completing the flow persists a vector, the gallery re-sorts, and "Neither" on
 round 1 shows a different quadrant rather than the same three cards.
+
+**Status (2026-11-28):** complete. Taste flow, persistence, gallery re-sort and "Neither"
+handling verified by `scripts/taste-check.mjs`.
 
 ---
 
@@ -455,6 +466,30 @@ memory stable across 3 consecutive sets on a mid-range Android.
 (3 screens) and 2.4 s at 4× CPU (8 screens); 16 assets export in 1.5 s; heap stable across
 3 cycles. See `scripts/perf-analyze.ts`, `scripts/perf-check.mjs` and the T19 entry in
 `14-build-log.md` for caveats (desktop only, 48-asset figure extrapolated).
+
+---
+
+## Creative layer (P1–P5) — complete
+
+The creative layer sits on top of M0–M9 and is not part of the T-task numbering. All five
+phases shipped on 2026-11-28 (P5 is the landing-page branch, tracked separately).
+
+- **P1 — Typed panels.** Seven typed panels (`app`, `statement`, `feature`, `stat`, `proof`,
+  `compare`, `cta`); shared renderers under `src/core/render/panels/`; stat/proof/quote
+  values user-typed only, never invented. Commit `3cf8d93`.
+- **P2 — Background catalog.** 8 families (`solid`, `gradient`, `mesh`, `geometry`,
+  `organic`, `atmosphere`, `app`, `art`), curated presets, deterministic renders, lazy art,
+  overlays + contrast scrim, no additive mud. Commit `ad67bc0`.
+- **P3 — Typography + icons & badges.** 16 OFL families, lazy loader, 8 pairings, bounded
+  controls (scale 0.85–1.25, tracking ±0.03 em); ~40-icon Lucide subset as inline SVG
+  paths; vector badges (laurel, stars, shield, new); no trademark art. Commit `1d39a7a`.
+- **P4 — Device realism.** Generic self-designed vector device shells (no Apple artwork),
+  layered shadows, glass highlight. Commit `4940067`.
+- **P5 — Landing page + deploy.** Landing screen, OG images, deploy guide
+  (`docs/15-deploy.md`). Owned by P5; tracked separately.
+
+Tests: 294 unit tests pass (`npm test`); typecheck clean. Last measured build ~336 KB /
+~109 KB gzip.
 
 ---
 

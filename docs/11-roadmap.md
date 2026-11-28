@@ -3,6 +3,23 @@
 Milestones are ordered so that **each one produces something demonstrable**. UI polish is
 deferred; every milestone is judged on functionality.
 
+## Completed phases
+
+P1 — Typed panels (statement, stat, proof, compare, cta, plus app/feature). Shared panel
+renderers, never-invented stats. `3cf8d93` — 2026-11-28.
+
+P2 — Background catalog (8 families: solid, gradient, mesh, geometry, organic, atmosphere,
+app, art; overlays; contrast scrim; lazy art). `ad67bc0` — 2026-11-28.
+
+P3 — Typography (16 OFL families, lazy loader, 8 pairings, bounded controls) + icons &
+badges (Lucide subset, vector badges, no trademark art). `1d39a7a` — 2026-11-28.
+
+P4 — Device realism (generic self-designed vector device shells, layered shadows, glass
+highlight). `4940067` — 2026-11-28.
+
+P5 — Landing page + OG images + deploy guide (P5 parallel branch). Completes the launch
+surfaces started in M8.
+
 ---
 
 ## M0 — Foundation (0.5 week)
@@ -108,14 +125,16 @@ with it enabled, headlines change and all fallback paths are covered by tests.
 
 ## M8 — Launch (1 week)
 
-- Standalone free **validator** page (top-of-funnel)
-- Ads/sponsor slots per `10-monetization.md`
-- Landing page, OG images, `/legal/device-frames`
-- Privacy page (nothing leaves the device; Copilot sends text only)
-- Performance pass: 8 screenshots analyzed < 500 ms
+- Standalone free **validator** page (top-of-funnel) — done
+- Ads/sponsor slots per `10-monetization.md` — done (reserved slots, no network)
+- Landing page, OG images, `/legal/device-frames` — done (P5)
+- Privacy page (nothing leaves the device; Copilot sends text only) — done
+- Deploy guide (`docs/15-deploy.md`) — done (P5)
+- Performance pass: 8 screenshots analyzed < 500 ms — done
 
 **Done when:** a stranger can go from landing page to downloaded, store-valid ZIP without
-instructions, on a mid-range Android phone.
+instructions, on a mid-range Android phone. P1–P5 are complete; M8's remaining criterion is
+the end-to-end stranger flow.
 
 ---
 
@@ -137,8 +156,13 @@ Until then this phase is out of scope and has no estimate.
 |---|---|
 | M0–M4 (usable product) | **4** |
 | M5–M8 (launchable) | **4** |
-| M9 (deferred) | — |
+| Creative layer (P1–P5: panels, backgrounds, typography, icons, device realism, landing page, deploy) | **~4** |
+| M9 (native rewrite, deferred) | — |
 | **Total to launch** | **~8 weeks** |
+| **Total including creative layer** | **~12 weeks** |
 
 The Duo deadline (April 2027) sits comfortably after this. Ship the validator in week 1 to
 start ranking for "iPhone Duo screenshot sizes" immediately.
+
+M9 stays deferred and out of launch scope — a future native app is a full rewrite in React
+Native or Cotton, not a wrapper (see D12).

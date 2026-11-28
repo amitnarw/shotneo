@@ -614,6 +614,52 @@ Updated to match: `01-decisions.md` D12, `10-monetization.md` 2.4, `11-roadmap.m
 `13-open-questions.md` OQ13. The Android-wrapper references elsewhere in this log are
 historical and describe work that was never started.
 
+## 2026-11-28 (continued) — Creative layer P1–P5
+
+All four shipped phases landed on 2026-11-28 and are ancestors of HEAD. Cumulative at the
+P3 commit (HEAD): **294 unit tests pass**, typecheck clean, last measured build **~336 KB /
+~109 KB gzip**.
+
+### P1 — Typed panels (3cf8d93)
+
+Seven typed panels (`app`, `statement`, `feature`, `stat`, `proof`, `compare`, `cta`)
+behind shared renderers in `src/core/render/panels/`. Only `app` and `compare` consume a
+screenshot; every other panel draws copy over the theme background. `stat`/`proof` values
+are user-typed only — never generated, never invented (D13). Content model is the
+discriminated `ContentSlot` union; the renderer dispatches on `panel.type` and panels report
+caption boxes for the Play 20% text-area test. Adds the content schema, panel renderers and
+their tests.
+
+### P2 — Background catalog (ad67bc0)
+
+8 families (`solid`, `gradient`, `mesh`, `geometry`, `organic`, `atmosphere`, `app`, `art`)
+with curated presets, swatches and deterministic renders (`src/core/render/backgrounds/`).
+Same palette + seed ⇒ identical pixels; output always fully opaque (alpha-free). The `art`
+family is lazy (WebP fetched on demand, never bundled). Overlays and contrast scrims are
+base colour + alpha, never stacked additive layers (D14). Adds the preset catalog, the
+`BackgroundSelection` persistence shape, and background tests.
+
+### P3 — Typography + icons & badges (1d39a7a)
+
+16 SIL OFL families across 4 classes, 8 curated pairings, per-panel `TypeStyle`/`ColourStyle`
+overrides, bounded controls (scale 0.85–1.25, tracking ±0.03 em). Main bundle embeds only
+Inter + Instrument Serif; every other family lazy-loads via `ensureFonts`. ~40-icon Lucide
+subset as inline SVG paths; vector badges (laurel, stars, shield, new) drawn with canvas
+primitives; no trademark art (D15, D16). Adds the font catalog, loader, pairings, icon
+subset, badge renderer and their tests.
+
+### P4 — Device realism (4940067)
+
+Generic self-designed vector device shells (no Apple artwork — D10), layered shadows and a
+glass highlight (`src/core/render/frames.ts`). Scales perfectly, needs no asset pipeline,
+and carries no licence risk (D14).
+
+### P5 — Landing page + deploy (P5 branch, not yet merged into this snapshot)
+
+Landing screen, OG images and the deploy guide (`docs/15-deploy.md`). Owned by P5 and
+tracked in its own branch; commit hash, date, test count and bundle size will be recorded
+here when P5 merges. Does not change any P1–P4 source.
+
 ### Verification commands
 
 

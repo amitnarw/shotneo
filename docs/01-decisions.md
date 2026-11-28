@@ -206,3 +206,107 @@ can use the platform properly.
 **Condition:** revisit only after the web app has real usage. The rewrite must preserve
 the analyzer, the template set, the export contract and the project file; it is a new
 client, not a new product.
+
+---
+
+## D13 — Panel model (typed panels, never invent stats, shared panel renderers)
+
+**Decision:** a slot is one of seven typed panels: `app`, `statement`, `feature`, `stat`,
+`proof`, `compare`, `cta`. Only `app` and `compare` consume an uploaded screenshot; every
+other panel draws copy over the theme background. Panels are rendered by shared,
+single-responsibility renderers in `src/core/render/panels/` (statement, feature, stat,
+proof, compare, cta), each receiving `theme`, `palette` and `background` from the render
+spec and reporting its caption boxes through `spec.captions` so the Play 20% text-area
+test can measure them.
+
+**Why:** typed slots make invalid content structurally impossible. A `stat` panel carries a
+user-typed `value`/`label`; a `proof` carries `quote`/`source`. Neither can be
+AI-generated or invented — the analyzer never manufactures a "50% faster" claim, and the
+Copilot never writes stat values or ratings (D5: AI writes words only, never layout, and
+never invents evidence). Shared renderers keep the twelve templates from each
+re-implementing the same layout math, and one caption collector gives a single measurable
+text-area surface.
+
+**Rejected:** free-form HTML/CSS panels (breaks D5); per-template panel implementations
+(duplication and drift); AI-generated stats, ratings or quotes ("never invent stats").
+
+**Consequence:** `ContentSlot` is a discriminated union and the renderer dispatches on
+`panel.type`. Panels that need a screenshot declare it explicitly, so `compare` with a
+missing after screen degrades gracefully instead of drawing a fake.
+
+---
+
+## D14 — Background catalog (8 families, curated presets, lazy art, no additive mud)
+
+**Decision:** backgrounds live in a curated catalog of 8 families — `solid`, `gradient`,
+`mesh`, `geometry`, `organic`, `atmosphere`, `app`, `art` — each with presets, swatches
+and a deterministic render function (`src/core/render/backgrounds/`). Same palette + seed
+⇒ identical pixels; output is always fully opaque (alpha-free). The `art` family is lazy:
+its WebP is fetched on demand, never bundled. Overlays and contrast scrims are applied as
+base colours with alpha, never stacked additive layers.
+
+**Why:** 8 families is enough variety without the choice paralysis of a 200-template
+library (D8). Determinism makes renders reproducible and testable. Opacity keeps exports
+store-valid (D3: alpha-free PNGs). Lazy art keeps the main bundle small — a project that
+never touches art pays nothing. Additive mud (stacking gradients over meshes over grains)
+produces unreadable backgrounds and fails the contrast gates; one base plus one scrim is
+legible and bounded.
+
+**Rejected:** user-uploaded backgrounds (licence and content risk); per-background bespoke
+code (the catalog's `render` interface keeps every family interchangeable); stacking
+multiple full-bleed layers ("additive mud").
+
+**Consequence:** `BackgroundSelection` (presetId, seed, intensity, overlays,
+adaptToPalette) is the persisted unit of background choice; templates pick from
+`presetsByFamily`, never compose backgrounds themselves.
+
+---
+
+## D15 — Typography (16 OFL families, lazy loader, pairings, bounded controls)
+
+**Decision:** the type system ships 16 SIL Open Font License (OFL) families across 4
+classes (geometric, grotesk, serif, rounded), 8 curated pairings, and per-panel
+`TypeStyle` + `ColourStyle` overrides (`src/core/schema/style.ts`). Controls are bounded:
+scale clamped to 0.85–1.25, tracking to –0.03–0.03 em. The main bundle embeds only
+Inter + Instrument Serif via @fontsource; every other family is lazy-loaded through
+`ensureFonts`, which registers the two families + two weights a pairing needs and awaits
+`document.fonts.ready` (`src/core/render/fonts/loader.ts`).
+
+**Why:** OFL lets us self-host and embed fonts commercially with no per-use fee. Lazy
+loading keeps the initial bundle under budget — each extra family is 30–50 KB per weight
+on first load. Pairings (heading + body, each with a default weight) prevent the "random
+font per panel" amateur look. Bounded controls keep scale and tracking inside a readable,
+intentional range; a 12-template opinionated shelf needs bounded knobs, not a font menu.
+
+**Rejected:** system fonts only (metrics differ between node previews and the browser,
+breaking golden tests); Google Fonts at render time (a network call, a privacy leak,
+against D3); unclamped scale/tracking (unreadable type at either extreme); a per-weight
+asset for every family in the main chunk (bandwidth is part of the free tier).
+
+**Consequence:** `FONT_CATALOG` / `PAIRINGS` is the single source of truth (16 families, 8
+pairings, asset URLs, licence); `ensureFonts` is idempotent and tests-only resettable;
+`CLAMP_TYPE_STYLE` is applied at every boundary.
+
+---
+
+## D16 — Icons & badges (Lucide subset, vector badges, no trademark art)
+
+**Decision:** icons are a ~40-icon Lucide-style subset as inline SVG path data
+(`src/core/icons/lucide.ts`) — zero network, no sprite sheet, no icon font, each a single
+`<path>` `d` normalized to 24×24 and scaled at draw time. Badges (laurel, stars, shield,
+new) are drawn entirely with canvas primitives in `src/core/render/badges.ts` — no assets,
+no network. No trademark art anywhere: no Apple, Google, Lucide or third-party logos.
+
+**Why:** inline paths render identically on and off canvas, bundle to a few KB, and carry
+no licence surface. Vector badges scale to any size and tint to the theme colour.
+Trademark art is the fastest route to a takedown notice (see D10, D14); badges communicate
+"award", "new" or "featured" generically without claiming any platform's endorsement.
+
+**Rejected:** the full Lucide package (most icons unused, SVG import cost); icon fonts
+(rendering inconsistencies, FOUC); downloading brand logos at runtime (a network call plus
+trademark risk); app-store "Editor's Choice" or "Top Developer" badges (impersonating a
+store claim).
+
+**Consequence:** `resolveIcon` falls back to `star` for unknown names so a bad icon name
+never breaks a render; badges accept `color`, `fontSize` and `text` and draw a pill +
+mark + text, all measurable for the caption-area test.
