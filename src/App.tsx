@@ -26,6 +26,27 @@ function routeFromHash(): Route {
   return "landing";
 }
 
+function MastheadNav({ route, go }: { route: Route; go: (next: Route) => void }) {
+  return (
+    <nav>
+      <button
+        type="button"
+        className={route === "build" ? "active" : ""}
+        onClick={() => go("build")}
+      >
+        Build a set
+      </button>
+      <button
+        type="button"
+        className={route === "check" ? "active" : ""}
+        onClick={() => go("check")}
+      >
+        Check sizes
+      </button>
+    </nav>
+  );
+}
+
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
 
@@ -45,39 +66,42 @@ export default function App() {
   }
 
   return (
-    <main>
-      {route !== "landing" && (
-        <header className="masthead">
-          <div>
-            <h1>shotwright</h1>
-            <p className="muted">
-              Upload screenshots, get store-ready images. Everything runs in your browser.
-            </p>
-          </div>
-          <nav>
-            <button
-              type="button"
-              className={route === "build" ? "active" : ""}
-              onClick={() => go("build")}
-            >
-              Build a set
-            </button>
-            <button
-              type="button"
-              className={route === "check" ? "active" : ""}
-              onClick={() => go("check")}
-            >
-              Check sizes
-            </button>
-          </nav>
-        </header>
-      )}
+    <main className={route === "build" ? "main-studio" : undefined}>
+      {route === "build" ? (
+        // The build route owns the viewport: header / body / action bar. Other routes
+        // keep the original document-flow layout.
+        <div className="studio">
+          <header className="masthead studio-header">
+            <div>
+              <h1>shotwright</h1>
+              <p className="muted">
+                Upload screenshots, get store-ready images. Everything runs in your browser.
+              </p>
+            </div>
+            <MastheadNav route={route} go={go} />
+          </header>
+          <SetBuilder />
+        </div>
+      ) : (
+        <>
+          {route !== "landing" && (
+            <header className="masthead">
+              <div>
+                <h1>shotwright</h1>
+                <p className="muted">
+                  Upload screenshots, get store-ready images. Everything runs in your browser.
+                </p>
+              </div>
+              <MastheadNav route={route} go={go} />
+            </header>
+          )}
 
-      {route === "landing" && <LandingScreen onBuild={() => go("build")} />}
-      {route === "build" && <SetBuilder />}
-      {route === "check" && <ValidatorScreen />}
-      {route === "privacy" && <PrivacyPage onBack={() => go("build")} />}
-      {route === "frames" && <DeviceFramesPage onBack={() => go("build")} />}
+          {route === "landing" && <LandingScreen onBuild={() => go("build")} />}
+          {route === "check" && <ValidatorScreen />}
+          {route === "privacy" && <PrivacyPage onBack={() => go("build")} />}
+          {route === "frames" && <DeviceFramesPage onBack={() => go("build")} />}
+        </>
+      )}
 
       <SponsorSlot sponsor={SPONSOR} />
       <AdSlot enabled={adsEnabled()} />

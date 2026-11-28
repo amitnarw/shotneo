@@ -948,7 +948,8 @@ export default function SetBuilder() {
   }
 
   return (
-    <div className="render-grid">
+    <>
+    <div className="studio-body render-grid">
       <section className="panel controls">
         <label className="field">
           <span>Store</span>
@@ -1205,14 +1206,6 @@ export default function SetBuilder() {
           </label>
         </div>
 
-        <button type="button" className="primary" onClick={() => void download()} disabled={screens.length === 0 || exporting || pendingExport !== null}>
-          {exporting
-            ? `Rendering ${progress.done}/${progress.total}…`
-            : pendingExport
-              ? "Waiting for your OK"
-              : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
-        </button>
-
         <button type="button" onClick={shuffleCopy} disabled={screens.length === 0}>
           Shuffle headlines
         </button>
@@ -1228,19 +1221,12 @@ export default function SetBuilder() {
           {aiBusy ? "Writing headlines..." : aiContent ? "Rewrite with AI" : "Write with AI"}
         </button>
 
+      </section>
+
+      <section className="studio-stage">
         {error && <p className="error">{error}</p>}
         {notice && <p className="notice">{notice}</p>}
         {aiNote && <p className="muted small">{aiNote}</p>}
-
-        <p className="muted small">
-          {screens.length === 0
-            ? "Add 3–8 screenshots. They are used only here, in your browser."
-            : `${orderedScreens.length} screenshot${orderedScreens.length === 1 ? "" : "s"} × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}${store === "play" ? " (includes the feature graphic)" : ""}.`}{" "}
-          Nothing is uploaded.
-        </p>
-      </section>
-
-      <section>
         {pendingExport && (
           <ValidationPanel
             validation={pendingExport.validation}
@@ -1356,6 +1342,28 @@ export default function SetBuilder() {
           </>
         )}
       </section>
+    </div>
+
+      <div className="actionbar">
+        <p className="muted small">
+          {screens.length === 0
+            ? "Add 3–8 screenshots. They are used only here, in your browser."
+            : `${orderedScreens.length} screenshot${orderedScreens.length === 1 ? "" : "s"} × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}${store === "play" ? " (includes the feature graphic)" : ""}.`}{" "}
+          Nothing is uploaded.
+        </p>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => void download()}
+          disabled={screens.length === 0 || exporting || pendingExport !== null}
+        >
+          {exporting
+            ? `Rendering ${progress.done}/${progress.total}…`
+            : pendingExport
+              ? "Waiting for your OK"
+              : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
+        </button>
+      </div>
 
       {tuning && orderedScreens[0] ? (
         <TasteFlow
@@ -1369,6 +1377,6 @@ export default function SetBuilder() {
           onClose={() => setTuning(false)}
         />
       ) : null}
-    </div>
+    </>
   );
 }
