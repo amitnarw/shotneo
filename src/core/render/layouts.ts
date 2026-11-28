@@ -1,4 +1,4 @@
-import { drawDevice, drawFlat } from "./frames";
+import { deviceFrame, drawFlat } from "./frames";
 import type { Ctx2D, FrameGeometry } from "./frames";
 import { drawCover } from "./canvas";
 import type { Drawable } from "./canvas";
@@ -268,12 +268,12 @@ function drawMedia(ctx: Ctx2D, spec: LayoutSpec, rect: LayoutRect): void {
     return;
   }
 
-  drawDevice(
+  deviceFrame(
     ctx,
     spec.frame,
     spec.screenshot,
     { x: rect.x, y: rect.y, w: rect.w },
-    { shadow: spec.shadow ?? true, tilt: spec.tilt ?? 0 },
+    { shadow: spec.shadow ?? true, glass: true, reflection: false, tilt: spec.tilt ?? 0 },
   );
 }
 

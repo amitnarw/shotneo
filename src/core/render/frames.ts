@@ -7,8 +7,9 @@
  * restriction, scales perfectly, and needs no asset pipeline.
  */
 
-import { drawCover, roundRect } from "./canvas";
-import type { Drawable } from "./canvas";
+import { drawCover, roundRect } from "./canvas.ts";
+import type { Drawable } from "./canvas.ts";
+import { withAlpha } from "./color.ts";
 
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -253,6 +254,247 @@ export function drawDevice(
     roundRect(ctx, hx, hy, hw, hh, hh / 2);
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.fill();
+  }
+
+  ctx.restore();
+
+  return { x: rect.x, y: rect.y, w: shellW, h: shellH };
+}
+
+/** A soft contact shadow tucked under the device, centred on the screen. */
+export function drawContactShadow(
+  ctx: Ctx2D,
+  screen: { x: number; y: number; w: number; h: number; radius: number },
+  color: string,
+  alpha: number,
+  blur: number,
+  offset: number,
+): void {
+  ctx.save();
+  ctx.shadowColor = withAlpha(color, alpha);
+  ctx.shadowBlur = blur;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = offset;
+  roundRect(ctx, screen.x, screen.y, screen.w, screen.h, screen.radius);
+  ctx.fillStyle = "#000000";
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.restore();
+}
+
+/** A broader, softer ambient shadow behind the whole shell. */
+export function drawAmbientShadow(
+  ctx: Ctx2D,
+  shell: { x: number; y: number; w: number; h: number; radius: number },
+  color: string,
+  alpha: number,
+): void {
+  ctx.save();
+  ctx.shadowColor = withAlpha(color, alpha);
+  ctx.shadowBlur = shell.w * 0.10;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = shell.h * 0.025;
+  roundRect(ctx, shell.x, shell.y, shell.w, shell.h, shell.radius);
+  ctx.fillStyle = "#000000";
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.restore();
+}
+
+/**
+ * Diagonal glass sheen across the shell. Clipped to the bezel area so it never
+ * covers the screenshot content inside the screen.
+ */
+export function drawGlassHighlight(
+  ctx: Ctx2D,
+  shell: { x: number; y: number; w: number; h: number; radius: number },
+  width: number,
+): void {
+  ctx.save();
+  const highlight = ctx.createLinearGradient(
+    shell.x - width,
+    shell.y - width,
+    shell.x + shell.w * 0.9,
+    shell.y + shell.h * 0.6,
+  );
+  highlight.addColorStop(0, "rgba(255,255,255,0)");
+  highlight.addColorStop(0.25, "rgba(255,255,255,0.16)");
+  highlight.addColorStop(0.55, "rgba(255,255,255,0)");
+  ctx.fillStyle = highlight;
+
+  // Full shell shape, then punch out the screen so the sheen stays off content.
+  roundRect(ctx, shell.x, shell.y, shell.w, shell.h, shell.radius);
+  ctx.clip();
+  roundRect(ctx, shell.x, shell.y, shell.w, shell.h, shell.radius);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Optional floor reflection beneath the device, fading out below the screen. */
+export function drawReflection(
+  ctx: Ctx2D,
+  screen: { x: number; y: number; w: number; h: number; radius: number },
+  height: number,
+): void {
+  if (height <= 0) return;
+  ctx.save();
+  const grad = ctx.createLinearGradient(
+    screen.x,
+    screen.y + screen.h,
+    screen.x,
+    screen.y + screen.h + height,
+  );
+  grad.addColorStop(0, "rgba(255,255,255,0.35)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad;
+  roundRect(
+    ctx,
+    screen.x,
+    screen.y + screen.h,
+    screen.w,
+    height,
+    Math.max(1, screen.radius * 0.5),
+  );
+  ctx.fill();
+  ctx.restore();
+}
+
+export interface DeviceFrameOptions {
+  shadow?: boolean;
+  glass?: boolean;
+  reflection?: boolean;
+  /** Small clockwise rotation in radians. */
+  tilt?: number;
+}
+
+/**
+ * Composite device presentation: ambient + contact shadow, shell, glass
+ * highlight (never covering screenshot content), and optional floor reflection.
+ * Screenshots remain clipped exactly to `screen`.
+ */
+export function deviceFrame(
+  ctx: Ctx2D,
+  geo: FrameGeometry,
+  img: Drawable,
+  rect: { x: number; y: number; w: number },
+  options: DeviceFrameOptions = {},
+): { x: number; y: number; w: number; h: number } {
+  const scale = rect.w / geo.shell.w;
+  const shellW = rect.w;
+  const shellH = geo.shell.h * scale;
+  const tilt = options.tilt ?? 0;
+  const shadow = options.shadow ?? true;
+  const glass = options.glass ?? true;
+  const reflection = options.reflection ?? false;
+
+  const sx = rect.x + geo.screen.x * scale;
+  const sy = rect.y + geo.screen.y * scale;
+  const sw = geo.screen.w * scale;
+  const sh = geo.screen.h * scale;
+  const sr = geo.screen.radius * scale;
+
+  ctx.save();
+
+  if (tilt !== 0) {
+    const cx = rect.x + shellW / 2;
+    const cy = rect.y + shellH / 2;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt);
+    ctx.translate(-cx, -cy);
+  }
+
+  // Ambient shadow behind the shell.
+  if (shadow) {
+    drawAmbientShadow(
+      ctx,
+      { x: rect.x, y: rect.y, w: shellW, h: shellH, radius: geo.shell.radius * scale },
+      "#000000",
+      0.30,
+    );
+  }
+
+  // Contact shadow under the device.
+  if (shadow) {
+    drawContactShadow(
+      ctx,
+      { x: sx, y: sy, w: sw, h: sh, radius: sr },
+      "#000000",
+      0.45,
+      shellW * 0.05,
+      shellW * 0.03,
+    );
+  }
+
+  // Shell body.
+  const shellGradient = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + shellH);
+  shellGradient.addColorStop(0, "#2a2a2f");
+  shellGradient.addColorStop(0.18, "#141417");
+  shellGradient.addColorStop(0.82, "#101013");
+  shellGradient.addColorStop(1, "#26262b");
+  roundRect(ctx, rect.x, rect.y, shellW, shellH, geo.shell.radius * scale);
+  ctx.fillStyle = shellGradient;
+  ctx.fill();
+
+  // Rim light.
+  roundRect(
+    ctx,
+    rect.x + 0.5,
+    rect.y + 0.5,
+    shellW - 1,
+    shellH - 1,
+    geo.shell.radius * scale,
+  );
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.lineWidth = Math.max(1, 1.2 * scale);
+  ctx.stroke();
+
+  // Glass highlight over the shell only (never covers screenshot content).
+  if (glass) {
+    drawGlassHighlight(ctx, { x: rect.x, y: rect.y, w: shellW, h: shellH, radius: geo.shell.radius * scale }, shellW * 0.35);
+  }
+
+  // Screen: clip exactly to the screen rect, then draw the screenshot.
+  ctx.save();
+  roundRect(ctx, sx, sy, sw, sh, sr);
+  ctx.clip();
+  drawCover(ctx, img, sx, sy, sw, sh);
+
+  // Dynamic-island style cutout.
+  if (geo.island) {
+    const iw = geo.island.w * scale;
+    const ih = geo.island.h * scale;
+    const ix = sx + (sw - iw) / 2;
+    const iy = sy + geo.island.y * scale;
+    roundRect(ctx, ix, iy, iw, ih, ih / 2);
+    ctx.fillStyle = "#050506";
+    ctx.fill();
+  }
+
+  // Punch-hole camera.
+  if (geo.punchHole) {
+    const d = geo.punchHole.d * scale;
+    ctx.beginPath();
+    ctx.arc(sx + geo.punchHole.cx * scale, sy + geo.punchHole.cy * scale, d / 2, 0, Math.PI * 2);
+    ctx.fillStyle = "#050506";
+    ctx.fill();
+  }
+
+  // Gesture bar.
+  if (geo.homeIndicator) {
+    const hw = geo.homeIndicator.w * scale;
+    const hh = Math.max(2, geo.homeIndicator.h * scale);
+    const hx = sx + (sw - hw) / 2;
+    const hy = sy + sh - geo.homeIndicator.bottom * scale - hh;
+    roundRect(ctx, hx, hy, hw, hh, hh / 2);
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  // Floor reflection below the device.
+  if (reflection) {
+    drawReflection(ctx, { x: sx, y: sy, w: sw, h: sh, radius: sr }, sh * 0.35);
   }
 
   ctx.restore();
