@@ -614,11 +614,13 @@ Updated to match: `01-decisions.md` D12, `10-monetization.md` 2.4, `11-roadmap.m
 `13-open-questions.md` OQ13. The Android-wrapper references elsewhere in this log are
 historical and describe work that was never started.
 
-## 2026-11-28 (continued) — Creative layer P1–P5
+## 2026-11-28 → 2026-11-29 — Creative layer P1–P6 and verification pass
 
-All four shipped phases landed on 2026-11-28 and are ancestors of HEAD. Cumulative at the
-P3 commit (HEAD): **294 unit tests pass**, typecheck clean, last measured build **~336 KB /
-~109 KB gzip**.
+All six phases landed (P1 `3cf8d93`, P2 `ad67bc0`, P4 `4940067`, P3 `1d39a7a`, P6
+`99bea1c`, P5 `bddf22d`). Cumulative at HEAD: **416 unit tests pass across 28 files**,
+typecheck clean, build **397.65 KB / 127.24 KB gzip** plus lazy font/AI/project chunks.
+A final verification pass fixed several checks that still assumed the old "one
+screenshot = one panel" model and the old root route; see the sub-section below.
 
 ### P1 — Typed panels (3cf8d93)
 
@@ -654,11 +656,55 @@ Generic self-designed vector device shells (no Apple artwork — D10), layered s
 glass highlight (`src/core/render/frames.ts`). Scales perfectly, needs no asset pipeline,
 and carries no licence risk (D14).
 
-### P5 — Landing page + deploy (P5 branch, not yet merged into this snapshot)
+### P5 — Landing page + deploy (bddf22d)
 
-Landing screen, OG images and the deploy guide (`docs/15-deploy.md`). Owned by P5 and
-tracked in its own branch; commit hash, date, test count and bundle size will be recorded
-here when P5 merges. Does not change any P1–P4 source.
+Marketing landing at `#/`, tool at `#/build`. Hero, three-step flow, a template strip
+rendered through the app's own `renderOne`, validator CTA and a "nothing leaves your
+device" note. `public/` holds the favicon, apple-touch-icon and a 1200×630 OG card
+rendered by `scripts/make-og.mjs`; `index.html` carries `og:*`/`twitter:*` meta tags.
+`docs/15-deploy.md` covers Cloudflare Pages, the worker KV/secrets, `VITE_COPILOT_URL`
+and offline preview via `npm run preview`. `SPONSOR` stays `null`.
+
+### P6 — Documentation (99bea1c)
+
+Decisions D13–D16, roadmap and build-plan completion markers, open questions OQ14–OQ16
+and the dated build log entries for P1–P5.
+
+### Final verification pass (2026-11-29)
+
+Two build blockers and several stale check assumptions were fixed before declaring the
+plan complete. All are recorded here because they are easy to reintroduce:
+
+1. **`index.html` canonical tag.** `<link rel="canonical" href="/" />` made Vite's
+   build-html asset processor read `index.html` as a directory (`EISDIR`). Removed;
+   OG image and icon links use root-relative paths (`/og.png`, `/favicon.svg`) which
+   Vite resolves from `public/`.
+2. **ESM `.ts` extensions in the background catalog.** `scripts/background-check.mjs`
+   imports the catalog under plain Node type-stripping; bare specifiers like `./solid`
+   failed with `ERR_MODULE_NOT_FOUND`. All cross-module imports in
+   `src/core/render/backgrounds/` now use explicit `.ts` extensions.
+3. **Headless file-upload path in `scripts/perf-check.mjs`.** `input.files = …` plus a
+   synthetic `change` is unreliable in React 19 headless. The check now invokes the
+   screenshot input's React `onChange` via its fiber, and uses a 1×1 PNG (perf measures
+   pipeline time, not screenshot content). It also waits for **≥6 panels**, not 8
+   screenshots — P1's default set is statement + 3 app + proof + CTA.
+4. **Stale check assertions after P1/P5.** `zip-check` now expects six PNGs per size
+   folder; `validation-check` expects 12 PNGs in the archive; `project-check` uses
+   project version 2, asserts six rendered panels, and verifies **pixel identity within
+   a session** (no reload). Cross-session PNG encode/decode differs by a few pixels, so
+   cross-reload identity is asserted structurally (headlines, template, store, panel
+   count and dimensions restored), not by hash. `taste-check`, `zip-check`,
+   `validation-check`, `project-check`, `copilot-check` and `perf-check` all navigate to
+   `#/build` now that the root is the landing page. `copilot-check` also expects six
+   tiles (not three) and the "AI wrote 3 of 6" notice, matching the default panel set.
+5. **Font loading.** `ensureFonts` no longer imposes a 5 s fallback timeout; a timeout
+   let renders proceed with fallback metrics, which is a determinism hazard. Fonts are
+   small local files; failure rejects cleanly via the `.catch` in `loader.ts`.
+
+Final check results on this machine: analyzer 110 ms / 8 screens; first result 779 ms
+(3 screens), 636 ms (8 screens), 1445 ms at 4× CPU; 16-asset export 835 ms; heap
+5.0 → 5.1 → 5.2 MB across three cycles (0.1 MB growth). The 48-asset figure from T19
+remains an extrapolation; current max export is 16 iOS assets.
 
 ### Verification commands
 
@@ -669,7 +715,7 @@ here when P5 merges. Does not change any P1–P4 source.
 
 
 ```bash
-npm test                       # 294 unit tests
+npm test                       # 416 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen

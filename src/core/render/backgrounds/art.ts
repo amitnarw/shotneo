@@ -20,7 +20,7 @@
  * `ART_ASSETS` and draws it through the regular image path.
  */
 
-import type { BackgroundPreset } from "./index";
+import type { BackgroundPreset } from "./index.ts";
 
 const ART_IDS = [
   "art-01", "art-02", "art-03", "art-04", "art-05", "art-06", "art-07",
@@ -100,3 +100,4 @@ export const ART_PRESETS: BackgroundPreset[] = ART_IDS.map((id) => ({
     ctx.restore();
   },
 }));
+

@@ -8,9 +8,9 @@
  * strokes use `source-over`.
  */
 
-import type { BackgroundPreset } from "./index";
-import { mix, withAlpha } from "../color";
-import { mulberry32 } from "../rng";
+import type { BackgroundPreset } from "./index.ts";
+import { mix, withAlpha } from "../color.ts";
+import { mulberry32 } from "../rng.ts";
 
 const SWATCHES: Record<string, string[]> = {
   "gradient-01": ["#d1d5db", "#9ca3af", "#6b7280"],
@@ -290,3 +290,5 @@ export const gradientPresets: BackgroundPreset[] = [
     },
   },
 ];
+
+

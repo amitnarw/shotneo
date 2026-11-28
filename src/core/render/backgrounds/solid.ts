@@ -6,9 +6,9 @@
  * No additive `lighter` blending.
  */
 
-import type { BackgroundPreset } from "./index";
-import type { Ctx2D } from "../frames";
-import { mulberry32 } from "../rng";
+import type { BackgroundPreset } from "./index.ts";
+import type { Ctx2D } from "../frames.ts";
+import { mulberry32 } from "../rng.ts";
 
 const SWATCHES: Record<string, string[]> = {
   "solid-01": ["#f2f1ee", "#e8e6e0", "#d9d5cb"],
@@ -176,3 +176,5 @@ export const solidPresets: BackgroundPreset[] = [
     },
   },
 ];
+
+

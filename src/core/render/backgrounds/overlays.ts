@@ -6,8 +6,8 @@
  * `source-over` only — never `lighter`.
  */
 
-import type { Ctx2D } from "../frames";
-import { mulberry32 } from "../rng";
+import type { Ctx2D } from "../frames.ts";
+import { mulberry32 } from "../rng.ts";
 
 export type Overlay = "grain" | "halftone" | "scanlines" | "vignette";
 
@@ -138,3 +138,4 @@ export function applyOverlays(
     }
   }
 }
+

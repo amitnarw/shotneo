@@ -6,9 +6,9 @@
  * preset. No additive `lighter` blending.
  */
 
-import type { BackgroundPreset } from "./index";
-import { withAlpha } from "../color";
-import { mulberry32 } from "../rng";
+import type { BackgroundPreset } from "./index.ts";
+import { withAlpha } from "../color.ts";
+import { mulberry32 } from "../rng.ts";
 
 const SWATCHES: Record<string, string[]> = {
   "atmosphere-01": ["#3b82f6", "#2563eb", "#1d4ed8"],
@@ -233,3 +233,5 @@ export const atmospherePresets: BackgroundPreset[] = [
     },
   },
 ];
+
+

@@ -89,7 +89,7 @@ async function openPage({ downloadDir, fault }) {
     });
   }
 
-  await cdp.send("Page.navigate", { url: URL });
+  await cdp.send("Page.navigate", { url: URL + "#/build" });
   await sleep(2500);
   return cdp;
 }
@@ -218,7 +218,7 @@ try {
   if (faultZip) {
     const entries = unzipSync(new Uint8Array(readFileSync(faultZip)));
     const pngs = Object.keys(entries).filter((name) => name.endsWith(".png"));
-    assert(pngs.length === 6, `archive still has the full set (${pngs.length} PNGs)`);
+    assert(pngs.length === 12, `archive still has the full set (${pngs.length} PNGs)`);
   }
 
   const notice = await evaluate(

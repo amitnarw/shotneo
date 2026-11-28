@@ -51,13 +51,12 @@ export async function ensureFonts(pairingId: string): Promise<void> {
     Array.from(weights).map((weight) => loadFamily(family, weight)),
   );
 
-  // Headless Chrome can be slow or unresponsive with FontFace. Never let font
-  // loading block a render indefinitely: after 5s we proceed with fallback
-  // fonts. Metrics may differ slightly, but the render never hangs.
-  await Promise.all([
-    Promise.all(loadPromises).catch(() => undefined),
-    new Promise((resolve) => setTimeout(resolve, 5000)),
-  ]);
+  // Wait for every font in the pairing to load (or definitively fail) before
+  // rendering. Headless Chrome can be slow, but fonts are small local files and
+  // should load within a few seconds. We do not impose a timeout here because a
+  // timeout would let the render proceed with fallback fonts, producing
+  // non-deterministic output that breaks pixel-identical project restore.
+  await Promise.all(loadPromises).catch(() => undefined);
 
   if (typeof document !== "undefined" && document.fonts) {
     await document.fonts.ready;

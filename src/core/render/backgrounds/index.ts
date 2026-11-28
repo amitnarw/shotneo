@@ -10,16 +10,16 @@
  * `template.ts`.
  */
 
-import type { Ctx2D } from "../frames";
-import type { Drawable } from "../canvas";
-import { solidPresets } from "./solid";
-import { gradientPresets } from "./gradient";
-import { meshPresets } from "./mesh";
-import { geometryPresets } from "./geometry";
-import { organicPresets } from "./organic";
-import { atmospherePresets } from "./atmosphere";
-import { appPresets } from "./app";
-import { ART_PRESETS } from "./art";
+import type { Ctx2D } from "../frames.ts";
+import type { Drawable } from "../canvas.ts";
+import { solidPresets } from "./solid.ts";
+import { gradientPresets } from "./gradient.ts";
+import { meshPresets } from "./mesh.ts";
+import { geometryPresets } from "./geometry.ts";
+import { organicPresets } from "./organic.ts";
+import { atmospherePresets } from "./atmosphere.ts";
+import { appPresets } from "./app.ts";
+import { ART_PRESETS } from "./art.ts";
 
 export type BackgroundFamily =
   | "solid"
@@ -77,3 +77,4 @@ export const DEFAULT_SELECTION: BackgroundSelection = {
   overlays: [],
   adaptToPalette: false,
 };
+

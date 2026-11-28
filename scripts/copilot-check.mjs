@@ -144,7 +144,7 @@ async function openPage({ injectEndpoint }) {
     });
   }
 
-  await cdp.send("Page.navigate", { url: URL });
+  await cdp.send("Page.navigate", { url: URL + "#/build" });
   await sleep(3000);
   return cdp;
 }
@@ -231,7 +231,7 @@ try {
     offline,
     `document.querySelectorAll(".tiles img").length`,
   );
-  assert(studioStillWorks === 3, "Studio previews are unaffected");
+  assert(studioStillWorks === 6, "Studio previews are unaffected");
   offline.close();
 
   // ------------------------------------------------------------- fake worker
@@ -264,7 +264,7 @@ try {
     })()`,
   );
   assert(
-    typeof clicked === "string" && /AI wrote 3 of 3/.test(clicked),
+    typeof clicked === "string" && /AI wrote 3 of 6/.test(clicked),
     `notice reports the accepted slots (${clicked})`,
   );
 

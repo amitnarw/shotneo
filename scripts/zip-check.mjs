@@ -197,7 +197,7 @@ try {
     behavior: "allow",
     downloadPath: DOWNLOAD_DIR,
   });
-  await cdp.send("Page.navigate", { url: URL });
+  await cdp.send("Page.navigate", { url: URL + "#/build" });
   await sleep(2500);
 
   const started = await cdp.send("Runtime.evaluate", {
@@ -233,9 +233,15 @@ try {
       "apple/1179x2556/01-hero.png",
       "apple/1179x2556/02.png",
       "apple/1179x2556/03.png",
+      "apple/1179x2556/04.png",
+      "apple/1179x2556/05.png",
+      "apple/1179x2556/06.png",
       "apple/1320x2868/01-hero.png",
       "apple/1320x2868/02.png",
       "apple/1320x2868/03.png",
+      "apple/1320x2868/04.png",
+      "apple/1320x2868/05.png",
+      "apple/1320x2868/06.png",
     ],
     ["APP STORE CONNECT", "Media Manager", 'iPhone 6.9" Display'],
   );
@@ -283,6 +289,9 @@ try {
       "play/1080x1920/01-hero.png",
       "play/1080x1920/02.png",
       "play/1080x1920/03.png",
+      "play/1080x1920/04.png",
+      "play/1080x1920/05.png",
+      "play/1080x1920/06.png",
       "play/feature-graphic.png",
     ],
     ["GOOGLE PLAY", "Main store listing", "Feature graphic", "1024x500"],

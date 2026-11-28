@@ -6,10 +6,10 @@
  * blur + grain. No additive `lighter` blending.
  */
 
-import type { BackgroundPreset } from "./index";
-import type { Ctx2D } from "../frames";
-import { withAlpha } from "../color";
-import { mulberry32 } from "../rng";
+import type { BackgroundPreset } from "./index.ts";
+import type { Ctx2D } from "../frames.ts";
+import { withAlpha } from "../color.ts";
+import { mulberry32 } from "../rng.ts";
 
 const SWATCHES: Record<string, string[]> = {
   "organic-01": ["#d1d5db", "#9ca3af", "#6b7280"],
@@ -317,3 +317,5 @@ export const organicPresets: BackgroundPreset[] = [
     },
   },
 ];
+
+

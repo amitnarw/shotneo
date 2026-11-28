@@ -7,11 +7,11 @@
  * fails. No additive `lighter` blending.
  */
 
-import type { BackgroundPreset } from "./index";
-import type { Ctx2D } from "../frames";
-import type { Drawable } from "../canvas";
-import { drawCover } from "../canvas";
-import { darken, lighten, withAlpha } from "../color";
+import type { BackgroundPreset } from "./index.ts";
+import type { Ctx2D } from "../frames.ts";
+import type { Drawable } from "../canvas.ts";
+import { drawCover } from "../canvas.ts";
+import { darken, lighten, withAlpha } from "../color.ts";
 
 const SWATCHES: Record<string, string[]> = {
   "app-01": ["#111114", "#1a1a20", "#24242c"],
@@ -139,3 +139,5 @@ export const appPresets: BackgroundPreset[] = [
     },
   },
 ];
+
+

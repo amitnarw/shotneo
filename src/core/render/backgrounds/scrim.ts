@@ -10,7 +10,7 @@
  * Deterministic: same inputs ⇒ same scrim.
  */
 
-import { luminance } from "../color";
+import { luminance } from "../color.ts";
 
 /** WCAG contrast ratio between two colours, 1..21. */
 export function contrastRatio(foreground: string, background: string): number {
@@ -84,3 +84,4 @@ export function applyTextScrim(
   const finalRatio = contrastRatio(textColor, blendWithBlack(bgColor, alpha));
   return { applied: alpha > 0, alpha, ratio: finalRatio };
 }
+
