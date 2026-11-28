@@ -21,8 +21,8 @@ import { loadTaste, saveTaste } from "../store/taste";
 import { buildZip } from "../core/export/zip";
 import type { FeatureGraphic } from "../core/export/zip";
 import { renderFeatureGraphic } from "../core/render/feature";
-import { PROJECT_VERSION } from "../core/schema/project";
-import type { ProjectFile } from "../core/schema/project";
+import { PROJECT_KIND, PROJECT_VERSION } from "../core/schema/project";
+import type { ProjectDocument, ProjectFile, ProjectScreenshot } from "../core/schema/project";
 import { saveBlob } from "./download";
 import ValidationPanel from "./components/ValidationPanel";
 import { errorCount, needsAcknowledgement, validateExport } from "./exportGate";
@@ -105,6 +105,27 @@ function targetIds(store: Store): string[] {
   return TARGETS[store].map((t) => t.id);
 }
 
+/** Decode an embedded screenshot into a canvas the renderer can draw. */
+function decodeScreenshot(shot: ProjectScreenshot): Promise<HTMLCanvasElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Canvas 2D is unavailable in this browser."));
+        return;
+      }
+      ctx.drawImage(image, 0, 0);
+      resolve(canvas);
+    };
+    image.onerror = () => reject(new Error("A screenshot in this project could not be decoded."));
+    image.src = shot.dataUrl;
+  });
+}
+
 export default function SetBuilder() {
   /** Read once at startup: the gallery should be sorted on first paint. */
   const savedTaste = useMemo(() => loadTaste(), []);
@@ -128,6 +149,12 @@ export default function SetBuilder() {
   const [aiContent, setAiContent] = useState<{ key: string; spec: ContentSpec } | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [pendingExport, setPendingExport] = useState<PendingExport | null>(null);
+  const [projectBusy, setProjectBusy] = useState(false);
+  /** A project restored from disk keeps its saved order instead of being re-ranked. */
+  const [lockedOrder, setLockedOrder] = useState<Screen[] | null>(null);
+  const [restored, setRestored] = useState<{ key: string; spec: ContentSpec } | null>(null);
+  /** Palette captured in a project; the same screens can yield a different one after reordering. */
+  const [restoredPalette, setRestoredPalette] = useState<string[] | null>(null);
   const [seed, setSeed] = useState(7);
   const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -152,6 +179,7 @@ export default function SetBuilder() {
   }, []);
 
   const palette = useMemo(() => {
+    if (restoredPalette) return restoredPalette;
     const first = screens[0];
     if (!first) return FALLBACK_PALETTE;
     try {
@@ -159,7 +187,7 @@ export default function SetBuilder() {
     } catch {
       return FALLBACK_PALETTE;
     }
-  }, [screens]);
+  }, [screens, restoredPalette]);
 
   /** Calibrated look first, then whatever suits the app's palette. */
   const gallery = useMemo(() => sortForTaste(TEMPLATES, palette, taste), [palette, taste]);
@@ -208,13 +236,21 @@ export default function SetBuilder() {
 
   /** Screens in listing order: analyzer slots first, upload order as fallback. */
   const orderedScreens = useMemo(() => {
+    // An imported project must render exactly as it was saved: the analyzer still
+    // runs for descriptors, but it does not get to reorder a restored set.
+    if (lockedOrder) {
+      const ids = new Set(screens.map((screen) => screen.id));
+      const kept = lockedOrder.filter((screen) => ids.has(screen.id));
+      if (kept.length > 0 && kept.length === screens.length) return kept;
+    }
+
     const usable = usableScreens(analysis);
     if (usable.length === 0) return screens;
     const lookup = new Map(screens.map((s) => [s.id, s]));
     return usable
       .map((a) => lookup.get(a.id))
       .filter((s): s is Screen => s !== undefined);
-  }, [analysis, screens]);
+  }, [analysis, screens, lockedOrder]);
 
   const skipped = useMemo(
     () => analysis.filter((a) => a.slot === null),
@@ -238,14 +274,15 @@ export default function SetBuilder() {
     [orderedScreens, byId, tone, profile, seed],
   );
 
-  // AI copy is pinned to the input it was written for. A tone, store, seed or set
-  // change makes it stale, and stale copy is worse than template copy.
-  const content = aiContent?.key === contentKey ? aiContent.spec : libraryContent;
-
-  useEffect(() => {
-    setAiContent(null);
-    setAiNote(null);
-  }, [contentKey]);
+  // Generated or restored copy is pinned to the input it was made for. Stale copy is
+  // ignored by the key check, and handlers clear it so returning to an old tone cannot
+  // resurrect something the user has moved on from.
+  const content =
+    restored?.key === contentKey
+      ? restored.spec
+      : aiContent?.key === contentKey
+        ? aiContent.spec
+        : libraryContent;
 
   // A pending archive is only valid for the inputs that produced it.
   useEffect(() => {
@@ -342,9 +379,18 @@ export default function SetBuilder() {
     [],
   );
 
+  /** Drop copy that no longer describes the current inputs. */
+  function clearAuthored() {
+    setAiContent(null);
+    setAiNote(null);
+    setRestored(null);
+  }
+
   function resetEdits(nextStore: Store) {
     setOverrides({});
     setSizeIds(targetIds(nextStore));
+    clearAuthored();
+    setLockedOrder(null);
   }
 
   async function addFiles(files: FileList | null) {
@@ -381,6 +427,9 @@ export default function SetBuilder() {
         }
       }
       setScreens((prev) => [...prev, ...added].slice(0, MAX_SCREENS));
+      setLockedOrder(null);
+      setRestoredPalette(null);
+      clearAuthored();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -398,11 +447,16 @@ export default function SetBuilder() {
     );
     setOverrides({});
     setError(null);
+    setLockedOrder(null);
+    setRestoredPalette(null);
+    clearAuthored();
   }
 
   function removeScreen(id: string) {
     setScreens((prev) => prev.filter((s) => s.id !== id));
     setOverrides({});
+    setRestoredPalette(null);
+    clearAuthored();
   }
 
   function toggleSize(id: string) {
@@ -414,8 +468,7 @@ export default function SetBuilder() {
   function shuffleCopy() {
     setSeed((s) => s + 1);
     setOverrides({});
-    setAiContent(null);
-    setAiNote(null);
+    clearAuthored();
   }
 
   async function writeWithAi() {
@@ -472,6 +525,129 @@ export default function SetBuilder() {
       }
     } finally {
       setAiBusy(false);
+    }
+  }
+
+  async function saveProject() {
+    if (orderedScreens.length === 0) return;
+    setProjectBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const screenshots: ProjectScreenshot[] = await Promise.all(
+        orderedScreens.map(async (screen) => ({
+          id: screen.id,
+          name: screen.name,
+          width: screen.canvas.width,
+          height: screen.canvas.height,
+          dataUrl: screen.canvas.toDataURL("image/png"),
+        })),
+      );
+
+      const chosen = TARGETS[store].filter((target) => sizeIds.includes(target.id));
+      const sizes = (chosen.length > 0 ? chosen : TARGETS[store]).map((target) => ({
+        id: target.id,
+        label: target.label,
+        width: target.width,
+        height: target.height,
+        section: target.section,
+      }));
+
+      const project: ProjectDocument = {
+        kind: PROJECT_KIND,
+        version: PROJECT_VERSION,
+        appName: appName.trim() || DEFAULT_APP_NAME,
+        store,
+        template: { id: templateId, name: getTemplate(templateId).name },
+        tone,
+        seed,
+        generatedAt: new Date().toISOString(),
+        sizes,
+        content: renderContent,
+        screenshots,
+        palette,
+        taste,
+      };
+
+      const { serializeProject } = await import("../core/project/io");
+      saveBlob(
+        new Blob([serializeProject(project)], { type: "application/json" }),
+        "shotwright-project.json",
+      );
+      setNotice(
+        `Saved a project with ${screenshots.length} screenshot${screenshots.length === 1 ? "" : "s"}, the ${project.template.name} look and your headlines. Open it later to continue.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProjectBusy(false);
+    }
+  }
+
+  async function openProject(file: File | null | undefined) {
+    if (!file) return;
+    setProjectBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const text = await file.text();
+      const { parseProject } = await import("../core/project/io");
+      const result = parseProject(text);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      const doc = result.doc;
+      if (!TEMPLATES.some((template) => template.id === doc.template.id)) {
+        setError(
+          `This project uses the "${doc.template.name}" template, which this build does not have.`,
+        );
+        return;
+      }
+
+      const restoredScreens: Screen[] = [];
+      for (const shot of doc.screenshots) {
+        restoredScreens.push({
+          id: shot.id,
+          name: shot.name,
+          canvas: await decodeScreenshot(shot),
+        });
+      }
+
+      setAppName(doc.appName);
+      setAppNameSource("user");
+      setStore(doc.store);
+      setTone(doc.tone);
+      setTemplateId(doc.template.id);
+      setSeed(doc.seed);
+      setScreens(restoredScreens);
+      setLockedOrder(restoredScreens);
+      setRestoredPalette(doc.palette);
+
+      const keptSizes = doc.sizes
+        .map((size) => size.id)
+        .filter((id) => TARGETS[doc.store].some((target) => target.id === id));
+      setSizeIds(keptSizes.length > 0 ? keptSizes : targetIds(doc.store));
+      setOverrides({});
+      setTaste(doc.taste);
+      if (doc.taste) saveTaste(doc.taste);
+      setAiContent(null);
+      setAiNote(null);
+      setPendingExport(null);
+
+      const key = `${doc.tone}|${doc.store === "apple" ? "ios" : "play"}|${doc.seed}|${restoredScreens
+        .map((screen) => screen.id)
+        .join(",")}`;
+      setRestored({ key, spec: doc.content });
+
+      setNotice(
+        `Project restored: ${restoredScreens.length} screenshot${restoredScreens.length === 1 ? "" : "s"}, ${doc.template.name}, ${doc.tone}.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProjectBusy(false);
     }
   }
 
@@ -622,6 +798,7 @@ export default function SetBuilder() {
     if (best) setTemplateId(best.id);
     setTone(vector.tone);
     setOverrides({});
+    clearAuthored();
     setTuning(false);
     setNotice(
       saved
@@ -696,6 +873,7 @@ export default function SetBuilder() {
             onChange={(e) => {
               setTone(e.target.value as Tone);
               setOverrides({});
+              clearAuthored();
             }}
           >
             {TONES.map((t) => (
@@ -733,6 +911,29 @@ export default function SetBuilder() {
           <button type="button" onClick={useSample}>
             Try a sample
           </button>
+        </div>
+
+        <div className="row">
+          <button
+            type="button"
+            onClick={() => void saveProject()}
+            disabled={screens.length === 0 || projectBusy}
+            title="Saves the screenshots, headlines, look and taste as one JSON file. Nothing is uploaded."
+          >
+            {projectBusy ? "Working..." : "Save project"}
+          </button>
+          <label className="file" title="Open a shotwright-project.json saved earlier">
+            Open project
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.currentTarget.value = "";
+                void openProject(file);
+              }}
+            />
+          </label>
         </div>
 
         <button type="button" className="primary" onClick={() => void download()} disabled={screens.length === 0 || exporting || pendingExport !== null}>

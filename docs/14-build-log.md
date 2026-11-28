@@ -493,12 +493,44 @@ asserts size, aspect, alpha, bytes, the App Store verdict, the Play summary, the
 switch, the Play aspect error and that Play accepts the alpha screenshot. Plus 8 unit
 tests for the header and aspect helpers.
 
+### T17 — Project file (2026-11-28)
+
+`src/core/schema/project.ts`, `src/core/project/io.ts`, and Save/Open in the builder.
+
+The project file is what makes the tool usable across a browser wipe or a second
+device without an account. One JSON file, screenshots included.
+
+- **Screenshots are embedded as PNG data URLs.** A File handle or IndexedDB key would
+  not survive a profile reset or move between machines. The cost is size; the benefit
+  is that "Save project" is a complete backup.
+- **The palette is stored.** It was sampled on upload from the first file, while a
+  restored set renders in listing order, so re-deriving it after import produced a
+  visibly different set. The palette is part of the look and belongs in the file.
+- **A restored set keeps its saved order.** The analyzer still runs for descriptors,
+  but `lockedOrder` stops it from re-ranking a project the user already arranged; a
+  saved set must render exactly as it was saved.
+- **Version and kind are checked before Zod.** A future version gets "made with
+  version 99; this build opens version 1", and another product's JSON gets a
+  different message, rather than both collapsing into "invalid input".
+- **The trust boundary is explicit.** Data URLs must be PNG or JPEG (SVG and remote
+  URLs are rejected), ids must be unique, every slot must point at a screenshot that
+  is in the file, and an unknown template is named in the error.
+- **Zod stays out of the main bundle.** `project/io.ts` is imported on Save/Open, in
+  the same lazy chunk family as the AI client.
+
+Verified by `scripts/project-check.mjs`: edit a headline, hash the rendered previews,
+save, reload (state gone), import, and assert the headline, template, store,
+screenshots and **pixel hash** are identical; then import a version-99 file and assert
+it is rejected by name and changes nothing. Plus 11 unit tests for round-trip and the
+rejection matrix.
+
 ### Verification commands
 
 
 
+
 ```bash
-npm test                       # 268 unit tests
+npm test                       # 279 unit tests
 npm run typecheck
 npm run build
 npx tsx scripts/render-demo.ts # every template, node canvas, fake app screen
@@ -513,6 +545,7 @@ node scripts/taste-check.mjs   # full calibration flow, including persistence
 node scripts/copilot-check.mjs # UI with no worker, then with a CORS stand-in worker
 node scripts/validation-check.mjs # alpha gate, acknowledgement, then a clean download
 node scripts/validator-check.mjs  # /#/validate: drop three PNGs, both stores
+node scripts/project-check.mjs    # save, reload, import, pixel-hash equality
 # local worker: npx wrangler dev worker/index.ts --port 8787
 #   VITE_COPILOT_URL=http://127.0.0.1:8787/ai/copy npm run dev
 ```
