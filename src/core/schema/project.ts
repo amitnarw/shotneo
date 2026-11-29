@@ -2,6 +2,7 @@ import type { Store } from "../specs/types";
 import type { ColourStyle, TypeStyle } from "./style";
 import type { ContentSpec, Tone } from "./content";
 import type { TasteVector } from "./taste";
+import type { BackgroundSelection } from "../render/backgrounds/index";
 
 /**
  * The project file.
@@ -15,7 +16,7 @@ import type { TasteVector } from "./taste";
  * key is not enough.
  */
 
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 export const PROJECT_KIND = "shotwright.project";
 
 export interface ExportSize {
@@ -67,4 +68,8 @@ export interface ProjectDocument extends ProjectFile {
   style?: TypeStyle | null;
   /** Project-level colour default. */
   colour?: ColourStyle | null;
+  /** Chosen background preset; `null` means the template's own backdrop. */
+  background: BackgroundSelection | null;
+  /** Embedded app logo; `null` means no logo is drawn. */
+  logo: { dataUrl: string; name: string } | null;
 }

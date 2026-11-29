@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { analyzeScreens } from "../core/analyze";
@@ -27,6 +27,7 @@ import type { FeatureGraphic } from "../core/export/zip";
 import { renderFeatureGraphic } from "../core/render/feature";
 import { PROJECT_KIND, PROJECT_VERSION } from "../core/schema/project";
 import type { ProjectDocument, ProjectFile, ProjectScreenshot } from "../core/schema/project";
+import type { BackgroundSelection } from "../core/render/backgrounds/index";
 import { saveBlob } from "./download";
 import ValidationPanel from "./components/ValidationPanel";
 import { errorCount, needsAcknowledgement, validateExport } from "./exportGate";
@@ -118,6 +119,8 @@ const PANEL_BADGES: Record<PanelType, string> = {
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
 const TILE_MODE_KEY = "shotwright.ui.tileMode";
+/** Code-split: the 79-preset catalogue is only fetched when Style is opened. */
+const BackgroundPicker = lazy(() => import("./components/BackgroundPicker"));
 const SECTION_KEY = "shotwright.ui.sections";
 type TileMode = "grid" | "strip";
 type SectionName = "set" | "style" | "panels" | "export";
@@ -240,6 +243,8 @@ export default function SetBuilder() {
   const [style, setStyle] = useState<TypeStyle | null>(null);
   /** Project-level colour default. Null means use DEFAULT_COLOUR_STYLE. */
   const [colour, setColour] = useState<ColourStyle | null>(null);
+  /** Project background preset. Null means keep the template's own backdrop. */
+  const [background, setBackground] = useState<BackgroundSelection | null>(null);
 
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
@@ -477,6 +482,7 @@ export default function SetBuilder() {
               layout: slot.layout,
               panel: slot,
               style: effectiveStyle ? { type: effectiveStyle, colour: colour ?? undefined } : null,
+              background,
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);
@@ -507,7 +513,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [orderedScreens, renderContent, templateId, store, seed, palette]);
+  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, style, colour]);
 
   useEffect(
     () => () => {
@@ -803,6 +809,8 @@ export default function SetBuilder() {
         taste,
         style: style ?? DEFAULT_TYPE_STYLE,
         colour: colour ?? DEFAULT_COLOUR_STYLE,
+        background,
+        logo: null,
       };
 
       const { serializeProject } = await import("../core/project/io");
@@ -862,6 +870,7 @@ export default function SetBuilder() {
       setRestoredPalette(doc.palette);
       setStyle(doc.style ?? null);
       setColour(doc.colour ?? null);
+      setBackground(doc.background ?? null);
 
       const keptSizes = doc.sizes
         .map((size) => size.id)
@@ -913,6 +922,7 @@ export default function SetBuilder() {
         onProgress: (done, total) => setProgress({ done, total }),
         style: effectiveStyle,
         colour: colour ?? DEFAULT_COLOUR_STYLE,
+        background,
       });
 
       const project: ProjectFile = {
@@ -1210,6 +1220,9 @@ export default function SetBuilder() {
           <div className="section-body">
             <TypePanel style={style} onChange={setStyle} />
             <ColourPanel colour={colour} onChange={setColour} />
+            <Suspense fallback={<p className="muted small">Loading backgrounds…</p>}>
+              <BackgroundPicker selection={background} onChange={setBackground} />
+            </Suspense>
           </div>
         </details>
 

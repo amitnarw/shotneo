@@ -1,6 +1,5 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
-import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { resolveType, typeColour } from "../render/type";
 import { luminance, mix, saturation } from "../render/color";
@@ -27,6 +26,10 @@ export const vault01: TemplateMeta = {
   density: "hero",
   device: "straight",
   profiles: ["ios", "play"],
+  scene: {
+    base: (spec) => mix("#06060a", spec.theme.accent, 0.1),
+    legacy: "mesh",
+  },
   paletteAffinity(palette) {
     if (palette.length === 0) return 0.5;
     const mean = palette.reduce((sum, c) => sum + luminance(c), 0) / palette.length;
@@ -48,11 +51,6 @@ export const vault01: TemplateMeta = {
 
     const base = mix("#06060a", theme.accent, 0.1);
     ctx.save();
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, width, height);
-    drawBackground(ctx, "mesh", width, height, spec.palette, spec.seed, spec.screenshot, {
-      base,
-    });
 
     renderLayout(
       ctx,

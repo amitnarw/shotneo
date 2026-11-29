@@ -32,6 +32,7 @@ export const minimal01: TemplateMeta = {
   density: "hero",
   device: "straight",
   profiles: ["ios", "play"],
+  scene: { base: (spec) => spec.theme.bg },
   paletteAffinity: () => 0.75,
 
   render(ctx, spec) {
@@ -47,8 +48,6 @@ export const minimal01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = theme.bg;
-    ctx.fillRect(0, 0, width, height);
 
     renderLayout(
       ctx,

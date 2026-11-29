@@ -27,8 +27,10 @@ export function renderCompare(
   const half = (width - pad * 3) / 2;
 
   ctx.save();
-  ctx.fillStyle = theme.bg;
-  ctx.fillRect(0, 0, width, height);
+  if (spec.background == null) {
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, width, height);
+  }
 
   const before: Drawable = spec.screenshot;
   const after: Drawable = spec.screenshot;

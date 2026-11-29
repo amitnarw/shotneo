@@ -14,8 +14,12 @@ import type { RenderSpec } from "../../schema/template";
 /** Opaque background plus a full-height tint field. */
 export function fillArtboard(ctx: Ctx2D, spec: RenderSpec): void {
   const { width, height, theme } = spec;
-  ctx.fillStyle = theme.bg;
-  ctx.fillRect(0, 0, width, height);
+  // A project background preset is painted by `drawSceneBackground` before the
+  // panel; only write the theme plate when the template owns the backdrop.
+  if (spec.background == null) {
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, width, height);
+  }
 
   const field = ctx.createLinearGradient(0, 0, width * 0.6, height);
   field.addColorStop(0, withAlpha(theme.accent, 0.05));

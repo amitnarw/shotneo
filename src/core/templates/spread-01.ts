@@ -1,6 +1,5 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
-import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { resolveType, typeColour } from "../render/type";
 import { FONT_SERIF } from "../render/fonts";
@@ -28,6 +27,12 @@ export const spread01: TemplateMeta = {
   density: "caption",
   device: "floating",
   profiles: ["ios"],
+  scene: {
+    base: (spec) => paperTone(spec.theme.accent, 0.14),
+    legacy: "grain",
+    palette: (spec) => [paperTone(spec.theme.accent, 0.14), spec.theme.accent],
+    shot: false,
+  },
   paletteAffinity(palette) {
     const light = palette.filter((c) => luminance(c) > 0.5).length;
     return 0.55 + Math.min(0.25, light * 0.08);
@@ -47,11 +52,6 @@ export const spread01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, width, height);
-    drawBackground(ctx, "grain", width, height, [paper, theme.accent], spec.seed, undefined, {
-      base: paper,
-    });
 
     renderLayout(
       ctx,

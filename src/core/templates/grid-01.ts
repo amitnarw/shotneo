@@ -29,6 +29,7 @@ export const grid01: TemplateMeta = {
   density: "collage",
   device: "flat",
   profiles: ["play"],
+  scene: { base: (spec) => mix(spec.theme.bg, spec.theme.accent, 0.08) },
   paletteAffinity: () => 0.55,
 
   render(ctx, spec) {
@@ -42,8 +43,6 @@ export const grid01: TemplateMeta = {
     const headColor = typeColour(colour, theme, "heading");
 
     ctx.save();
-    ctx.fillStyle = mix(theme.bg, theme.accent, 0.08);
-    ctx.fillRect(0, 0, width, height);
 
     // Copy sits in the top band; the grid owns everything below it.
     const headBox = { x: pad, y: height * 0.045, w: width - pad * 2, h: height * 0.19 };

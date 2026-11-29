@@ -1,6 +1,5 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
-import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { resolveType, typeColour } from "../render/type";
 import { luminance, mix, saturation, withAlpha } from "../render/color";
@@ -26,6 +25,10 @@ export const dark01: TemplateMeta = {
   density: "hero",
   device: "floating",
   profiles: ["ios", "play"],
+  scene: {
+    base: (spec) => mix("#06060a", spec.theme.accent, 0.1),
+    legacy: "mesh",
+  },
   paletteAffinity(palette) {
     // Rewards dark palettes with a bright accent.
     if (palette.length === 0) return 0.5;
@@ -48,11 +51,6 @@ export const dark01: TemplateMeta = {
 
     const base = mix("#06060a", theme.accent, 0.1);
     ctx.save();
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, width, height);
-    drawBackground(ctx, "mesh", width, height, spec.palette, spec.seed, spec.screenshot, {
-      base,
-    });
 
     renderLayout(
       ctx,

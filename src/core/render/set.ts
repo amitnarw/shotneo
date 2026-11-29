@@ -5,6 +5,9 @@ import { themeFromPalette } from "./theme";
 import type { ContentSpec, ContentSlot } from "../schema/content";
 import type { ColourStyle, PanelStyleOverride, TypeStyle } from "../schema/style";
 import type { LayoutKind, Profile, RenderSpec, TemplateMeta } from "../schema/template";
+import type { BackgroundSelection } from "./backgrounds/index";
+import { drawSceneBackground } from "./backgrounds/scene";
+import { drawLogo } from "./logo";
 import { renderPanel } from "./panels";
 
 /** One output size the user asked for. */
@@ -80,6 +83,10 @@ export interface RenderOneInput {
   style?: PanelStyleOverride | null;
   /** Optional per-panel colour override. */
   colour?: ColourStyle | null;
+  /** Project background preset. `null`/absent keeps the template's own backdrop. */
+  background?: BackgroundSelection | null;
+  /** Decoded app logo, drawn above everything after the panel/template. */
+  logo?: Drawable | null;
   /** Caption boxes are collected here by the renderer. */
   captions?: Array<{ x: number; y: number; w: number; h: number }>;
 }
@@ -110,13 +117,19 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       captions,
       style: input.style?.type ?? null,
       colour: input.colour ?? null,
+      background: input.background ?? null,
+      logo: input.logo ?? null,
     };
+
+    await drawSceneBackground(ctx, spec, input.template, input.screenshot);
 
     if (input.panel && input.panel.type !== "app") {
       renderPanel(ctx, spec, input.panel, input.style ?? null);
     } else {
       input.template.render(ctx, spec);
     }
+
+    drawLogo(ctx, spec);
 
     return await exportElementPng(canvas, { w: target.width, h: target.height });
   } finally {
@@ -139,6 +152,10 @@ export interface RenderSetInput {
   style?: TypeStyle | null;
   /** Project-level colour default. */
   colour?: ColourStyle | null;
+  /** Project background preset. `null`/absent keeps the template's own backdrop. */
+  background?: BackgroundSelection | null;
+  /** Decoded app logo, shared by every asset in the set. */
+  logo?: Drawable | null;
 }
 
 /**
@@ -187,6 +204,8 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       layout: slot.layout,
       panel: slot,
       style: input.style ? { type: input.style, colour: input.colour ?? undefined } : null,
+      background: input.background ?? null,
+      logo: input.logo ?? null,
       captions,
     });
 

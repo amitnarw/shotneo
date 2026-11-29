@@ -47,6 +47,8 @@ function document(overrides: Partial<ProjectDocument> = {}): ProjectDocument {
     screenshots: [{ id: "shot-1", name: "Today", width: 660, height: 1432, dataUrl: PNG }],
     palette: ["#111116", "#7c6cf0", "#f3f3f0", "#1b1b22", "#8b8b96"],
     taste: null,
+    background: null,
+    logo: null,
     ...overrides,
   };
 }
@@ -65,6 +67,34 @@ describe("project round trip", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.doc.screenshots[0]?.dataUrl.startsWith("data:image/png;base64,")).toBe(true);
+  });
+
+  it("persists the background preset and logo through save and reload", () => {
+    const background = {
+      presetId: "gradient-04",
+      seed: 42,
+      intensity: 0.65,
+      overlays: ["grain"],
+      adaptToPalette: true,
+    };
+    const logo = { dataUrl: PNG, name: "mark.png" };
+    const doc = document({ background, logo });
+    const result = parseProject(serializeProject(doc));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.background).toEqual(background);
+    expect(result.doc.logo).toEqual(logo);
+  });
+
+  it("defaults missing background and logo to null for older v3 files", () => {
+    const { background: _background, logo: _logo, ...rest } = document();
+    void _background;
+    void _logo;
+    const result = parseProject(JSON.stringify(rest));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.background).toBeNull();
+    expect(result.doc.logo).toBeNull();
   });
 });
 

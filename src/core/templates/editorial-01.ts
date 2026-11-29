@@ -31,6 +31,7 @@ export const editorial01: TemplateMeta = {
   density: "caption",
   device: "flat",
   profiles: ["ios", "play"],
+  scene: { base: (spec) => mix("#fbfaf6", spec.theme.accent, 0.05) },
   paletteAffinity(palette) {
     // Reads best with light, low-saturation palettes.
     const light = palette.filter((c) => luminance(c) > 0.6).length;
@@ -53,8 +54,6 @@ export const editorial01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, width, height);
 
     const geometry = renderLayout(
       ctx,

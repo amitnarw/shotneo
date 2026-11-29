@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseProject, serializeProject } from "../src/core/project/io";
+import { migrateV2toV3, parseProject, serializeProject } from "../src/core/project/io";
+import type { V2ProjectDocument } from "../src/core/project/io";
 import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -142,5 +143,74 @@ describe("v1 → v2 migration", () => {
       [1, "app", "shot-1", "Know your week", "Patterns, not guesses", "hero"],
       [2, "app", "shot-1", "Watch it climb", null, "device-top"],
     ]);
+  });
+});
+
+function v2Document(): V2ProjectDocument {
+  const v1 = v1Document();
+  return {
+    kind: PROJECT_KIND as V2ProjectDocument["kind"],
+    version: 2,
+    appName: v1.appName,
+    store: v1.store,
+    template: v1.template,
+    tone: v1.tone,
+    seed: v1.seed,
+    generatedAt: v1.generatedAt,
+    sizes: v1.sizes,
+    content: {
+      tone: v1.content.tone as V2ProjectDocument["content"]["tone"],
+      source: "user",
+      slots: [
+        {
+          slot: 1,
+          type: "app",
+          screenId: "shot-1",
+          headline: "Know your week",
+          subhead: "Patterns, not guesses",
+          layout: "hero",
+        },
+      ],
+    },
+    screenshots: v1.screenshots,
+    palette: v1.palette,
+    taste: null,
+    style: null,
+    colour: null,
+  };
+}
+
+describe("v2 → v3 migration", () => {
+  it("defaults background and logo to null so pixels do not change", () => {
+    const next = migrateV2toV3(v2Document());
+    expect(next.version).toBe(PROJECT_VERSION);
+    expect(next.background).toBeNull();
+    expect(next.logo).toBeNull();
+  });
+
+  it("parses a v2 project into a v3 document", () => {
+    const result = parseProject(JSON.stringify(v2Document()));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.version).toBe(3);
+    expect(result.doc.background).toBeNull();
+    expect(result.doc.logo).toBeNull();
+  });
+
+  it("chains v1 → v2 → v3 and round-trips without losing content", () => {
+    const first = parseProject(JSON.stringify(v1Document()));
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.doc.version).toBe(3);
+    expect(first.doc.background).toBeNull();
+    expect(first.doc.logo).toBeNull();
+
+    const again = parseProject(serializeProject(first.doc));
+    expect(again.ok).toBe(true);
+    if (!again.ok) return;
+    expect(again.doc.version).toBe(3);
+    expect(again.doc.content).toEqual(first.doc.content);
+    expect(again.doc.background).toBeNull();
+    expect(again.doc.logo).toBeNull();
   });
 });

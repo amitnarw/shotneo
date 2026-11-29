@@ -1,6 +1,5 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
-import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { resolveType, typeColour } from "../render/type";
 import { luminance, withAlpha } from "../render/color";
@@ -26,6 +25,12 @@ export const paper01: TemplateMeta = {
   density: "caption",
   device: "floating",
   profiles: ["ios"],
+  scene: {
+    base: (spec) => paperTone(spec.theme.accent, 0.05),
+    legacy: "grain",
+    palette: (spec) => [paperTone(spec.theme.accent, 0.05), spec.theme.accent],
+    shot: false,
+  },
   paletteAffinity(palette) {
     const light = palette.filter((c) => luminance(c) > 0.55).length;
     return 0.6 + Math.min(0.25, light * 0.08);
@@ -45,11 +50,6 @@ export const paper01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, width, height);
-    drawBackground(ctx, "grain", width, height, [paper, theme.accent], spec.seed, undefined, {
-      base: paper,
-    });
 
     // Hairline frame, inset like a print margin.
     ctx.strokeStyle = withAlpha("#161514", 0.24);

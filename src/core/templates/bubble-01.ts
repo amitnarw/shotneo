@@ -26,6 +26,7 @@ export const bubble01: TemplateMeta = {
   density: "collage",
   device: "floating",
   profiles: ["ios", "play"],
+  scene: { base: (spec) => mix(spec.theme.bg, spec.theme.accent, 0.3) },
   paletteAffinity(palette) {
     const peak = Math.max(0, ...palette.map(saturation));
     return 0.5 + Math.min(0.3, peak * 0.3);
@@ -45,8 +46,6 @@ export const bubble01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, 0, width, height);
 
     const random = mulberry32(spec.seed + 29);
     const tints = [theme.accent, "#ffffff", mix(theme.accent, "#ffffff", 0.4)];

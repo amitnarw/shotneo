@@ -72,6 +72,25 @@ const colourStyleSchema = z.object({
   backgroundBase: z.string().regex(/^#[0-9a-f]{6}$/i).nullable().optional(),
 });
 
+const backgroundSelectionSchema = z.object({
+  presetId: z.string().min(1).max(60),
+  seed: z.number().int(),
+  intensity: z.number().min(0).max(1),
+  overlays: z.array(z.string().min(1).max(40)).max(32),
+  adaptToPalette: z.boolean(),
+});
+
+const logoSchema = z.object({
+  dataUrl: z
+    .string()
+    .min(32)
+    .max(12_000_000)
+    .refine((value) => /^data:image\/(png|jpeg);base64,/.test(value), {
+      message: "The logo must be an embedded PNG or JPEG data URL.",
+    }),
+  name: z.string().min(1).max(200),
+});
+
 // ---------------------------------------------------------------------------
 // v2 slot schema — a discriminated union on `type`.
 // ---------------------------------------------------------------------------
@@ -146,9 +165,13 @@ const contentSchema = z.object({
   slots: z.array(slotSchema).min(1).max(10),
 });
 
-const documentSchema = z.object({
+// ---------------------------------------------------------------------------
+// v2 schema — adds panel types, style and colour. No background or logo.
+// ---------------------------------------------------------------------------
+
+const v2DocumentSchema = z.object({
   kind: z.literal(PROJECT_KIND),
-  version: z.literal(PROJECT_VERSION),
+  version: z.literal(2),
   appName: z.string().min(1).max(60),
   store: z.enum(["apple", "play"]),
   template: z.object({
@@ -165,6 +188,17 @@ const documentSchema = z.object({
   taste: tasteSchema.nullable(),
   style: typeStyleSchema.nullable().optional(),
   colour: colourStyleSchema.nullable().optional(),
+});
+
+// ---------------------------------------------------------------------------
+// v3 schema — adds the background preset and the embedded logo.
+// ---------------------------------------------------------------------------
+
+const documentSchema = z.object({
+  ...v2DocumentSchema.shape,
+  version: z.literal(PROJECT_VERSION),
+  background: backgroundSelectionSchema.nullable().default(null),
+  logo: logoSchema.nullable().default(null),
 });
 
 // ---------------------------------------------------------------------------
@@ -209,6 +243,7 @@ export type ParseProjectResult =
   | { ok: false; error: string };
 
 type V1Content = z.infer<typeof v1ContentSchema>;
+export type V2ProjectDocument = z.infer<typeof v2DocumentSchema>;
 interface V1ProjectDocument {
   kind: typeof PROJECT_KIND;
   version: 1;
@@ -267,8 +302,16 @@ export function parseProject(text: string): ParseProjectResult {
   if (version === 1) {
     const parsed = v1DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
-    doc = migrateV1toV2(parsed.data as V1ProjectDocument);
-    // Defence in depth: a migrated document must validate as v2.
+    const v2 = migrateV1toV2(parsed.data as V1ProjectDocument);
+    doc = migrateV2toV3(v2);
+    // Defence in depth: a migrated document must validate as the current version.
+    const validated = documentSchema.safeParse(doc);
+    if (!validated.success) return failParse(validated.error);
+    doc = validated.data as ProjectDocument;
+  } else if (version === 2) {
+    const parsed = v2DocumentSchema.safeParse(raw);
+    if (!parsed.success) return failParse(parsed.error);
+    doc = migrateV2toV3(parsed.data);
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
@@ -314,10 +357,10 @@ export function parseProject(text: string): ParseProjectResult {
   return { ok: true, doc };
 }
 
-export function migrateV1toV2(doc: V1ProjectDocument): ProjectDocument {
+export function migrateV1toV2(doc: V1ProjectDocument): V2ProjectDocument {
   return {
     kind: doc.kind,
-    version: PROJECT_VERSION,
+    version: 2,
     appName: doc.appName,
     store: doc.store,
     template: doc.template,
@@ -342,6 +385,21 @@ export function migrateV1toV2(doc: V1ProjectDocument): ProjectDocument {
     taste: doc.taste,
     style: DEFAULT_TYPE_STYLE,
     colour: DEFAULT_COLOUR_STYLE,
+  };
+}
+
+/**
+ * v2 → v3. Older projects never chose a background or a logo, so both default
+ * to `null`, which keeps their rendered pixels exactly as they were.
+ */
+export function migrateV2toV3(doc: V2ProjectDocument): ProjectDocument {
+  return {
+    ...doc,
+    version: PROJECT_VERSION,
+    background: null,
+    logo: null,
+    style: (doc.style as ProjectDocument["style"]) ?? null,
+    colour: (doc.colour as ProjectDocument["colour"]) ?? null,
   };
 }
 

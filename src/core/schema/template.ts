@@ -1,5 +1,6 @@
 import type { Drawable } from "../render/canvas";
 import type { BackgroundKind } from "../render/backgrounds";
+import type { BackgroundSelection } from "../render/backgrounds/index";
 import type { ColourStyle, TypeStyle } from "./style";
 import type { Ctx2D, FrameGeometry } from "../render/frames";
 import type { Theme } from "../render/theme";
@@ -41,6 +42,29 @@ export interface RenderSpec {
   style?: TypeStyle | null;
   /** Per-panel colour override (falls back to project/template default). */
   colour?: ColourStyle | null;
+  /**
+   * Project-level background preset. `null`/absent means "use the template's own
+   * background", which keeps pre-P7 projects pixel-identical.
+   */
+  background?: BackgroundSelection | null;
+  /** Decoded app logo, drawn top-left after the panel/template. */
+  logo?: Drawable | null;
+}
+
+/**
+ * The background a template used to paint for itself before P7 moved the fill
+ * into `drawSceneBackground`. Recorded as data so the legacy path can be
+ * reproduced exactly without the template drawing it twice.
+ */
+export interface TemplateScene {
+  /** Opaque base colour for the whole surface. */
+  base(spec: RenderSpec): string;
+  /** Legacy `drawBackground` kind, when the template called it at all. */
+  legacy?: BackgroundKind;
+  /** Palette passed to the legacy generator. Defaults to `spec.palette`. */
+  palette?(spec: RenderSpec): string[];
+  /** Whether the legacy generator received the screenshot. Defaults to true. */
+  shot?: boolean;
 }
 
 export interface TemplateMeta {
@@ -53,6 +77,8 @@ export interface TemplateMeta {
   density: Density;
   device: DevicePresentation;
   profiles: Profile[];
+  /** How this template's own background was drawn before the central helper. */
+  scene?: TemplateScene;
   /** 0..1 — how well this template suits a palette. Used to order the gallery. */
   paletteAffinity(palette: string[]): number;
   render(ctx: Ctx2D, spec: RenderSpec): void;

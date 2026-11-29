@@ -27,6 +27,7 @@ export const bold01: TemplateMeta = {
   density: "hero",
   device: "tilt3d",
   profiles: ["ios", "play"],
+  scene: { base: (spec) => spec.theme.bg },
   paletteAffinity(palette) {
     const strong = palette.filter((c) => saturation(c) > 0.35).length;
     return 0.45 + Math.min(0.45, strong * 0.15);
@@ -45,8 +46,6 @@ export const bold01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = theme.bg;
-    ctx.fillRect(0, 0, width, height);
 
     renderLayout(
       ctx,

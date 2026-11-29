@@ -27,6 +27,7 @@ export const direct01: TemplateMeta = {
   density: "hero",
   device: "flat",
   profiles: ["play"],
+  scene: { base: (spec) => (spec.theme.isDark ? "#0d0d0f" : "#f4f4f1") },
   paletteAffinity: () => 0.62,
 
   render(ctx, spec) {
@@ -42,8 +43,6 @@ export const direct01: TemplateMeta = {
     const headColor = typeColour(colour, theme, "heading");
 
     ctx.save();
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, 0, width, height);
 
     renderLayout(
       ctx,

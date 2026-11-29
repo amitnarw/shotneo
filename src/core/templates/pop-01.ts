@@ -1,6 +1,5 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
-import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { resolveType, typeColour } from "../render/type";
 import { luminance, saturation, withAlpha } from "../render/color";
@@ -28,6 +27,7 @@ export const pop01: TemplateMeta = {
   density: "hero",
   device: "tilt3d",
   profiles: ["ios"],
+  scene: { base: (spec) => spec.theme.bg, legacy: "mesh" },
   paletteAffinity(palette) {
     if (palette.length === 0) return 0.5;
     const peak = Math.max(...palette.map(saturation));
@@ -48,11 +48,6 @@ export const pop01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = theme.bg;
-    ctx.fillRect(0, 0, width, height);
-    drawBackground(ctx, "mesh", width, height, spec.palette, spec.seed, spec.screenshot, {
-      base: theme.bg,
-    });
 
     renderLayout(
       ctx,

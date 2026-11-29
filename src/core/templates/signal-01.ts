@@ -1,6 +1,5 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
-import { drawBackground } from "../render/backgrounds";
 import { drawFitted } from "../render/text";
 import { resolveType, typeColour } from "../render/type";
 import { saturation, withAlpha } from "../render/color";
@@ -27,6 +26,7 @@ export const signal01: TemplateMeta = {
   density: "hero",
   device: "straight",
   profiles: ["ios", "play"],
+  scene: { base: (spec) => spec.theme.bg, legacy: "mesh" },
   paletteAffinity(palette) {
     const strong = palette.some((c) => saturation(c) > 0.4);
     return 0.5 + (strong ? 0.25 : 0.05);
@@ -45,11 +45,6 @@ export const signal01: TemplateMeta = {
     const bodyColor = typeColour(colour, theme, "body");
 
     ctx.save();
-    ctx.fillStyle = theme.bg;
-    ctx.fillRect(0, 0, width, height);
-    drawBackground(ctx, "mesh", width, height, spec.palette, spec.seed, spec.screenshot, {
-      base: theme.bg,
-    });
 
     renderLayout(
       ctx,
