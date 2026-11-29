@@ -2,7 +2,7 @@ import type { Drawable } from "../render/canvas";
 import type { BackgroundKind } from "../render/backgrounds";
 import type { BackgroundSelection } from "../render/backgrounds/index";
 import type { ColourStyle, TypeStyle } from "./style";
-import type { BackdropSetting, CutoutSetting } from "./media";
+import type { BackdropSetting, BadgeSetting, CutoutSetting, StickerSetting, TextFx } from "./media";
 import type { Ctx2D, FrameGeometry } from "../render/frames";
 import type { Theme } from "../render/theme";
 
@@ -72,6 +72,12 @@ export interface RenderSpec {
    * render pipeline. Templates may inspect this to compose around it.
    */
   cutout?: ResolvedCutout | null;
+  /** P9 type treatments for the primary display text. Null/absent = none. */
+  textFx?: TextFx | null;
+  /** P9 vector stickers for this panel, already clamped to 0..8 by the caller. */
+  stickers?: StickerSetting[] | null;
+  /** P9 proof badge. Empty value/label hides it; never generated. */
+  badge?: BadgeSetting | null;
 }
 
 /**

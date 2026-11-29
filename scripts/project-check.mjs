@@ -238,7 +238,7 @@ try {
   assert(jsonName !== undefined, "a project JSON was downloaded");
   const projectText = readFileSync(join(DOWNLOAD_DIR, jsonName), "utf8");
   const project = JSON.parse(projectText);
-  assert(project.kind === "shotwright.project" && project.version === 4, "file carries kind and version 4");
+  assert(project.kind === "shotwright.project" && project.version === 5, "file carries kind and version 5");
   assert(project.background === null && project.logo === null, "background and logo default to null");
   assert(
     Array.isArray(project.mediaAssets) && project.mediaAssets.length === 0,

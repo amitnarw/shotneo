@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrateV2toV3, migrateV3toV4, parseProject, serializeProject } from "../src/core/project/io";
+import { migrateV2toV3, migrateV3toV4, migrateV4toV5, parseProject, serializeProject } from "../src/core/project/io";
 import type { V2ProjectDocument, V3ProjectDocument } from "../src/core/project/io";
 import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
 
@@ -233,7 +233,7 @@ function v3Document(): V3ProjectDocument {
 describe("v3 → v4 migration", () => {
   it("adds an empty media library and no panel media", () => {
     const next = migrateV3toV4(v3Document());
-    expect(next.version).toBe(PROJECT_VERSION);
+    expect(next.version).toBe(4);
     expect(next.mediaAssets).toEqual([]);
     expect(next.panelMedia).toEqual({});
     // Existing P7 fields survive unchanged.
@@ -242,17 +242,17 @@ describe("v3 → v4 migration", () => {
     expect(next.content).toEqual(v3Document().content);
   });
 
-  it("opens a hand-written v3 file as v4 with no media", () => {
+  it("opens a hand-written v3 file as v5 with no media or decoration", () => {
     const result = parseProject(JSON.stringify(v3Document()));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.doc.version).toBe(4);
+    expect(result.doc.version).toBe(PROJECT_VERSION);
     expect(result.doc.mediaAssets).toEqual([]);
     expect(result.doc.panelMedia).toEqual({});
   });
 
   it("round-trips assets and panel media in a v4 file", () => {
-    const doc = migrateV3toV4(v3Document());
+    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
     doc.mediaAssets = [
       {
         id: "photo-1",
@@ -278,6 +278,20 @@ describe("v3 → v4 migration", () => {
           scrim: 0.4,
         },
         cutout: null,
+        textFx: {
+          highlight: false,
+          highlightColour: null,
+          radius: 0.45,
+          outline: false,
+          outlineColour: null,
+          outlineWidth: 6,
+          gradient: null,
+          emphasis: null,
+          emphasisColour: null,
+          rotate: 0,
+        },
+        stickers: [],
+        badge: null,
       },
     };
 
@@ -289,7 +303,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("rejects a media asset that is not an embedded image", () => {
-    const doc = migrateV3toV4(v3Document());
+    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
     doc.mediaAssets = [
       {
         id: "photo-1",
@@ -308,7 +322,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("rejects a media data URL over 12 MB", () => {
-    const doc = migrateV3toV4(v3Document());
+    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
     doc.mediaAssets = [
       {
         id: "photo-1",
@@ -326,7 +340,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("rejects an unknown media kind", () => {
-    const doc = migrateV3toV4(v3Document());
+    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
     doc.mediaAssets = [
       {
         id: "photo-1",

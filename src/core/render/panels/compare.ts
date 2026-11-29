@@ -6,8 +6,10 @@
 
 import { drawCover } from "../canvas";
 import { drawFitted } from "../text";
+import { textFxFor } from "../text-fx";
 import { FONT_TEXT } from "../fonts";
 import { captionSink } from "../../templates/util";
+import { drawStickerLayer } from "../media/stickers";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { Drawable } from "../canvas";
@@ -56,6 +58,8 @@ export function renderCompare(
     align: "center" as const,
   };
 
+  drawStickerLayer(ctx, spec);
+
   const beforeLabelBox = {
     x: beforeRect.x,
     y: beforeRect.y + beforeRect.h + 16 * s,
@@ -72,6 +76,8 @@ export function renderCompare(
       max: 34 * s,
       maxLines: 1,
       color: theme.fg,
+      fx: textFxFor(spec),
+      fxScale: s,
       onMeasure: captionSink(spec, beforeLabelBox.x, beforeLabelBox.y),
     },
   );
@@ -92,6 +98,8 @@ export function renderCompare(
       max: 34 * s,
       maxLines: 1,
       color: theme.fg,
+      fx: textFxFor(spec),
+      fxScale: s,
       onMeasure: captionSink(spec, afterLabelBox.x, afterLabelBox.y),
     },
   );

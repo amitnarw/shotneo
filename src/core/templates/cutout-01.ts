@@ -1,81 +1,25 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
+import { textFxFor } from "../render/text-fx";
 import { resolveType, typeColour } from "../render/type";
 import { deviceFrame, drawFlat } from "../render/frames";
 import { roundRect } from "../render/canvas";
 import { mix, withAlpha } from "../render/color";
+import { drawStickerLayer } from "../render/media/stickers";
 import { captionSink } from "./util";
 
 /**
- * "Cutout" — type left, a transparent subject on the right, device overlapping.
+ * "Cutout" — type left, a transparent subject on the left edge, device right.
  *
- * The cutout itself is a P8 media layer: `placement: "front"` puts it over the
- * device (the archetype), `"behind"` tucks it under the device. The template
- * composes around it — a laurel emblem appears only when a cutout is present, so
- * it is an optional part of this composition rather than an invented claim.
+ * The cutout itself is a P8 media layer. P9 changed its defaults: it sits
+ * `behind` the device and is anchored to the edge opposite the device, so a
+ * subject can never be mistaken for a misplaced sticker over the app UI. The
+ * user can still opt into a front placement in the Media panel.
+ *
+ * Proof is now a user-typed badge drawn by the pipeline; the template no longer
+ * paints a wordless laurel that could read as an invented award.
  */
-
-function drawStar(
-  ctx: Parameters<TemplateMeta["render"]>[0],
-  cx: number,
-  cy: number,
-  outer: number,
-  inner: number,
-  points: number,
-  colour: string,
-): void {
-  ctx.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const angle = -Math.PI / 2 + (i * Math.PI) / points;
-    const radius = i % 2 === 0 ? outer : inner;
-    const x = cx + Math.cos(angle) * radius;
-    const y = cy + Math.sin(angle) * radius;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = colour;
-  ctx.fill();
-}
-
-/** Laurel wreath + star. Vector only, no text and no rating claim. */
-function drawLaurelEmblem(
-  ctx: Parameters<TemplateMeta["render"]>[0],
-  cx: number,
-  cy: number,
-  radius: number,
-  lineWidth: number,
-): void {
-  const leaf = "#ffe3b0";
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(12,10,20,0.26)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.55)";
-  ctx.lineWidth = lineWidth;
-  ctx.stroke();
-
-  for (const side of [-1, 1] as const) {
-    for (let i = 0; i < 5; i++) {
-      const angle = -Math.PI / 2 + side * (0.58 + i * 0.16);
-      const lx = cx + Math.cos(angle) * radius * 0.66;
-      const ly = cy + Math.sin(angle) * radius * 0.66;
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.rotate(angle + side * 0.5);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 0.17, radius * 0.075, 0, 0, Math.PI * 2);
-      ctx.fillStyle = leaf;
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  drawStar(ctx, cx, cy + radius * 0.02, radius * 0.3, radius * 0.13, 5, "#ffffff");
-  ctx.restore();
-}
 
 export const cutout01: TemplateMeta = {
   id: "cutout-01",
@@ -138,21 +82,15 @@ export const cutout01: TemplateMeta = {
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, width, height);
 
-    // Optional proof emblem, top-left under the logo safe area.
-    if (spec.cutout) {
-      drawLaurelEmblem(
-        ctx,
-        pad + 64 * s,
-        height * 0.09 + 64 * s,
-        64 * s,
-        Math.max(2, 2.5 * s),
-      );
-    }
+    // P9: proof is user-typed and drawn after the type by the pipeline. The
+    // template no longer paints a wordless emblem here.
 
     const ruleY = height * 0.148;
     ctx.fillStyle = withAlpha(theme.accent, 0.95);
     roundRect(ctx, pad, ruleY, 64 * s, 6 * s, 3 * s);
     ctx.fill();
+
+    drawStickerLayer(ctx, spec);
 
     const headBox = {
       x: pad,
@@ -179,6 +117,8 @@ export const cutout01: TemplateMeta = {
         max: 140 * s,
         maxLines: 3,
         color: headColor,
+        fx: textFxFor(spec),
+        fxScale: s,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },
     );

@@ -18,6 +18,16 @@ export interface TextCtx {
   fillText(text: string, x: number, y: number): void;
   save(): void;
   restore(): void;
+  /** Optional: only the treatment paths need these. */
+  strokeStyle?: string | CanvasGradient | CanvasPattern;
+  lineWidth?: number;
+  lineJoin?: CanvasLineJoin;
+  lineCap?: CanvasLineCap;
+  strokeText?(text: string, x: number, y: number): void;
+  createLinearGradient?(x0: number, y0: number, x1: number, y1: number): CanvasGradient;
+  letterSpacing?: string;
+  translate?(x: number, y: number): void;
+  rotate?(angle: number): void;
 }
 
 export interface TextStyle {
@@ -282,6 +292,12 @@ export function drawFitted(
     color?: string;
     /** Reports the measured ink box, so caption area can be validated. */
     onMeasure?: (measured: { w: number; h: number }) => void;
+    /** Reports one box per rendered (wrapped) line, for aligned decoration. */
+    onLines?: (lines: TextLineBox[]) => void;
+    /** P9 type treatments. Absent draws exactly like P8. */
+    fx?: TextFxLike | null;
+    /** Design-pixel scale for outline width, usually `width / 1320`. */
+    fxScale?: number;
   },
 ): FitResult {
   const env: FitEnv = {
@@ -295,19 +311,250 @@ export function drawFitted(
   });
 
   const corrected = applyOpticalCorrections(result.fontSize);
-  ctx.save();
-  if (options.color) ctx.fillStyle = options.color;
-  drawBlock(ctx, result.lines, { ...style, fontSize: result.fontSize, letterSpacing: corrected.letterSpacing }, box);
-  ctx.restore();
+  const drawStyle: TextStyle = {
+    ...style,
+    fontSize: result.fontSize,
+    letterSpacing: corrected.letterSpacing,
+  };
+  const lineHeight = result.fontSize * style.lineHeight;
+  const measure = makeCtxMeasure(ctx, drawStyle);
+  const inkWidth = result.lines.reduce((max, line) => Math.max(max, measure(line)), 0);
+  const align = style.align ?? "left";
+  const blockWidth = Math.min(box.w, Math.max(1, inkWidth));
+  const blockX =
+    align === "center" ? box.x + (box.w - blockWidth) / 2 : align === "right" ? box.x + box.w - blockWidth : box.x;
+  const blockH = result.lines.length * lineHeight;
 
-  if (options.onMeasure) {
-    const measure = makeCtxMeasure(ctx, { ...style, fontSize: result.fontSize, letterSpacing: corrected.letterSpacing });
-    const widest = result.lines.reduce((max, line) => Math.max(max, measure(line)), 0);
-    options.onMeasure({
-      w: Math.min(box.w, widest),
-      h: result.lines.length * result.fontSize * style.lineHeight,
+  const fx = options.fx ?? null;
+  const rotate = fx ? Math.min(15, Math.max(-15, fx.rotate)) : 0;
+  const angle = (rotate * Math.PI) / 180;
+
+  ctx.save();
+  if (rotate !== 0 && ctx.translate && ctx.rotate) {
+    const cx = blockX + blockWidth / 2;
+    const cy = box.y + blockH / 2;
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.translate(-cx, -cy);
+  }
+
+  if (options.color) ctx.fillStyle = options.color;
+
+  // One gradient for the whole ink block: each line samples the same horizontal
+  // ramp, and both stops are visible even when the headline is left-aligned.
+  let gradient: CanvasGradient | null = null;
+  if (fx?.gradient && ctx.createLinearGradient) {
+    gradient = ctx.createLinearGradient(blockX, 0, blockX + blockWidth, 0);
+    gradient.addColorStop(0, fx.gradient[0]);
+    gradient.addColorStop(1, fx.gradient[1]);
+  }
+
+  const lineBoxes: TextLineBox[] = [];
+  for (let i = 0; i < result.lines.length; i++) {
+    const line = result.lines[i] as string;
+    const y = box.y + i * lineHeight;
+    const lineWidth = measure(line);
+    const lineX =
+      align === "center" ? box.x + (box.w - lineWidth) / 2 : align === "right" ? box.x + box.w - lineWidth : box.x;
+
+    lineBoxes.push({ text: line, x: lineX, y, w: lineWidth, h: lineHeight });
+
+    if (fx?.highlight) {
+      drawHighlight(ctx, fx, lineX, y, lineWidth, result.fontSize, lineHeight, box.w);
+    }
+
+    drawLine(ctx, line, lineX, y, drawStyle, {
+      color: options.color,
+      gradient,
+      fx,
+      scale: options.fxScale ?? 1,
+      measure,
+      fontSize: result.fontSize,
     });
   }
 
+  ctx.restore();
+
+  if (options.onLines) options.onLines(lineBoxes);
+
+  if (options.onMeasure) {
+    const w = Math.min(box.w, inkWidth);
+    const h = blockH;
+    if (rotate !== 0) {
+      const cos = Math.abs(Math.cos(angle));
+      const sin = Math.abs(Math.sin(angle));
+      options.onMeasure({ w: w * cos + h * sin, h: w * sin + h * cos });
+    } else {
+      options.onMeasure({ w, h });
+    }
+  }
+
   return result;
+}
+
+/** Per-line ink box in unrotated canvas coordinates. */
+export interface TextLineBox {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The subset of `TextFx` the renderer reads; kept structural so text.ts does
+ * not depend on the schema module. */
+export interface TextFxLike {
+  highlight: boolean;
+  highlightColour: string | null;
+  radius: number;
+  outline: boolean;
+  outlineColour: string | null;
+  outlineWidth: number;
+  gradient: [string, string] | null;
+  emphasis: string | null;
+  emphasisColour: string | null;
+  rotate: number;
+}
+
+function drawHighlight(
+  ctx: TextCtx,
+  fx: TextFxLike,
+  x: number,
+  y: number,
+  lineWidth: number,
+  fontSize: number,
+  lineHeight: number,
+  maxWidth: number,
+): void {
+  const padX = fontSize * 0.16;
+  const w = Math.min(maxWidth, lineWidth + padX * 2);
+  // Slightly shorter than the line box so consecutive slabs read as separate
+  // lines rather than one merged rectangle.
+  const h = lineHeight * 0.86;
+  const left = x - padX;
+  const top = y + (lineHeight - h) / 2;
+  const radius = Math.min(h / 2, Math.max(0, fx.radius) * (h / 2));
+
+  ctx.save();
+  ctx.fillStyle = fx.highlightColour ?? "#ffd166";
+  roundRectPath(ctx, left, top, w, h, radius);
+  (ctx as TextCtx & { fill?: () => void }).fill?.();
+  ctx.restore();
+}
+
+function roundRectPath(ctx: TextCtx, x: number, y: number, w: number, h: number, r: number): void {
+  const anyCtx = ctx as TextCtx & {
+    beginPath?: () => void;
+    moveTo?: (x: number, y: number) => void;
+    lineTo?: (x: number, y: number) => void;
+    quadraticCurveTo?: (cx: number, cy: number, x: number, y: number) => void;
+    closePath?: () => void;
+    fill?: () => void;
+  };
+  if (!anyCtx.beginPath || !anyCtx.moveTo || !anyCtx.lineTo) return;
+  const radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+  anyCtx.beginPath();
+  anyCtx.moveTo(x + radius, y);
+  anyCtx.lineTo(x + w - radius, y);
+  if (anyCtx.quadraticCurveTo) {
+    anyCtx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    anyCtx.lineTo(x + w, y + h - radius);
+    anyCtx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    anyCtx.lineTo(x + radius, y + h);
+    anyCtx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    anyCtx.lineTo(x, y + radius);
+    anyCtx.quadraticCurveTo(x, y, x + radius, y);
+  } else {
+    anyCtx.lineTo(x + w, y);
+    anyCtx.lineTo(x + w, y + h);
+    anyCtx.lineTo(x, y + h);
+    anyCtx.lineTo(x, y);
+  }
+  anyCtx.closePath?.();
+}
+
+interface LinePaint {
+  color?: string;
+  gradient: CanvasGradient | null;
+  fx: TextFxLike | null;
+  scale: number;
+  measure: Measure;
+  fontSize: number;
+}
+
+/**
+ * Draw one line. Native letter-spacing gets a single `fillText` (kerning is
+ * preserved). Emphasis or emulated tracking falls back to glyph-by-glyph,
+ * which is also how a per-character colour change is applied.
+ */
+function drawLine(
+  ctx: TextCtx,
+  line: string,
+  x: number,
+  y: number,
+  style: TextStyle,
+  paint: LinePaint,
+): void {
+  const tracking = style.letterSpacing ?? 0;
+  const nativeSpacing = supportsLetterSpacing(ctx);
+  const emphasis = paint.fx?.emphasis?.trim() ?? "";
+  const chars = Array.from(line);
+  const ranges = emphasis ? emphasisRanges(line, emphasis) : [];
+
+  ctx.save();
+  ctx.textBaseline = "top";
+  ctx.textAlign = "left";
+
+  const baseFill = paint.gradient ?? paint.color ?? "#000000";
+  const outline = paint.fx?.outline && typeof ctx.strokeText === "function";
+  if (outline) {
+    ctx.strokeStyle = paint.fx?.outlineColour ?? "#000000";
+    ctx.lineWidth = Math.max(1, (paint.fx?.outlineWidth ?? 4) * paint.scale);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+  }
+
+  const setFill = (em: boolean) => {
+    if (em && paint.fx?.emphasisColour) ctx.fillStyle = paint.fx.emphasisColour;
+    else ctx.fillStyle = baseFill;
+  };
+
+  if (ranges.length === 0 && (nativeSpacing || tracking === 0)) {
+    if (nativeSpacing) ctx.letterSpacing = `${tracking}px`;
+    setFill(false);
+    if (outline) ctx.strokeText?.(line, x, y);
+    ctx.fillText(line, x, y);
+    ctx.restore();
+    return;
+  }
+
+  // Manual path: reset native tracking so it is not applied twice.
+  if (nativeSpacing) ctx.letterSpacing = "0px";
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  let cursor = x;
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i] as string;
+    const em = inRanges(i, ranges);
+    setFill(em);
+    if (outline) ctx.strokeText?.(ch, cursor, y);
+    ctx.fillText(ch, cursor, y);
+    cursor += (widths[i] as number) + tracking;
+  }
+
+  ctx.restore();
+}
+
+/** Case-insensitive emphasis ranges in UTF-16 indices; first occurrence only. */
+export function emphasisRanges(line: string, emphasis: string): Array<[number, number]> {
+  const needle = emphasis.trim().toLowerCase();
+  if (!needle) return [];
+  const index = line.toLowerCase().indexOf(needle);
+  if (index < 0) return [];
+  return [[index, index + needle.length]];
+}
+
+function inRanges(index: number, ranges: Array<[number, number]>): boolean {
+  for (const [start, end] of ranges) if (index >= start && index < end) return true;
+  return false;
 }

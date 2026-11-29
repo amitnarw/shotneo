@@ -19,6 +19,9 @@ import {
   mediaAssetId,
   mediaFileError,
 } from "../../core/media/assets";
+import TypeFxPanel from "./TypeFxPanel";
+import StickerPanel from "./StickerPanel";
+import BadgePanel from "./BadgePanel";
 
 const DUOTONE_DEFAULT: [string, string] = ["#14141c", "#f4d7b8"];
 
@@ -536,6 +539,22 @@ export default function MediaPanel({
           {MEDIA_MAX_ASSETS} images is the limit. Delete one to add another.
         </p>
       )}
+
+      <TypeFxPanel
+        slot={slot}
+        value={value.textFx}
+        onChange={(textFx) => onChange({ ...value, textFx })}
+      />
+      <StickerPanel
+        slot={slot}
+        value={value.stickers}
+        onChange={(stickers) => onChange({ ...value, stickers })}
+      />
+      <BadgePanel
+        slot={slot}
+        value={value.badge}
+        onChange={(badge) => onChange({ ...value, badge })}
+      />
       <p className="muted small" style={{ margin: 0 }}>
         PNG, JPEG or WebP up to 12 MB. Scaled to 2048 px on the long edge; photos become JPEG,
         cutouts keep transparency.

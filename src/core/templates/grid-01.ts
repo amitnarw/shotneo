@@ -1,6 +1,8 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
+import { textFxFor } from "../render/text-fx";
+import { drawStickerLayer } from "../render/media/stickers";
 import { resolveType, typeColour } from "../render/type";
 import { roundRect } from "../render/canvas";
 import { mix, withAlpha } from "../render/color";
@@ -48,6 +50,7 @@ export const grid01: TemplateMeta = {
     const headBox = { x: pad, y: height * 0.045, w: width - pad * 2, h: height * 0.19 };
     const headlineText =
       style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
+    drawStickerLayer(ctx, spec);
     drawFitted(
       ctx,
       headlineText,
@@ -65,6 +68,8 @@ export const grid01: TemplateMeta = {
         max: 108 * s,
         maxLines: 2,
         color: headColor,
+        fx: textFxFor(spec),
+        fxScale: s,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },
     );

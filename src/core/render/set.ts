@@ -8,10 +8,11 @@ import type { LayoutKind, Profile, RenderSpec, ResolvedBackdrop, ResolvedCutout,
 import type { BackgroundSelection } from "./backgrounds/index";
 import { drawSceneBackground } from "./backgrounds/scene";
 import { drawLogo } from "./logo";
+import { drawBadgeLayer } from "./badges";
 import { drawMediaBehind, drawMediaFront } from "./media/layers";
 import { renderPanel } from "./panels";
 import type { PanelMedia } from "../schema/media";
-import { hasMedia } from "../schema/media";
+import { clampStickers, hasDecoration, hasMedia, hasTextFx } from "../schema/media";
 
 /** One output size the user asked for. */
 export interface RenderTarget {
@@ -88,8 +89,10 @@ export function resolvePanelMedia(
   assets: Map<string, Drawable> | null | undefined,
 ): MediaLayerInput | null {
   const settings = panelMedia?.[String(slot)];
-  if (!settings || !hasMedia(settings) || !assets) return null;
-  return { settings, assets };
+  if (!settings) return null;
+  if (!hasMedia(settings) && !hasDecoration(settings)) return null;
+  // Decoration needs no image; an empty map is a valid input.
+  return { settings, assets: assets ?? new Map() };
 }
 
 export interface RenderOneInput {
@@ -142,6 +145,9 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
   const cutoutImage =
     input.cutout?.image ??
     (cutoutSetting ? (input.media?.assets.get(cutoutSetting.assetId) ?? null) : null);
+  const settings = input.media?.settings ?? null;
+  const textFx = settings && hasTextFx(settings.textFx) ? settings.textFx : null;
+  const stickers = settings ? clampStickers(settings.stickers) : [];
 
   try {
     const spec: RenderSpec = {
@@ -163,6 +169,9 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       logo: input.logo ?? null,
       backdrop: backdropImage && backdropSetting ? { image: backdropImage, settings: backdropSetting } : null,
       cutout: cutoutImage && cutoutSetting ? { image: cutoutImage, settings: cutoutSetting } : null,
+      textFx,
+      stickers,
+      badge: settings?.badge ?? null,
     };
 
     await drawSceneBackground(ctx, spec, input.template, input.screenshot);
@@ -175,6 +184,7 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
     }
 
     drawMediaFront(ctx, spec);
+    drawBadgeLayer(ctx, spec);
     drawLogo(ctx, spec);
 
     return await exportElementPng(canvas, { w: target.width, h: target.height });

@@ -32,7 +32,7 @@ import { decodeLogo } from "../core/render/logo";
 import type { Drawable } from "../core/render/canvas";
 import { MEDIA_MAX_ASSETS } from "../core/schema/media";
 import type { MediaAsset, PanelMedia } from "../core/schema/media";
-import { EMPTY_PANEL_MEDIA, defaultBackdrop, defaultCutout } from "../core/schema/media";
+import { EMPTY_PANEL_MEDIA, defaultBackdrop, defaultCutout, hasDecoration } from "../core/schema/media";
 import { decodeMediaAssets } from "../core/media/assets";
 import { saveBlob } from "./download";
 import ValidationPanel from "./components/ValidationPanel";
@@ -719,7 +719,7 @@ export default function SetBuilder() {
   function setSlotMedia(slot: number, next: PanelMedia) {
     setPanelMedia((prev) => {
       const key = String(slot);
-      if (!next.backdrop && !next.cutout) {
+      if (!next.backdrop && !next.cutout && !hasDecoration(next)) {
         const copy = { ...prev };
         delete copy[key];
         return copy;
@@ -757,7 +757,8 @@ export default function SetBuilder() {
       for (const [key, media] of Object.entries(prev)) {
         const backdrop = media.backdrop?.assetId === id ? null : media.backdrop;
         const cutout = media.cutout?.assetId === id ? null : media.cutout;
-        if (backdrop || cutout) next[key] = { backdrop, cutout };
+        const keep = backdrop || cutout || hasDecoration(media);
+        if (keep) next[key] = { ...media, backdrop, cutout };
       }
       return next;
     });

@@ -17,7 +17,7 @@ import type { MediaAsset, PanelMedia } from "./media";
  * key is not enough.
  */
 
-export const PROJECT_VERSION = 4;
+export const PROJECT_VERSION = 5;
 export const PROJECT_KIND = "shotwright.project";
 
 export interface ExportSize {

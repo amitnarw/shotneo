@@ -1,0 +1,193 @@
+/**
+ * TypeFxPanel — P9 controls for the selected panel's type treatments.
+ *
+ * Presentational: every control emits a complete `TextFx` and lets the builder
+ * own persistence. The treatments are independent; combinations are the point.
+ */
+
+import type { TextFx } from "../../core/schema/media";
+
+interface TypeFxPanelProps {
+  slot: number;
+  value: TextFx;
+  onChange(next: TextFx): void;
+}
+
+const GRADIENT_DEFAULT: [string, string] = ["#ff5c7a", "#4cc9f0"];
+
+export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps) {
+  const patch = (next: Partial<TextFx>) => onChange({ ...value, ...next });
+
+  return (
+    <fieldset className="field media-controls fx-controls">
+      <legend>Type treatment</legend>
+      <p className="muted small" style={{ margin: 0 }}>
+        Applies to this panel's headline. Highlights follow each wrapped line, never one large
+        rectangle.
+      </p>
+
+      <div className="check">
+        <input
+          id={`fx-highlight-${slot}`}
+          type="checkbox"
+          checked={value.highlight}
+          aria-label={`Highlight headline on panel ${slot}`}
+          onChange={(e) => patch({ highlight: e.target.checked })}
+        />
+        <label htmlFor={`fx-highlight-${slot}`}>Highlight slab</label>
+      </div>
+      {value.highlight && (
+        <>
+          <label className="field">
+            <span>Highlight colour</span>
+            <input
+              type="color"
+              value={value.highlightColour ?? "#ffd166"}
+              aria-label={`Highlight colour for panel ${slot}`}
+              onChange={(e) => patch({ highlightColour: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>
+              Roundness <span className="field-value">{Math.round(value.radius * 100)}%</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={value.radius}
+              aria-label={`Highlight roundness for panel ${slot}`}
+              onChange={(e) => patch({ radius: Number.parseFloat(e.target.value) })}
+            />
+          </label>
+        </>
+      )}
+
+      <div className="check">
+        <input
+          id={`fx-outline-${slot}`}
+          type="checkbox"
+          checked={value.outline}
+          aria-label={`Outline headline on panel ${slot}`}
+          onChange={(e) => patch({ outline: e.target.checked })}
+        />
+        <label htmlFor={`fx-outline-${slot}`}>Outline</label>
+      </div>
+      {value.outline && (
+        <>
+          <label className="field">
+            <span>Outline colour</span>
+            <input
+              type="color"
+              value={value.outlineColour ?? "#17161c"}
+              aria-label={`Outline colour for panel ${slot}`}
+              onChange={(e) => patch({ outlineColour: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>
+              Outline width <span className="field-value">{value.outlineWidth.toFixed(0)} px</span>
+            </span>
+            <input
+              type="range"
+              min={1}
+              max={12}
+              step={0.5}
+              value={value.outlineWidth}
+              aria-label={`Outline width for panel ${slot}`}
+              onChange={(e) => patch({ outlineWidth: Number.parseFloat(e.target.value) })}
+            />
+          </label>
+        </>
+      )}
+
+      <div className="check">
+        <input
+          id={`fx-gradient-${slot}`}
+          type="checkbox"
+          checked={value.gradient !== null}
+          aria-label={`Gradient fill on panel ${slot}`}
+          onChange={(e) => patch({ gradient: e.target.checked ? GRADIENT_DEFAULT : null })}
+        />
+        <label htmlFor={`fx-gradient-${slot}`}>Gradient fill</label>
+      </div>
+      {value.gradient && (
+        <div className="row">
+          <label className="field" style={{ flex: "1 1 120px" }}>
+            <span>From</span>
+            <input
+              type="color"
+              value={value.gradient[0]}
+              aria-label={`Gradient start colour for panel ${slot}`}
+              onChange={(e) => patch({ gradient: [e.target.value, value.gradient?.[1] ?? "#ffffff"] })}
+            />
+          </label>
+          <label className="field" style={{ flex: "1 1 120px" }}>
+            <span>To</span>
+            <input
+              type="color"
+              value={value.gradient[1]}
+              aria-label={`Gradient end colour for panel ${slot}`}
+              onChange={(e) => patch({ gradient: [value.gradient?.[0] ?? "#000000", e.target.value] })}
+            />
+          </label>
+        </div>
+      )}
+
+      <label className="field">
+        <span>Emphasis word</span>
+        <input
+          value={value.emphasis ?? ""}
+          maxLength={80}
+          placeholder="One word from the headline"
+          aria-label={`Emphasis word for panel ${slot}`}
+          onChange={(e) => patch({ emphasis: e.target.value || null })}
+        />
+      </label>
+      {value.emphasis && (
+        <label className="field">
+          <span>Emphasis colour</span>
+          <input
+            type="color"
+            value={value.emphasisColour ?? "#7c6cf0"}
+            aria-label={`Emphasis colour for panel ${slot}`}
+            onChange={(e) => patch({ emphasisColour: e.target.value })}
+          />
+        </label>
+      )}
+
+      <label className="field">
+        <span>
+          Rotation <span className="field-value">{value.rotate.toFixed(1)}°</span>
+        </span>
+        <input
+          type="range"
+          min={-15}
+          max={15}
+          step={0.5}
+          value={value.rotate}
+          aria-label={`Headline rotation for panel ${slot}`}
+          onChange={(e) => patch({ rotate: Number.parseFloat(e.target.value) })}
+        />
+      </label>
+
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            ...value,
+            highlight: false,
+            outline: false,
+            gradient: null,
+            emphasis: null,
+            rotate: 0,
+          })
+        }
+        aria-label={`Clear type treatment on panel ${slot}`}
+      >
+        Clear treatment
+      </button>
+    </fieldset>
+  );
+}

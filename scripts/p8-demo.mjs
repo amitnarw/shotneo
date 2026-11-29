@@ -40,6 +40,7 @@ const { getFrame } = await import("../src/core/render/frames.ts");
 const { drawSceneBackground } = await import("../src/core/render/backgrounds/scene.ts");
 const { drawMediaBehind, drawMediaFront } = await import("../src/core/render/media/layers.ts");
 const { defaultBackdrop, defaultCutout } = await import("../src/core/schema/media.ts");
+const { cutoutRect } = await import("../src/core/render/media/cutout.ts");
 
 const W = 1320;
 const H = 2868;
@@ -300,7 +301,7 @@ const shot = syntheticShot();
 // Render
 // ---------------------------------------------------------------------------
 
-async function renderOne({ templateId, withBackdrop, withCutout, duotone, placement = "front" }) {
+async function renderOne({ templateId, withBackdrop, withCutout, duotone, placement, anchor, width }) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
   const template = getTemplate(templateId);
@@ -333,7 +334,12 @@ async function renderOne({ templateId, withBackdrop, withCutout, duotone, placem
     cutout: withCutout
       ? {
           image: cutout,
-          settings: { ...cutoutSetting, placement, width: 0.74, offsetY: -0.02 },
+          settings: {
+            ...cutoutSetting,
+            ...(placement ? { placement } : {}),
+            ...(anchor ? { anchor } : {}),
+            ...(width ? { width } : {}),
+          },
         }
       : null,
   };
@@ -447,14 +453,15 @@ const cutoutHero = await renderOne({
   templateId: "cutout-01",
   withBackdrop: false,
   withCutout: true,
-  placement: "front",
 });
 const cutoutPlain = await renderOne({ templateId: "cutout-01", withBackdrop: false });
-const cutoutBehind = await renderOne({
+const cutoutFront = await renderOne({
   templateId: "cutout-01",
   withBackdrop: false,
   withCutout: true,
-  placement: "behind",
+  placement: "front",
+  anchor: "right",
+  width: 0.74,
 });
 
 const savedPhoto = save("p8-photo.png", photoHero);
@@ -462,7 +469,7 @@ const savedPhotoPlain = save("p8-photo-plain.png", photoPlain);
 const savedNoDuotone = save("p8-photo-no-duotone.png", photoNoDuotone);
 const savedCutout = save("p8-cutout.png", cutoutHero);
 const savedCutoutPlain = save("p8-cutout-plain.png", cutoutPlain);
-const savedCutoutBehind = save("p8-cutout-behind.png", cutoutBehind);
+const savedCutoutFront = save("p8-cutout-front.png", cutoutFront);
 
 const failures = [];
 function check(label, ok, detail = "") {
@@ -490,9 +497,30 @@ check(
   `${savedCutout.hash.slice(0, 12)} vs ${savedCutoutPlain.hash.slice(0, 12)}`,
 );
 check(
-  "cutout placement front vs behind changes pixels",
-  savedCutout.hash !== savedCutoutBehind.hash,
-  `${savedCutout.hash.slice(0, 12)} vs ${savedCutoutBehind.hash.slice(0, 12)}`,
+  "cutout placement default (behind) vs front changes pixels",
+  savedCutout.hash !== savedCutoutFront.hash,
+  `${savedCutout.hash.slice(0, 12)} vs ${savedCutoutFront.hash.slice(0, 12)}`,
+);
+
+// P9 composition bug: the default cutout must sit on the edge opposite the
+// device and cover at most ~25% of the device plate at 1320x2868.
+const cutoutGeo = cutoutRect(cutout, W, H, defaultCutout("demo-cutout"));
+const deviceW = 0.52 * W;
+const deviceH = deviceW * (getFrame("generic-iphone").shell.h / getFrame("generic-iphone").shell.w);
+const pad = 88;
+const device = { x: W - deviceW - pad * 0.35, y: H - deviceH + H * 0.015, w: deviceW, h: deviceH };
+const ix = Math.max(0, Math.min(cutoutGeo.x + cutoutGeo.w, device.x + device.w) - Math.max(cutoutGeo.x, device.x));
+const iy = Math.max(0, Math.min(cutoutGeo.y + cutoutGeo.h, device.y + device.h) - Math.max(cutoutGeo.y, device.y));
+const coverage = (ix * iy) / (device.w * device.h);
+check(
+  "default cutout covers <= 25% of the device plate",
+  coverage <= 0.25,
+  `coverage ${(coverage * 100).toFixed(1)}%`,
+);
+check(
+  "default cutout anchors on the opposite edge from the device",
+  cutoutGeo.x + cutoutGeo.w / 2 < device.x,
+  `cutout centre ${Math.round(cutoutGeo.x + cutoutGeo.w / 2)} vs device left ${Math.round(device.x)}`,
 );
 
 // Determinism: the hero and a fresh identical render must encode identically.

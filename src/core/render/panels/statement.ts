@@ -4,10 +4,12 @@
  */
 
 import { drawFitted } from "../text";
+import { textFxFor } from "../text-fx";
 import { FONT_TEXT } from "../fonts";
 import { withAlpha } from "../color";
 import { captionSink } from "../../templates/util";
 import { edgeMarks, fillArtboard, ring, rule } from "./decor";
+import { drawStickerLayer } from "../media/stickers";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { PanelStyleOverride } from "../../schema/style";
@@ -43,6 +45,8 @@ export function renderStatement(
   ctx.fillStyle = withAlpha(theme.bg, 0.06);
   ctx.fillRect(pad, head.y - 20 * s, head.w, head.h + 40 * s);
 
+  drawStickerLayer(ctx, spec);
+
   drawFitted(
     ctx,
     panel.headline,
@@ -53,6 +57,8 @@ export function renderStatement(
       max: 170 * s,
       maxLines: 4,
       color: theme.fg,
+      fx: textFxFor(spec),
+      fxScale: s,
       onMeasure: captionSink(spec, head.x, head.y),
     },
   );

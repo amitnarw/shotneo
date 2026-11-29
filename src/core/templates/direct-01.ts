@@ -1,6 +1,8 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
+import { textFxFor } from "../render/text-fx";
+import { drawStickerLayer } from "../render/media/stickers";
 import { resolveType, typeColour } from "../render/type";
 import { renderLayout } from "../render/layouts";
 import { captionSink } from "./util";
@@ -63,6 +65,7 @@ export const direct01: TemplateMeta = {
       (g) => {
         const headlineText =
           style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
+        drawStickerLayer(ctx, spec);
         const headline = drawFitted(
           ctx,
           headlineText,
@@ -80,6 +83,8 @@ export const direct01: TemplateMeta = {
             max: 160 * s,
             maxLines: 2,
             color: headColor,
+            fx: textFxFor(spec),
+            fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );

@@ -4,10 +4,12 @@
  */
 
 import { drawFitted } from "../text";
+import { textFxFor } from "../text-fx";
 import { FONT_TEXT } from "../fonts";
 import { withAlpha } from "../color";
 import { captionSink } from "../../templates/util";
 import { edgeMarks, fillArtboard, quoteMark, ring, rule, starRow } from "./decor";
+import { drawStickerLayer } from "../media/stickers";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { PanelStyleOverride } from "../../schema/style";
@@ -42,6 +44,8 @@ export function renderProof(
   const quote = panel.quote?.trim() ? panel.quote : panel.headline;
   const source = panel.source?.trim() ? panel.source : panel.subhead;
 
+  drawStickerLayer(ctx, spec);
+
   if (quote) {
     const quoteBox = {
       x: pad,
@@ -59,6 +63,8 @@ export function renderProof(
         max: 110 * s,
         maxLines: 5,
         color: theme.fg,
+        fx: textFxFor(spec),
+        fxScale: s,
         onMeasure: captionSink(spec, quoteBox.x, quoteBox.y),
       },
     );

@@ -3,7 +3,8 @@ import { PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
 import type { ProjectDocument } from "../schema/project";
 import type { Tone } from "../schema/content";
 import { DEFAULT_COLOUR_STYLE, DEFAULT_TYPE_STYLE } from "../schema/style";
-import { MEDIA_MAX_ASSETS, MEDIA_MAX_DATA_URL } from "../schema/media";
+import { EMPTY_TEXT_FX, MEDIA_MAX_ASSETS, MEDIA_MAX_DATA_URL } from "../schema/media";
+import type { PanelMedia } from "../schema/media";
 
 /**
  * Project import.
@@ -137,9 +138,63 @@ const cutoutSchema = z.object({
   shadow: z.boolean(),
 });
 
-const panelMediaSchema = z.object({
+// ---------------------------------------------------------------------------
+// v5 decoration schema — type treatments, stickers and proof badges.
+// ---------------------------------------------------------------------------
+
+const textFxSchema = z.object({
+  highlight: z.boolean(),
+  highlightColour: hexColour.nullable(),
+  radius: z.number().min(0).max(1),
+  outline: z.boolean(),
+  outlineColour: hexColour.nullable(),
+  outlineWidth: z.number().min(1).max(12),
+  gradient: z.tuple([hexColour, hexColour]).nullable(),
+  emphasis: z.string().max(80).nullable(),
+  emphasisColour: hexColour.nullable(),
+  rotate: z.number().min(-15).max(15),
+});
+
+const stickerSchema = z.object({
+  glyph: z.string().min(1).max(40),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  size: z.number().min(0.03).max(0.4),
+  rotate: z.number().min(-180).max(180),
+  colour: hexColour.nullable(),
+  stickerStyle: z.boolean(),
+});
+
+const badgeSchema = z.object({
+  kind: z.enum(["laurel", "stars", "ribbon", "shield"]),
+  value: z.string().max(40),
+  label: z.string().max(60),
+  position: z.enum(["top-left", "top-right", "bottom-left"]),
+  invert: z.boolean(),
+});
+
+const v4PanelMediaSchema = z.object({
   backdrop: backdropSchema.nullable(),
   cutout: cutoutSchema.nullable(),
+});
+
+const panelMediaSchema = z.object({
+  backdrop: backdropSchema.nullable().default(null),
+  cutout: cutoutSchema.nullable().default(null),
+  textFx: textFxSchema.default({
+    highlight: false,
+    highlightColour: null,
+    radius: 0.45,
+    outline: false,
+    outlineColour: null,
+    outlineWidth: 6,
+    gradient: null,
+    emphasis: null,
+    emphasisColour: null,
+    rotate: 0,
+  }),
+  stickers: z.array(stickerSchema).max(8).default([]),
+  badge: badgeSchema.nullable().default(null),
 });
 
 // ---------------------------------------------------------------------------
@@ -256,10 +311,20 @@ const v3DocumentSchema = z.object({
 // v4 schema — adds the media asset library and per-panel media layers.
 // ---------------------------------------------------------------------------
 
-const documentSchema = z.object({
+const v4DocumentSchema = z.object({
   ...v3DocumentSchema.shape,
-  version: z.literal(PROJECT_VERSION),
+  version: z.literal(4),
   mediaAssets: z.array(mediaAssetSchema).max(MEDIA_MAX_ASSETS).default([]),
+  panelMedia: z.record(z.string().regex(/^\d{1,2}$/), v4PanelMediaSchema).default({}),
+});
+
+// ---------------------------------------------------------------------------
+// v5 schema — adds text treatments, stickers and proof badges per panel.
+// ---------------------------------------------------------------------------
+
+const documentSchema = z.object({
+  ...v4DocumentSchema.shape,
+  version: z.literal(PROJECT_VERSION),
   panelMedia: z.record(z.string().regex(/^\d{1,2}$/), panelMediaSchema).default({}),
 });
 
@@ -307,6 +372,7 @@ export type ParseProjectResult =
 type V1Content = z.infer<typeof v1ContentSchema>;
 export type V2ProjectDocument = z.infer<typeof v2DocumentSchema>;
 export type V3ProjectDocument = z.infer<typeof v3DocumentSchema>;
+export type V4ProjectDocument = z.infer<typeof v4DocumentSchema>;
 interface V1ProjectDocument {
   kind: typeof PROJECT_KIND;
   version: 1;
@@ -367,7 +433,8 @@ export function parseProject(text: string): ParseProjectResult {
     if (!parsed.success) return failParse(parsed.error);
     const v2 = migrateV1toV2(parsed.data as V1ProjectDocument);
     const v3 = migrateV2toV3(v2);
-    doc = migrateV3toV4(v3);
+    const v4 = migrateV3toV4(v3);
+    doc = migrateV4toV5(v4);
     // Defence in depth: a migrated document must validate as the current version.
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
@@ -376,14 +443,22 @@ export function parseProject(text: string): ParseProjectResult {
     const parsed = v2DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
     const v3 = migrateV2toV3(parsed.data);
-    doc = migrateV3toV4(v3);
+    const v4 = migrateV3toV4(v3);
+    doc = migrateV4toV5(v4);
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
   } else if (version === 3) {
     const parsed = v3DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
-    doc = migrateV3toV4(parsed.data as V3ProjectDocument);
+    doc = migrateV4toV5(migrateV3toV4(parsed.data as V3ProjectDocument));
+    const validated = documentSchema.safeParse(doc);
+    if (!validated.success) return failParse(validated.error);
+    doc = validated.data as ProjectDocument;
+  } else if (version === 4) {
+    const parsed = v4DocumentSchema.safeParse(raw);
+    if (!parsed.success) return failParse(parsed.error);
+    doc = migrateV4toV5(parsed.data as V4ProjectDocument);
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
@@ -487,14 +562,38 @@ export function migrateV2toV3(doc: V2ProjectDocument): V3ProjectDocument {
  * v3 → v4. Pre-P8 projects have no media, so the library and every slot's layer
  * settings default to empty. Their pixels are unchanged until the user uploads.
  */
-export function migrateV3toV4(doc: V3ProjectDocument): ProjectDocument {
+export function migrateV3toV4(doc: V3ProjectDocument): V4ProjectDocument {
+  return {
+    ...doc,
+    version: 4,
+    style: (doc.style as V4ProjectDocument["style"]) ?? null,
+    colour: (doc.colour as V4ProjectDocument["colour"]) ?? null,
+    mediaAssets: [],
+    panelMedia: {},
+  };
+}
+
+/**
+ * v4 → v5. P9 decoration defaults to "off": no highlight, no stickers, no badge,
+ * so a P8 project keeps every pixel until the user turns a treatment on.
+ */
+export function migrateV4toV5(doc: V4ProjectDocument): ProjectDocument {
+  const panelMedia: Record<string, PanelMedia> = {};
+  for (const [slot, media] of Object.entries(doc.panelMedia ?? {})) {
+    panelMedia[slot] = {
+      backdrop: media.backdrop,
+      cutout: media.cutout,
+      textFx: { ...EMPTY_TEXT_FX },
+      stickers: [],
+      badge: null,
+    };
+  }
   return {
     ...doc,
     version: PROJECT_VERSION,
     style: (doc.style as ProjectDocument["style"]) ?? null,
     colour: (doc.colour as ProjectDocument["colour"]) ?? null,
-    mediaAssets: [],
-    panelMedia: {},
+    panelMedia,
   };
 }
 

@@ -1,10 +1,12 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
+import { textFxFor } from "../render/text-fx";
 import { resolveType, typeColour } from "../render/type";
 import { deviceFrame, drawFlat } from "../render/frames";
 import { roundRect } from "../render/canvas";
 import { withAlpha } from "../render/color";
+import { drawStickerLayer } from "../render/media/stickers";
 import { captionSink } from "./util";
 
 /**
@@ -90,6 +92,27 @@ export const photo01: TemplateMeta = {
       Math.min(width * (play ? 0.4 : 0.44), deviceX - pad - 8 * s),
     );
 
+    // P9 stack: device, then stickers, then type. Type never overlaps the
+    // device, so the reorder is pixel-neutral when no sticker is set.
+    if (play) {
+      drawFlat(
+        ctx,
+        spec.screenshot,
+        { x: deviceX, y: deviceY, w: plateW, h: plateH, radius: 30 * s },
+        { shadow: true },
+      );
+    } else {
+      deviceFrame(
+        ctx,
+        spec.frame,
+        spec.screenshot,
+        { x: deviceX, y: deviceY, w: plateW },
+        { shadow: true, glass: true, reflection: false, tilt: -0.052 },
+      );
+    }
+
+    drawStickerLayer(ctx, spec);
+
     // A short accent rule, kept above the headline so it reads as a masthead.
     const ruleY = height * 0.6;
     ctx.fillStyle = withAlpha(theme.accent, 0.95);
@@ -121,6 +144,8 @@ export const photo01: TemplateMeta = {
         max: 156 * s,
         maxLines: 3,
         color: headColor,
+        fx: textFxFor(spec),
+        fxScale: s,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },
     );
@@ -148,23 +173,6 @@ export const photo01: TemplateMeta = {
           color: bodyColor,
           onMeasure: captionSink(spec, subBox.x, subBox.y),
         },
-      );
-    }
-
-    if (play) {
-      drawFlat(
-        ctx,
-        spec.screenshot,
-        { x: deviceX, y: deviceY, w: plateW, h: plateH, radius: 30 * s },
-        { shadow: true },
-      );
-    } else {
-      deviceFrame(
-        ctx,
-        spec.frame,
-        spec.screenshot,
-        { x: deviceX, y: deviceY, w: plateW },
-        { shadow: true, glass: true, reflection: false, tilt: -0.052 },
       );
     }
 

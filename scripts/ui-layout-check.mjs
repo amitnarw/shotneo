@@ -802,6 +802,112 @@ try {
         JSON.stringify(templatePick),
       );
 
+      // P9: type treatment, sticker and badge controls render, expose accessible
+      // names, and are keyboard reachable (focusable, tabIndex >= 0). Adding a
+      // sticker reveals its list controls; both are removed again afterwards.
+      const decoration = await evaluate(
+        cdp,
+        `(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          const panel = document.querySelector('section[aria-label="Media layers"]');
+          if (!panel) return { error: "no media panel" };
+          const field = (name) =>
+            [...panel.querySelectorAll("fieldset")].find((f) =>
+              new RegExp(name, "i").test(f.querySelector("legend")?.textContent || ""),
+            );
+          const fx = field("Type treatment");
+          const stickers = field("Stickers");
+          const badge = field("Proof badge");
+          if (!fx || !stickers || !badge) return { error: "missing P9 fieldset" };
+
+          const named = (el) =>
+            Boolean(el.getAttribute("aria-label") || el.labels?.length || (el.textContent || "").trim());
+          const controls = (root) => [...root.querySelectorAll("input, select, button")];
+
+          const fxControls = controls(fx);
+          const picker = [...stickers.querySelectorAll(".sticker-choice")];
+          const badgeControls = controls(badge);
+          const allNamed =
+            [...fxControls, ...picker, ...badgeControls].every(named) &&
+            fxControls.length > 0 &&
+            badgeControls.length > 0;
+
+          // Reveal the full control set: highlight, one sticker, badge. Waits
+          // between clicks let React commit, so each control sees the previous.
+          const highlight = fx.querySelector('input[aria-label^="Highlight headline"]');
+          if (highlight && !highlight.checked) highlight.click();
+          await wait(180);
+          const add = stickers.querySelector('.sticker-choice');
+          add?.click();
+          await wait(180);
+          const badgeOn = badge.querySelector('input[aria-label^="Show proof badge"]');
+          if (badgeOn && !badgeOn.checked) badgeOn.click();
+          await wait(350);
+
+          const reveal = {
+            highlightColour: Boolean(fx.querySelector('input[aria-label^="Highlight colour"]')),
+            roundness: Boolean(fx.querySelector('input[aria-label^="Highlight roundness"]')),
+            stickerList: stickers.querySelectorAll('fieldset[aria-label^="Sticker 1"]').length,
+            stickerControls: stickers.querySelectorAll('fieldset[aria-label^="Sticker 1"] input').length,
+            badgeValue: Boolean(badge.querySelector('input[aria-label^="Badge value"]')),
+            badgeLabel: Boolean(badge.querySelector('input[aria-label^="Badge label"]')),
+            badgePosition: Boolean(badge.querySelector('select[aria-label^="Badge position"]')),
+          };
+
+          const revealControls = [...stickerListControls(stickers), ...controls(fx), ...controls(badge)];
+          function stickerListControls(root) {
+            return [...root.querySelectorAll('fieldset[aria-label^="Sticker 1"] input, fieldset[aria-label^="Sticker 1"] button')];
+          }
+          const focusable = revealControls.every((el) => {
+            if (el.disabled || el.tabIndex < 0) return false;
+            el.focus();
+            return document.activeElement === el;
+          });
+          const tabbable = revealControls.every((el) => el.tabIndex >= 0);
+
+          // Restore: remove the sticker, clear the treatment, hide the badge.
+          const remove = stickers.querySelector('button[aria-label^="Remove sticker 1"]');
+          if (remove) remove.click();
+          await wait(180);
+          const clear = fx.querySelector('button[aria-label^="Clear type treatment"]');
+          if (clear) clear.click();
+          await wait(180);
+          if (badgeOn && badgeOn.checked) badgeOn.click();
+          await wait(350);
+
+          return {
+            fxControls: fxControls.length,
+            picker: picker.length,
+            badgeControls: badgeControls.length,
+            allNamed,
+            ...reveal,
+            focusable,
+            tabbable,
+            removed: stickers.querySelectorAll('fieldset[aria-label^="Sticker 1"]').length === 0,
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        decoration.error === undefined &&
+          decoration.allNamed &&
+          decoration.picker === 24 &&
+          decoration.fxControls >= 6 &&
+          decoration.badgeControls >= 1 &&
+          decoration.highlightColour &&
+          decoration.roundness &&
+          decoration.stickerList === 1 &&
+          decoration.stickerControls >= 6 &&
+          decoration.badgeValue &&
+          decoration.badgeLabel &&
+          decoration.badgePosition &&
+          decoration.focusable &&
+          decoration.tabbable &&
+          decoration.removed,
+        "P9 decoration controls render, are named, focusable and tabbable",
+        JSON.stringify(decoration),
+      );
+
       const mediaShot = await cdp.send("Page.captureScreenshot", { format: "png" });
       const mediaFile = `out/ui-media-${view.name}-${theme.name}.png`;
       writeFileSync(mediaFile, Buffer.from(mediaShot.data, "base64"));

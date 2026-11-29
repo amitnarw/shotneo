@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Canvas, createCanvas } from "@napi-rs/canvas";
 import {
   MEDIA_MAX_BYTES,
+  EMPTY_PANEL_MEDIA,
   defaultBackdrop,
   defaultCutout,
 } from "../src/core/schema/media";
@@ -228,13 +229,13 @@ describe("media plumbing", () => {
   it("returns null for a slot with no media", () => {
     expect(resolvePanelMedia(1, {}, new Map())).toBeNull();
     expect(
-      resolvePanelMedia(1, { "1": { backdrop: null, cutout: null } }, new Map()),
+      resolvePanelMedia(1, { "1": EMPTY_PANEL_MEDIA }, new Map()),
     ).toBeNull();
   });
 
   it("carries the settings and asset map for the matching slot", () => {
     const assets = new Map<string, Drawable>([["photo-1", drawable(10, 10)]]);
-    const media: PanelMedia = { backdrop: defaultBackdrop("photo-1"), cutout: null };
+    const media: PanelMedia = { ...EMPTY_PANEL_MEDIA, backdrop: defaultBackdrop("photo-1") };
     const resolved = resolvePanelMedia(2, { "2": media }, assets);
     expect(resolved?.settings).toBe(media);
     expect(resolved?.assets.get("photo-1")).toBeDefined();
