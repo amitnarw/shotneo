@@ -28,6 +28,7 @@ import { renderFeatureGraphic } from "../core/render/feature";
 import { PROJECT_KIND, PROJECT_VERSION } from "../core/schema/project";
 import type { ProjectDocument, ProjectFile, ProjectScreenshot } from "../core/schema/project";
 import type { BackgroundSelection } from "../core/render/backgrounds/index";
+import { decodeLogo } from "../core/render/logo";
 import { saveBlob } from "./download";
 import ValidationPanel from "./components/ValidationPanel";
 import { errorCount, needsAcknowledgement, validateExport } from "./exportGate";
@@ -37,6 +38,7 @@ import { sampleScreens } from "./sample";
 import TasteFlow from "./TasteFlow";
 import TypePanel from "./components/TypePanel";
 import ColourPanel from "./components/ColourPanel";
+import LogoUpload from "./components/LogoUpload";
 import IconPicker from "./components/IconPicker";
 import AdSlot from "./components/AdSlot";
 import { adsEnabled } from "./ads";
@@ -245,6 +247,8 @@ export default function SetBuilder() {
   const [colour, setColour] = useState<ColourStyle | null>(null);
   /** Project background preset. Null means keep the template's own backdrop. */
   const [background, setBackground] = useState<BackgroundSelection | null>(null);
+  /** Embedded logo as a data URL; null means no logo. */
+  const [logo, setLogo] = useState<{ dataUrl: string; name: string } | null>(null);
 
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
@@ -459,6 +463,8 @@ export default function SetBuilder() {
           const target = TARGETS[store][0] as RenderTarget;
           const small = previewTarget(target, PREVIEW_WIDTH);
           const next: Preview[] = [];
+          const logoDrawable = logo ? await decodeLogo(logo.dataUrl) : null;
+          if (cancelled) return;
 
           for (const slot of renderContent.slots) {
             // Only `app` (and `compare`) panels reference a screenshot; every other
@@ -483,6 +489,7 @@ export default function SetBuilder() {
               panel: slot,
               style: effectiveStyle ? { type: effectiveStyle, colour: colour ?? undefined } : null,
               background,
+              logo: logoDrawable,
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);
@@ -513,7 +520,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, style, colour]);
+  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour]);
 
   useEffect(
     () => () => {
@@ -810,7 +817,7 @@ export default function SetBuilder() {
         style: style ?? DEFAULT_TYPE_STYLE,
         colour: colour ?? DEFAULT_COLOUR_STYLE,
         background,
-        logo: null,
+        logo,
       };
 
       const { serializeProject } = await import("../core/project/io");
@@ -871,6 +878,7 @@ export default function SetBuilder() {
       setStyle(doc.style ?? null);
       setColour(doc.colour ?? null);
       setBackground(doc.background ?? null);
+      setLogo(doc.logo ?? null);
 
       const keptSizes = doc.sizes
         .map((size) => size.id)
@@ -912,6 +920,7 @@ export default function SetBuilder() {
     try {
       const effectiveStyle = style ?? DEFAULT_TYPE_STYLE;
       await ensureFonts(effectiveStyle.pairingId);
+      const logoDrawable = logo ? await decodeLogo(logo.dataUrl) : null;
       const assets = await renderSet({
         template: getTemplate(templateId),
         content: renderContent,
@@ -923,6 +932,7 @@ export default function SetBuilder() {
         style: effectiveStyle,
         colour: colour ?? DEFAULT_COLOUR_STYLE,
         background,
+        logo: logoDrawable,
       });
 
       const project: ProjectFile = {
@@ -1135,6 +1145,8 @@ export default function SetBuilder() {
                 Local only. The AI sees this only when you type it here, and never an image.
               </span>
             </label>
+
+            <LogoUpload value={logo} onChange={setLogo} />
 
             <label className="field">
               <span>Template</span>
