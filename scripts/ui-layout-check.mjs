@@ -700,6 +700,123 @@ try {
         JSON.stringify({ expected: tagged.count, visited, missingRings: rings, tags: tagged.tags }),
       );
 
+      // P8: the media panel opens, a no-file change event is a no-op, and the two
+      // media templates are selectable from the existing Template dropdown.
+      const media = await evaluate(
+        cdp,
+        `(async () => {
+          const railDisclosure = document.querySelector("details.rail-disclosure");
+          if (railDisclosure && !railDisclosure.open) {
+            railDisclosure.querySelector("summary")?.click();
+            await new Promise((r) => setTimeout(r, 300));
+          }
+          const summary = [...document.querySelectorAll("details.section summary")].find(
+            (s) => /Style/.test(s.textContent || ""),
+          );
+          if (!summary) return { error: "no Style section" };
+          summary.click();
+          await new Promise((r) => setTimeout(r, 700));
+          const panel = document.querySelector('section[aria-label="Media layers"]');
+          if (!panel) return { error: "no media panel" };
+          const inputs = [...panel.querySelectorAll('input[type="file"]')];
+          const before = document.querySelector(".stage-preview")?.getAttribute("src") ?? null;
+          const assetsBefore = panel.querySelectorAll(".media-asset").length;
+          // No file chosen: the handler must change nothing at all.
+          for (const input of inputs) input.dispatchEvent(new Event("change", { bubbles: true }));
+          await new Promise((r) => setTimeout(r, 350));
+          const after = document.querySelector(".stage-preview")?.getAttribute("src") ?? null;
+          return {
+            inputs: inputs.length,
+            labels: inputs.map((i) => i.getAttribute("aria-label") || ""),
+            assetsBefore,
+            assetsAfter: panel.querySelectorAll(".media-asset").length,
+            previewUnchanged: Boolean(before) && before === after,
+            emptyCopy: /No images yet/i.test(panel.textContent || ""),
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        media.error === undefined &&
+          media.inputs === 2 &&
+          media.labels.every((label) => label.length > 0) &&
+          media.assetsBefore === 0 &&
+          media.assetsAfter === 0 &&
+          media.previewUnchanged &&
+          media.emptyCopy,
+        "media panel opens; no file chosen changes nothing",
+        JSON.stringify(media),
+      );
+
+      const templatePick = await evaluate(
+        cdp,
+        `(async () => {
+          const selects = [...document.querySelectorAll(".controls select")];
+          const template = selects[1];
+          if (!template) return { error: "no template select" };
+          const options = [...template.options].map((o) => o.value);
+          const setValue = (value) => {
+            const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
+            setter.call(template, value);
+            template.dispatchEvent(new Event("change", { bubbles: true }));
+          };
+          const before = document.querySelector(".stage-preview")?.getAttribute("src") ?? null;
+          setValue("photo-01");
+          const start = performance.now();
+          let after = before;
+          while (performance.now() - start < 10000) {
+            await new Promise((r) => setTimeout(r, 100));
+            after = document.querySelector(".stage-preview")?.getAttribute("src") ?? before;
+            if (template.value === "photo-01" && after !== before) break;
+          }
+          const photoOk = template.value === "photo-01" && after !== before;
+          setValue("cutout-01");
+          await new Promise((r) => setTimeout(r, 900));
+          const cutoutOk = template.value === "cutout-01";
+          const panel = document.querySelector('section[aria-label="Media layers"]');
+          const rail = document.querySelector(".controls");
+          if (rail && panel) rail.scrollTop = Math.max(0, panel.offsetTop - 24);
+          if (panel) {
+            panel.scrollIntoView({ block: "start", inline: "nearest" });
+            await new Promise((r) => setTimeout(r, 300));
+          }
+          return {
+            options,
+            hasPhoto: options.includes("photo-01"),
+            hasCutout: options.includes("cutout-01"),
+            photoOk,
+            cutoutOk,
+            order: options.indexOf("photo-01") > 11 && options.indexOf("cutout-01") > 11,
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        templatePick.error === undefined &&
+          templatePick.hasPhoto &&
+          templatePick.hasCutout &&
+          templatePick.photoOk &&
+          templatePick.cutoutOk &&
+          templatePick.order,
+        "new templates are selectable after the original twelve",
+        JSON.stringify(templatePick),
+      );
+
+      const mediaShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+      const mediaFile = `out/ui-media-${view.name}-${theme.name}.png`;
+      writeFileSync(mediaFile, Buffer.from(mediaShot.data, "base64"));
+      console.log(`wrote ${mediaFile}`);
+
+      await evaluate(cdp, `(() => {
+        const style = [...document.querySelectorAll("details.section")].find(
+          (d) => /Style/.test((d.querySelector("summary")?.textContent || "")),
+        );
+        if (style) style.open = false;
+        const rail = document.querySelector(".controls");
+        if (rail) rail.scrollTop = 0;
+        return "ok";
+      })()`);
+
       await evaluate(cdp, `(() => {
         window.scrollTo(0, 0);
         const body = document.querySelector(".studio-body");

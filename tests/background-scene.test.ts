@@ -97,16 +97,24 @@ const gradient: BackgroundSelection = {
 
 describe("scene background", () => {
   it("reproduces every template's pre-P7 pixels when no background is selected", async () => {
+    // P8 added two templates after the baseline was recorded. They have no
+    // pre-P7 pixels to preserve; every template that did must still match.
+    const baselineIds = Object.keys(P7_BASELINE_PIXELS);
+    expect(baselineIds.length).toBe(12);
     for (const template of TEMPLATES) {
+      const expected = P7_BASELINE_PIXELS[template.id];
+      if (expected === undefined) continue;
       const canvas = await render(template, null);
-      expect((await hash(canvas)), `${template.id} drifted`).toBe(P7_BASELINE_PIXELS[template.id]);
+      expect((await hash(canvas)), `${template.id} drifted`).toBe(expected);
     }
   });
 
   it("draws nothing extra for an absent logo", async () => {
     for (const template of TEMPLATES) {
+      const expected = P7_BASELINE_PIXELS[template.id];
+      if (expected === undefined) continue;
       const absent = await hash(await render(template, null));
-      expect(absent).toBe(P7_BASELINE_PIXELS[template.id]);
+      expect(absent).toBe(expected);
     }
   });
 

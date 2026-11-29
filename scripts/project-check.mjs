@@ -238,8 +238,16 @@ try {
   assert(jsonName !== undefined, "a project JSON was downloaded");
   const projectText = readFileSync(join(DOWNLOAD_DIR, jsonName), "utf8");
   const project = JSON.parse(projectText);
-  assert(project.kind === "shotwright.project" && project.version === 3, "file carries kind and version 3");
+  assert(project.kind === "shotwright.project" && project.version === 4, "file carries kind and version 4");
   assert(project.background === null && project.logo === null, "background and logo default to null");
+  assert(
+    Array.isArray(project.mediaAssets) && project.mediaAssets.length === 0,
+    "media library starts empty",
+  );
+  assert(
+    project.panelMedia && Object.keys(project.panelMedia).length === 0,
+    "no panel media is set before an image is chosen",
+  );
   assert(project.screenshots?.length === 3, "all three screenshots are embedded");
   assert(project.screenshots.every((s) => s.dataUrl.startsWith("data:image/png;base64,")), "screenshots are PNG data URLs");
   assert(project.content?.slots?.[0]?.headline === "Know your week", "edited headline is stored");

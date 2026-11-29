@@ -11,6 +11,8 @@ import { direct01 } from "./direct-01";
 import { grid01 } from "./grid-01";
 import { pop01 } from "./pop-01";
 import { bubble01 } from "./bubble-01";
+import { photo01 } from "./photo-01";
+import { cutout01 } from "./cutout-01";
 
 export const TEMPLATES: TemplateMeta[] = [
   minimal01,
@@ -25,7 +27,16 @@ export const TEMPLATES: TemplateMeta[] = [
   bubble01,
   grid01,
   direct01,
+  photo01,
+  cutout01,
 ];
+
+/**
+ * Templates whose composition depends on the P8 media layers. They are appended
+ * after the original twelve in the gallery so the familiar order does not shift
+ * when a photo or cutout becomes available.
+ */
+export const MEDIA_TEMPLATE_IDS = new Set(["photo-01", "cutout-01"]);
 
 export function getTemplate(id: string): TemplateMeta {
   const template = TEMPLATES.find((t) => t.id === id);

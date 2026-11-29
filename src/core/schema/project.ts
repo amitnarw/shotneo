@@ -3,6 +3,7 @@ import type { ColourStyle, TypeStyle } from "./style";
 import type { ContentSpec, Tone } from "./content";
 import type { TasteVector } from "./taste";
 import type { BackgroundSelection } from "../render/backgrounds/index";
+import type { MediaAsset, PanelMedia } from "./media";
 
 /**
  * The project file.
@@ -16,7 +17,7 @@ import type { BackgroundSelection } from "../render/backgrounds/index";
  * key is not enough.
  */
 
-export const PROJECT_VERSION = 3;
+export const PROJECT_VERSION = 4;
 export const PROJECT_KIND = "shotwright.project";
 
 export interface ExportSize {
@@ -72,4 +73,11 @@ export interface ProjectDocument extends ProjectFile {
   background: BackgroundSelection | null;
   /** Embedded app logo; `null` means no logo is drawn. */
   logo: { dataUrl: string; name: string } | null;
+  /**
+   * Project-level media library (P8). Reusable across panels; each panel points
+   * at an asset id through `panelMedia`. Empty for every pre-P8 project.
+   */
+  mediaAssets: MediaAsset[];
+  /** Backdrop/cutout settings for a panel, keyed by slot number as a string. */
+  panelMedia: Record<string, PanelMedia>;
 }

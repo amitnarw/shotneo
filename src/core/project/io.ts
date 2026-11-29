@@ -3,6 +3,7 @@ import { PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
 import type { ProjectDocument } from "../schema/project";
 import type { Tone } from "../schema/content";
 import { DEFAULT_COLOUR_STYLE, DEFAULT_TYPE_STYLE } from "../schema/style";
+import { MEDIA_MAX_ASSETS, MEDIA_MAX_DATA_URL } from "../schema/media";
 
 /**
  * Project import.
@@ -89,6 +90,56 @@ const logoSchema = z.object({
       message: "The logo must be an embedded PNG or JPEG data URL.",
     }),
   name: z.string().min(1).max(200),
+});
+
+// ---------------------------------------------------------------------------
+// v4 media schema — project-level assets plus per-slot layer settings.
+// ---------------------------------------------------------------------------
+
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+const mediaAssetSchema = z.object({
+  id: z.string().min(1).max(160),
+  name: z.string().min(1).max(240),
+  kind: z.enum(["photo", "cutout"]),
+  width: z.number().int().min(1).max(20000),
+  height: z.number().int().min(1).max(20000),
+  dataUrl: z
+    .string()
+    .min(32)
+    .max(MEDIA_MAX_DATA_URL)
+    .refine((value) => /^data:image\/(png|jpeg|webp);base64,/.test(value), {
+      message: "Media must be an embedded PNG, JPEG or WebP data URL.",
+    }),
+});
+
+const backdropSchema = z.object({
+  assetId: z.string().min(1).max(160),
+  fit: z.enum(["cover", "contain"]),
+  scale: z.number().min(0.5).max(3),
+  offsetX: z.number().min(-0.5).max(0.5),
+  offsetY: z.number().min(-0.5).max(0.5),
+  rotate: z.number().min(-15).max(15),
+  opacity: z.number().min(0.1).max(1),
+  blur: z.number().min(0).max(40),
+  duotone: z.tuple([hexColour, hexColour]).nullable(),
+  scrim: z.number().min(0).max(0.7),
+});
+
+const cutoutSchema = z.object({
+  assetId: z.string().min(1).max(160),
+  placement: z.enum(["behind", "front"]),
+  anchor: z.enum(["left", "right", "center"]),
+  width: z.number().min(0.2).max(1.2),
+  offsetY: z.number().min(-0.5).max(0.5),
+  flip: z.boolean(),
+  rotate: z.number().min(-20).max(20),
+  shadow: z.boolean(),
+});
+
+const panelMediaSchema = z.object({
+  backdrop: backdropSchema.nullable(),
+  cutout: cutoutSchema.nullable(),
 });
 
 // ---------------------------------------------------------------------------
@@ -194,11 +245,22 @@ const v2DocumentSchema = z.object({
 // v3 schema — adds the background preset and the embedded logo.
 // ---------------------------------------------------------------------------
 
-const documentSchema = z.object({
+const v3DocumentSchema = z.object({
   ...v2DocumentSchema.shape,
-  version: z.literal(PROJECT_VERSION),
+  version: z.literal(3),
   background: backgroundSelectionSchema.nullable().default(null),
   logo: logoSchema.nullable().default(null),
+});
+
+// ---------------------------------------------------------------------------
+// v4 schema — adds the media asset library and per-panel media layers.
+// ---------------------------------------------------------------------------
+
+const documentSchema = z.object({
+  ...v3DocumentSchema.shape,
+  version: z.literal(PROJECT_VERSION),
+  mediaAssets: z.array(mediaAssetSchema).max(MEDIA_MAX_ASSETS).default([]),
+  panelMedia: z.record(z.string().regex(/^\d{1,2}$/), panelMediaSchema).default({}),
 });
 
 // ---------------------------------------------------------------------------
@@ -244,6 +306,7 @@ export type ParseProjectResult =
 
 type V1Content = z.infer<typeof v1ContentSchema>;
 export type V2ProjectDocument = z.infer<typeof v2DocumentSchema>;
+export type V3ProjectDocument = z.infer<typeof v3DocumentSchema>;
 interface V1ProjectDocument {
   kind: typeof PROJECT_KIND;
   version: 1;
@@ -303,7 +366,8 @@ export function parseProject(text: string): ParseProjectResult {
     const parsed = v1DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
     const v2 = migrateV1toV2(parsed.data as V1ProjectDocument);
-    doc = migrateV2toV3(v2);
+    const v3 = migrateV2toV3(v2);
+    doc = migrateV3toV4(v3);
     // Defence in depth: a migrated document must validate as the current version.
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
@@ -311,7 +375,15 @@ export function parseProject(text: string): ParseProjectResult {
   } else if (version === 2) {
     const parsed = v2DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
-    doc = migrateV2toV3(parsed.data);
+    const v3 = migrateV2toV3(parsed.data);
+    doc = migrateV3toV4(v3);
+    const validated = documentSchema.safeParse(doc);
+    if (!validated.success) return failParse(validated.error);
+    doc = validated.data as ProjectDocument;
+  } else if (version === 3) {
+    const parsed = v3DocumentSchema.safeParse(raw);
+    if (!parsed.success) return failParse(parsed.error);
+    doc = migrateV3toV4(parsed.data as V3ProjectDocument);
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
@@ -335,6 +407,14 @@ export function parseProject(text: string): ParseProjectResult {
       return { ok: false, error: "This project has two screenshots with the same id." };
     }
     ids.add(shot.id);
+  }
+
+  const mediaIds = new Set<string>();
+  for (const asset of doc.mediaAssets) {
+    if (mediaIds.has(asset.id)) {
+      return { ok: false, error: "This project has two media images with the same id." };
+    }
+    mediaIds.add(asset.id);
   }
 
   for (const slot of doc.content.slots) {
@@ -392,14 +472,29 @@ export function migrateV1toV2(doc: V1ProjectDocument): V2ProjectDocument {
  * v2 → v3. Older projects never chose a background or a logo, so both default
  * to `null`, which keeps their rendered pixels exactly as they were.
  */
-export function migrateV2toV3(doc: V2ProjectDocument): ProjectDocument {
+export function migrateV2toV3(doc: V2ProjectDocument): V3ProjectDocument {
+  return {
+    ...doc,
+    version: 3,
+    background: null,
+    logo: null,
+    style: (doc.style as V2ProjectDocument["style"]) ?? null,
+    colour: (doc.colour as V2ProjectDocument["colour"]) ?? null,
+  };
+}
+
+/**
+ * v3 → v4. Pre-P8 projects have no media, so the library and every slot's layer
+ * settings default to empty. Their pixels are unchanged until the user uploads.
+ */
+export function migrateV3toV4(doc: V3ProjectDocument): ProjectDocument {
   return {
     ...doc,
     version: PROJECT_VERSION,
-    background: null,
-    logo: null,
     style: (doc.style as ProjectDocument["style"]) ?? null,
     colour: (doc.colour as ProjectDocument["colour"]) ?? null,
+    mediaAssets: [],
+    panelMedia: {},
   };
 }
 

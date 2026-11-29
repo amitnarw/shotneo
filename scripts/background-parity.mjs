@@ -61,9 +61,14 @@ function shot() {
 
 const theme = themeFromPalette(palette, "auto");
 let failures = 0;
+const baselineIds = new Set(Object.keys(BEFORE));
+let checked = 0;
 
 console.log("template        before                                                             after");
 for (const template of TEMPLATES) {
+  // P8 templates postdate the P7 baseline; they have no pre-P7 pixels to match.
+  if (!baselineIds.has(template.id)) continue;
+  checked++;
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
   const spec = {
@@ -97,4 +102,11 @@ if (failures > 0) {
   process.exit(1);
 }
 
-console.log(`\nBackground parity OK: ${TEMPLATES.length} templates byte-identical.`);
+if (checked !== baselineIds.size) {
+  console.error(
+    `\nBackground parity FAIL: ${baselineIds.size - checked} recorded template(s) are missing from the registry.`,
+  );
+  process.exit(1);
+}
+
+console.log(`\nBackground parity OK: ${checked} templates byte-identical.`);

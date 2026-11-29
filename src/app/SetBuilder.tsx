@@ -15,9 +15,9 @@ import { ensureFonts } from "../core/render/fonts";
 import type { TypeStyle, ColourStyle } from "../core/schema/style";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../core/schema/style";
 import { samplePalette } from "../core/render/palette";
-import { blobHasAlpha, previewTarget, renderOne, renderSet } from "../core/render/set";
+import { blobHasAlpha, previewTarget, renderOne, renderSet, resolvePanelMedia } from "../core/render/set";
 import type { RenderTarget } from "../core/render/set";
-import { TEMPLATES, getTemplate } from "../core/templates/registry";
+import { TEMPLATES, MEDIA_TEMPLATE_IDS, getTemplate } from "../core/templates/registry";
 import { bestTemplate, sortForTaste } from "../core/taste";
 import type { Tone } from "../core/schema/content";
 import type { TasteVector } from "../core/schema/taste";
@@ -29,6 +29,11 @@ import { PROJECT_KIND, PROJECT_VERSION } from "../core/schema/project";
 import type { ProjectDocument, ProjectFile, ProjectScreenshot } from "../core/schema/project";
 import type { BackgroundSelection } from "../core/render/backgrounds/index";
 import { decodeLogo } from "../core/render/logo";
+import type { Drawable } from "../core/render/canvas";
+import { MEDIA_MAX_ASSETS } from "../core/schema/media";
+import type { MediaAsset, PanelMedia } from "../core/schema/media";
+import { EMPTY_PANEL_MEDIA, defaultBackdrop, defaultCutout } from "../core/schema/media";
+import { decodeMediaAssets } from "../core/media/assets";
 import { saveBlob } from "./download";
 import ValidationPanel from "./components/ValidationPanel";
 import { errorCount, needsAcknowledgement, validateExport } from "./exportGate";
@@ -39,6 +44,7 @@ import TasteFlow from "./TasteFlow";
 import TypePanel from "./components/TypePanel";
 import ColourPanel from "./components/ColourPanel";
 import LogoUpload from "./components/LogoUpload";
+import MediaPanel from "./components/MediaPanel";
 import IconPicker from "./components/IconPicker";
 import AdSlot from "./components/AdSlot";
 import { adsEnabled } from "./ads";
@@ -249,6 +255,12 @@ export default function SetBuilder() {
   const [background, setBackground] = useState<BackgroundSelection | null>(null);
   /** Embedded logo as a data URL; null means no logo. */
   const [logo, setLogo] = useState<{ dataUrl: string; name: string } | null>(null);
+  /** Project-level media library (P8). */
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
+  /** Backdrop/cutout settings keyed by panel slot. */
+  const [panelMedia, setPanelMedia] = useState<Record<string, PanelMedia>>({});
+  /** Decoded media images, shared by every preview/export render. */
+  const [mediaDrawables, setMediaDrawables] = useState<Map<string, Drawable>>(new Map());
 
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
@@ -276,7 +288,27 @@ export default function SetBuilder() {
   }, [screens, restoredPalette]);
 
   /** Calibrated look first, then whatever suits the app's palette. */
-  const gallery = useMemo(() => sortForTaste(TEMPLATES, palette, taste), [palette, taste]);
+  const gallery = useMemo(() => {
+    // The media templates are appended after the original twelve: P8 must not
+    // reshuffle a gallery the user has already learned.
+    const base = sortForTaste(
+      TEMPLATES.filter((template) => !MEDIA_TEMPLATE_IDS.has(template.id)),
+      palette,
+      taste,
+    );
+    return [...base, ...TEMPLATES.filter((template) => MEDIA_TEMPLATE_IDS.has(template.id))];
+  }, [palette, taste]);
+
+  /** Decode each media asset once per project, not once per render. */
+  useEffect(() => {
+    let cancelled = false;
+    void decodeMediaAssets(mediaAssets).then((map) => {
+      if (!cancelled) setMediaDrawables(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mediaAssets]);
 
   /**
    * Analyze every screen once per upload. This is what decides the order, so it
@@ -490,6 +522,7 @@ export default function SetBuilder() {
               style: effectiveStyle ? { type: effectiveStyle, colour: colour ?? undefined } : null,
               background,
               logo: logoDrawable,
+              media: resolvePanelMedia(slot.slot, panelMedia, mediaDrawables),
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);
@@ -520,7 +553,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour]);
+  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour, panelMedia, mediaDrawables]);
 
   useEffect(
     () => () => {
@@ -682,6 +715,54 @@ export default function SetBuilder() {
     setSections((prev) => ({ ...prev, [name]: open }));
   }
 
+  /** Persist the media layer settings for one panel; empty settings are removed. */
+  function setSlotMedia(slot: number, next: PanelMedia) {
+    setPanelMedia((prev) => {
+      const key = String(slot);
+      if (!next.backdrop && !next.cutout) {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      }
+      return { ...prev, [key]: next };
+    });
+  }
+
+  /** Point the selected panel at an asset, keeping the other layer intact. */
+  function applyAssetToSlot(asset: MediaAsset) {
+    setPanelMedia((prev) => {
+      const key = String(selectedSlot);
+      const current = prev[key] ?? EMPTY_PANEL_MEDIA;
+      const next: PanelMedia =
+        asset.kind === "photo"
+          ? { ...current, backdrop: defaultBackdrop(asset.id) }
+          : { ...current, cutout: defaultCutout(asset.id) };
+      return { ...prev, [key]: next };
+    });
+  }
+
+  function addMediaAsset(asset: MediaAsset) {
+    if (mediaAssets.length >= MEDIA_MAX_ASSETS) return;
+    setMediaAssets((prev) =>
+      prev.length >= MEDIA_MAX_ASSETS ? prev : [...prev, asset],
+    );
+    applyAssetToSlot(asset);
+  }
+
+  /** Deleting an asset must also clear every panel that pointed at it. */
+  function removeMediaAsset(id: string) {
+    setMediaAssets((prev) => prev.filter((asset) => asset.id !== id));
+    setPanelMedia((prev) => {
+      const next: Record<string, PanelMedia> = {};
+      for (const [key, media] of Object.entries(prev)) {
+        const backdrop = media.backdrop?.assetId === id ? null : media.backdrop;
+        const cutout = media.cutout?.assetId === id ? null : media.cutout;
+        if (backdrop || cutout) next[key] = { backdrop, cutout };
+      }
+      return next;
+    });
+  }
+
   function addPanel() {
     setPanelTypes((prev) => {
       if (prev.length >= 10) return prev;
@@ -818,6 +899,8 @@ export default function SetBuilder() {
         colour: colour ?? DEFAULT_COLOUR_STYLE,
         background,
         logo,
+        mediaAssets,
+        panelMedia,
       };
 
       const { serializeProject } = await import("../core/project/io");
@@ -879,6 +962,8 @@ export default function SetBuilder() {
       setColour(doc.colour ?? null);
       setBackground(doc.background ?? null);
       setLogo(doc.logo ?? null);
+      setMediaAssets(doc.mediaAssets ?? []);
+      setPanelMedia(doc.panelMedia ?? {});
 
       const keptSizes = doc.sizes
         .map((size) => size.id)
@@ -921,6 +1006,9 @@ export default function SetBuilder() {
       const effectiveStyle = style ?? DEFAULT_TYPE_STYLE;
       await ensureFonts(effectiveStyle.pairingId);
       const logoDrawable = logo ? await decodeLogo(logo.dataUrl) : null;
+      // Decode from the assets themselves: an export started immediately after an
+      // upload must not race the preview's decode state.
+      const exportMedia = await decodeMediaAssets(mediaAssets);
       const assets = await renderSet({
         template: getTemplate(templateId),
         content: renderContent,
@@ -933,6 +1021,8 @@ export default function SetBuilder() {
         colour: colour ?? DEFAULT_COLOUR_STYLE,
         background,
         logo: logoDrawable,
+        panelMedia,
+        mediaAssets: exportMedia,
       });
 
       const project: ProjectFile = {
@@ -1070,6 +1160,7 @@ export default function SetBuilder() {
   }
 
   const selectedPanel = renderContent.slots.find((s) => s.slot === selectedSlot);
+  const selectedMedia = panelMedia[String(selectedSlot)] ?? EMPTY_PANEL_MEDIA;
   const selectedPreview = previews.find((p) => p.slot === selectedSlot);
   const selectedRead =
     selectedPanel?.type === "app" ? byId.get(selectedPanel.screenId ?? "") : undefined;
@@ -1235,6 +1326,17 @@ export default function SetBuilder() {
             <Suspense fallback={<p className="muted small">Loading backgrounds…</p>}>
               <BackgroundPicker selection={background} onChange={setBackground} />
             </Suspense>
+            {selectedPanel && (
+              <MediaPanel
+                slot={selectedSlot}
+                assets={mediaAssets}
+                value={selectedMedia}
+                onChange={(next) => setSlotMedia(selectedSlot, next)}
+                onAddAsset={addMediaAsset}
+                onRemoveAsset={removeMediaAsset}
+                onApplyAsset={applyAssetToSlot}
+              />
+            )}
           </div>
         </details>
 

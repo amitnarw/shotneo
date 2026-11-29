@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { migrateV2toV3, parseProject, serializeProject } from "../src/core/project/io";
-import type { V2ProjectDocument } from "../src/core/project/io";
+import { migrateV2toV3, migrateV3toV4, parseProject, serializeProject } from "../src/core/project/io";
+import type { V2ProjectDocument, V3ProjectDocument } from "../src/core/project/io";
 import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -183,34 +183,162 @@ function v2Document(): V2ProjectDocument {
 describe("v2 → v3 migration", () => {
   it("defaults background and logo to null so pixels do not change", () => {
     const next = migrateV2toV3(v2Document());
-    expect(next.version).toBe(PROJECT_VERSION);
+    expect(next.version).toBe(3);
     expect(next.background).toBeNull();
     expect(next.logo).toBeNull();
   });
 
-  it("parses a v2 project into a v3 document", () => {
+  it("parses a v2 project into the current document", () => {
     const result = parseProject(JSON.stringify(v2Document()));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.doc.version).toBe(3);
+    expect(result.doc.version).toBe(PROJECT_VERSION);
     expect(result.doc.background).toBeNull();
     expect(result.doc.logo).toBeNull();
+    expect(result.doc.mediaAssets).toEqual([]);
+    expect(result.doc.panelMedia).toEqual({});
   });
 
-  it("chains v1 → v2 → v3 and round-trips without losing content", () => {
+  it("chains v1 → v2 → v3 → v4 and round-trips without losing content", () => {
     const first = parseProject(JSON.stringify(v1Document()));
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    expect(first.doc.version).toBe(3);
+    expect(first.doc.version).toBe(PROJECT_VERSION);
     expect(first.doc.background).toBeNull();
     expect(first.doc.logo).toBeNull();
+    expect(first.doc.mediaAssets).toEqual([]);
 
     const again = parseProject(serializeProject(first.doc));
     expect(again.ok).toBe(true);
     if (!again.ok) return;
-    expect(again.doc.version).toBe(3);
+    expect(again.doc.version).toBe(PROJECT_VERSION);
     expect(again.doc.content).toEqual(first.doc.content);
     expect(again.doc.background).toBeNull();
     expect(again.doc.logo).toBeNull();
+    expect(again.doc.mediaAssets).toEqual([]);
+    expect(again.doc.panelMedia).toEqual({});
+  });
+});
+
+function v3Document(): V3ProjectDocument {
+  const v2 = v2Document();
+  return {
+    ...v2,
+    version: 3,
+    background: null,
+    logo: null,
+  };
+}
+
+describe("v3 → v4 migration", () => {
+  it("adds an empty media library and no panel media", () => {
+    const next = migrateV3toV4(v3Document());
+    expect(next.version).toBe(PROJECT_VERSION);
+    expect(next.mediaAssets).toEqual([]);
+    expect(next.panelMedia).toEqual({});
+    // Existing P7 fields survive unchanged.
+    expect(next.background).toBeNull();
+    expect(next.logo).toBeNull();
+    expect(next.content).toEqual(v3Document().content);
+  });
+
+  it("opens a hand-written v3 file as v4 with no media", () => {
+    const result = parseProject(JSON.stringify(v3Document()));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.version).toBe(4);
+    expect(result.doc.mediaAssets).toEqual([]);
+    expect(result.doc.panelMedia).toEqual({});
+  });
+
+  it("round-trips assets and panel media in a v4 file", () => {
+    const doc = migrateV3toV4(v3Document());
+    doc.mediaAssets = [
+      {
+        id: "photo-1",
+        name: "hero.jpg",
+        kind: "photo",
+        width: 1200,
+        height: 1600,
+        dataUrl: PNG,
+      },
+    ];
+    doc.panelMedia = {
+      "1": {
+        backdrop: {
+          assetId: "photo-1",
+          fit: "cover",
+          scale: 1.1,
+          offsetX: 0.05,
+          offsetY: -0.1,
+          rotate: 2,
+          opacity: 0.9,
+          blur: 6,
+          duotone: ["#101018", "#f4d7b8"],
+          scrim: 0.4,
+        },
+        cutout: null,
+      },
+    };
+
+    const result = parseProject(serializeProject(doc));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.mediaAssets).toEqual(doc.mediaAssets);
+    expect(result.doc.panelMedia).toEqual(doc.panelMedia);
+  });
+
+  it("rejects a media asset that is not an embedded image", () => {
+    const doc = migrateV3toV4(v3Document());
+    doc.mediaAssets = [
+      {
+        id: "photo-1",
+        name: "remote.jpg",
+        kind: "photo",
+        width: 1200,
+        height: 1600,
+        dataUrl: "https://example.com/very-long-name-for-a-photo.jpg",
+      },
+    ];
+    const result = parseProject(serializeProject(doc));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toContain("mediaAssets.0.dataUrl");
+    expect(result.error).toMatch(/PNG, JPEG or WebP/i);
+  });
+
+  it("rejects a media data URL over 12 MB", () => {
+    const doc = migrateV3toV4(v3Document());
+    doc.mediaAssets = [
+      {
+        id: "photo-1",
+        name: "huge.png",
+        kind: "photo",
+        width: 1200,
+        height: 1600,
+        dataUrl: `data:image/png;base64,${"A".repeat(12_000_100)}`,
+      },
+    ];
+    const result = parseProject(serializeProject(doc));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toContain("mediaAssets.0.dataUrl");
+  });
+
+  it("rejects an unknown media kind", () => {
+    const doc = migrateV3toV4(v3Document());
+    doc.mediaAssets = [
+      {
+        id: "photo-1",
+        name: "hero.jpg",
+        kind: "photo",
+        width: 1200,
+        height: 1600,
+        dataUrl: PNG,
+      },
+    ];
+    (doc.mediaAssets[0] as unknown as { kind: string }).kind = "video";
+    const result = parseProject(serializeProject(doc));
+    expect(result.ok).toBe(false);
   });
 });

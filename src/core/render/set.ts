@@ -4,11 +4,14 @@ import { frameForAspect } from "./frames";
 import { themeFromPalette } from "./theme";
 import type { ContentSpec, ContentSlot } from "../schema/content";
 import type { ColourStyle, PanelStyleOverride, TypeStyle } from "../schema/style";
-import type { LayoutKind, Profile, RenderSpec, TemplateMeta } from "../schema/template";
+import type { LayoutKind, Profile, RenderSpec, ResolvedBackdrop, ResolvedCutout, TemplateMeta } from "../schema/template";
 import type { BackgroundSelection } from "./backgrounds/index";
 import { drawSceneBackground } from "./backgrounds/scene";
 import { drawLogo } from "./logo";
+import { drawMediaBehind, drawMediaFront } from "./media/layers";
 import { renderPanel } from "./panels";
+import type { PanelMedia } from "../schema/media";
+import { hasMedia } from "../schema/media";
 
 /** One output size the user asked for. */
 export interface RenderTarget {
@@ -67,6 +70,28 @@ export function planAssets(content: ContentSpec, targets: RenderTarget[]): Plann
   return plan;
 }
 
+export interface MediaLayerInput {
+  /** Which layer the panel asked for (may contain nulls). */
+  settings: PanelMedia;
+  /** Decoded assets, keyed by `MediaAsset.id`. Missing ids are skipped. */
+  assets: Map<string, Drawable>;
+}
+
+/**
+ * Pick the media settings for one slot. Returns `null` when the slot has no
+ * media, so the renderer does no extra work and draws no empty layers.
+ * Exported because the set planner is tested without a DOM.
+ */
+export function resolvePanelMedia(
+  slot: number,
+  panelMedia: Record<string, PanelMedia> | null | undefined,
+  assets: Map<string, Drawable> | null | undefined,
+): MediaLayerInput | null {
+  const settings = panelMedia?.[String(slot)];
+  if (!settings || !hasMedia(settings) || !assets) return null;
+  return { settings, assets };
+}
+
 export interface RenderOneInput {
   template: TemplateMeta;
   headline: string;
@@ -87,6 +112,12 @@ export interface RenderOneInput {
   background?: BackgroundSelection | null;
   /** Decoded app logo, drawn above everything after the panel/template. */
   logo?: Drawable | null;
+  /** Backdrop/cutout for this panel. Absent means no media layer. */
+  media?: MediaLayerInput | null;
+  /** Resolved backdrop override (takes precedence over `media.settings.backdrop`). */
+  backdrop?: ResolvedBackdrop | null;
+  /** Resolved cutout override (takes precedence over `media.settings.cutout`). */
+  cutout?: ResolvedCutout | null;
   /** Caption boxes are collected here by the renderer. */
   captions?: Array<{ x: number; y: number; w: number; h: number }>;
 }
@@ -100,6 +131,17 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
   const { canvas, ctx } = createElementSurface(target.width, target.height);
   const theme = themeFromPalette(input.palette, "auto");
   const captions = input.captions ?? [];
+
+  // Resolve the media once: settings stay data, images stay decoded drawables.
+  // Explicit resolved layers win, so callers can pre-compose without an asset map.
+  const backdropSetting = input.backdrop?.settings ?? input.media?.settings.backdrop ?? null;
+  const cutoutSetting = input.cutout?.settings ?? input.media?.settings.cutout ?? null;
+  const backdropImage =
+    input.backdrop?.image ??
+    (backdropSetting ? (input.media?.assets.get(backdropSetting.assetId) ?? null) : null);
+  const cutoutImage =
+    input.cutout?.image ??
+    (cutoutSetting ? (input.media?.assets.get(cutoutSetting.assetId) ?? null) : null);
 
   try {
     const spec: RenderSpec = {
@@ -119,9 +161,12 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       colour: input.colour ?? null,
       background: input.background ?? null,
       logo: input.logo ?? null,
+      backdrop: backdropImage && backdropSetting ? { image: backdropImage, settings: backdropSetting } : null,
+      cutout: cutoutImage && cutoutSetting ? { image: cutoutImage, settings: cutoutSetting } : null,
     };
 
     await drawSceneBackground(ctx, spec, input.template, input.screenshot);
+    drawMediaBehind(ctx, spec);
 
     if (input.panel && input.panel.type !== "app") {
       renderPanel(ctx, spec, input.panel, input.style ?? null);
@@ -129,6 +174,7 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       input.template.render(ctx, spec);
     }
 
+    drawMediaFront(ctx, spec);
     drawLogo(ctx, spec);
 
     return await exportElementPng(canvas, { w: target.width, h: target.height });
@@ -156,6 +202,10 @@ export interface RenderSetInput {
   background?: BackgroundSelection | null;
   /** Decoded app logo, shared by every asset in the set. */
   logo?: Drawable | null;
+  /** Per-panel media settings, keyed by slot number as a string. */
+  panelMedia?: Record<string, PanelMedia> | null;
+  /** Decoded media assets, keyed by `MediaAsset.id`. */
+  mediaAssets?: Map<string, Drawable> | null;
 }
 
 /**
@@ -206,6 +256,7 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       style: input.style ? { type: input.style, colour: input.colour ?? undefined } : null,
       background: input.background ?? null,
       logo: input.logo ?? null,
+      media: resolvePanelMedia(slot.slot, input.panelMedia, input.mediaAssets),
       captions,
     });
 

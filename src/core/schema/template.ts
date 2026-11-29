@@ -2,6 +2,7 @@ import type { Drawable } from "../render/canvas";
 import type { BackgroundKind } from "../render/backgrounds";
 import type { BackgroundSelection } from "../render/backgrounds/index";
 import type { ColourStyle, TypeStyle } from "./style";
+import type { BackdropSetting, CutoutSetting } from "./media";
 import type { Ctx2D, FrameGeometry } from "../render/frames";
 import type { Theme } from "../render/theme";
 
@@ -19,6 +20,18 @@ export type DevicePresentation = "straight" | "tilt3d" | "floating" | "flat";
  */
 export type LayoutKind = "hero" | "device-top" | "split" | "media";
 export type Profile = "ios" | "play";
+
+/** A backdrop image that has already been decoded and paired with its controls. */
+export interface ResolvedBackdrop {
+  image: Drawable;
+  settings: BackdropSetting;
+}
+
+/** A cutout image that has already been decoded and paired with its controls. */
+export interface ResolvedCutout {
+  image: Drawable;
+  settings: CutoutSetting;
+}
 
 export interface RenderSpec {
   width: number;
@@ -49,6 +62,16 @@ export interface RenderSpec {
   background?: BackgroundSelection | null;
   /** Decoded app logo, drawn top-left after the panel/template. */
   logo?: Drawable | null;
+  /**
+   * Decoded backdrop media, painted over the scene background but below the
+   * template. `null`/absent means no backdrop layer for this panel.
+   */
+  backdrop?: ResolvedBackdrop | null;
+  /**
+   * Decoded cutout media, painted behind or in front of the template art by the
+   * render pipeline. Templates may inspect this to compose around it.
+   */
+  cutout?: ResolvedCutout | null;
 }
 
 /**

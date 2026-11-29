@@ -49,6 +49,8 @@ function document(overrides: Partial<ProjectDocument> = {}): ProjectDocument {
     taste: null,
     background: null,
     logo: null,
+    mediaAssets: [],
+    panelMedia: {},
     ...overrides,
   };
 }
