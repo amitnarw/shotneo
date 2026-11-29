@@ -741,10 +741,75 @@ npm run check:perf                # first result, export, 4x CPU and 3-cycle mem
 `scripts/zip-check.mjs` is the important one: it proves the product's only output is
 pixel-exact and alpha-free in the browser that users actually run.
 
-### UI overhaul U3 + U4 (2026-11-29) � combined commit
+### UI overhaul U3 + U4 (2026-11-29) — combined commit (21742d7)
 
-U3: every tile and the stage now carry a type badge (APP/STATEMENT/FEATURE/STAT/PROOF/COMPARE/CTA); accent colour for app and CTA, neutral otherwise. "not analysed" is gone; non-app panels read "Type panel � no screenshot". statement/proof/cta/feature/stat were rebuilt around a shared vector decor.ts field so ink spans the full canvas; decoration is paths only, captions still go through captionSink. 	ests/panels-render.test.ts gains 12 ink-geometry assertions (span >= 55% or centred mass 45�55%) at both export sizes. Play text-area ratio stays <= 20%.
+U3: every tile and the stage now carry a type badge (APP/STATEMENT/FEATURE/STAT/PROOF/COMPARE/CTA); accent colour for app and CTA, neutral otherwise. "not analysed" is gone; non-app panels read "Type panel — no screenshot". statement/proof/cta/feature/stat were rebuilt around a shared vector decor.ts field so ink spans the full canvas; decoration is paths only, captions still go through captionSink. tests/panels-render.test.ts gains 12 ink-geometry assertions (span >= 55% or centred mass 45–55%) at both export sizes. Play text-area ratio stays <= 20%.
 
-U4: the rail is four failure-safe localStorage-persisted <details class="section"> blocks (Set open by default; Style, Panels, Export closed). Save/Open are portalled into the studio header; the Export section keeps sizes and the asset summary. .panel-row uses the six-column grid from 4.4 with a full-width headline row, aria-labelled move/remove buttons and a panel-fields row. Sliders, focus rings and theme tokens are styled in both themes. IconPicker is wired to the selected feature panel's icon; LogoUpload and BackgroundPicker are intentionally not rendered on the build route � neither has a wired render path, and no no-op control should be visible. The reserved ad slot moved into the scrollable stage flow so a tall preview cannot make its rect overlap a screenshot.
+U4: the rail is four failure-safe localStorage-persisted <details class="section"> blocks (Set open by default; Style, Panels, Export closed). Save/Open are portalled into the studio header; the Export section keeps sizes and the asset summary. .panel-row uses the six-column grid from 4.4 with a full-width headline row, aria-labelled move/remove buttons and a panel-fields row. Sliders, focus rings and theme tokens are styled in both themes. IconPicker is wired to the selected feature panel's icon; LogoUpload and BackgroundPicker are intentionally not rendered on the build route — neither has a wired render path, and no no-op control should be visible. The reserved ad slot moved into the scrollable stage flow so a tall preview cannot make its rect overlap a screenshot.
 
-Verification: typecheck clean; 428 tests pass (up from 416); production build succeeds. All 13 headless checks pass unchanged. ui-layout-check.mjs passes A1�A8 at 1440�900 and 1280�720, including fresh-section state, grid panel rows, no stale copy, no contiguous empty artboard band, and no overlapping visible controls. out/ui-layout-*-panels.png records the aligned panel editor. Stage preview is ~206�216 px wide at 1280�720 with the inspector beside it; the filmstrip remains mounted in both modes (stage scrolls on short viewports).
+Verification: typecheck clean; 428 tests pass (up from 416); production build succeeds. All 13 headless checks pass unchanged. ui-layout-check.mjs passes A1–A8 at 1440×900 and 1280×720, including fresh-section state, grid panel rows, no stale copy, no contiguous empty artboard band, and no overlapping visible controls. out/ui-layout-*-panels.png records the aligned panel editor. Stage preview is ~206–216 px wide at 1280×720 with the inspector beside it; the filmstrip remains mounted in both modes (stage scrolls on short viewports).
+
+### UI overhaul U1 — shell and sticky bug (2026-11-29, c86d30e)
+
+The build route became `.studio`: a three-row grid (header, body, action bar) owning the
+viewport. `position: sticky` was removed from `.controls`; the rail got its own scroll and
+`min-height: 0`. Save/Open moved into the header by portal; Download and the asset count
+moved into `.actionbar` in normal grid flow, which fixed the original defect where Download
+could never be reached by scrolling. Errors and notices moved to the stage. Acceptance at
+1280×720: Download inside the viewport with no page scroll, rail independently scrollable,
+no horizontal overflow. The selector contract (`.tiles`, `.tile`, `.tile img`, `.tile input`,
+`.tile .link`, `.badge`, Store = `select[0]`, Template = `select[1]`) was preserved.
+
+### UI overhaul U2 — stage and filmstrip (2026-11-29, 8fa4843)
+
+Added `selectedSlot`, a large stage preview with type badge, descriptor and headline field,
+and a grid/strip toggle persisted in `shotwright.ui.tileMode`. `.tiles` is the grid/strip
+container; grid is the default so all preview scripts keep finding one `<img>` and one
+`<input>` per panel. Caption blocks have fixed height, so tiles in a row are equal height.
+Strip mode keeps every input mounted but visually hidden. Selection uses `aria-selected`,
+a visible outline and ←/→ keys. Previews stay at 420 px render width and are reused by both
+views.
+
+### UI overhaul U5 + U6 — responsive studio, theme audit, final gate (2026-11-29, final UI commit)
+
+U5: breakpoints are now ≥1101 px (two panes, 320 px rail), 901–1100 px (two panes, 280 px
+rail), <900 px (stacked block flow: the body is the only scroll region and the rail is
+content-sized) and <560 px (compact action bar and panel rows). Below 900 px the rail is
+wrapped in a closed-by-default `<details class="rail-disclosure">` labelled "Edit controls",
+so the preview is visible before the user opens the settings; above 900 px its summary is
+hidden and the four sections behave exactly as before. The stage inspector stacks under the
+preview below 640 px and is vertically centred beside it on desktop (preview ~215 px wide
+at 1280×720). The action bar adds `env(safe-area-inset-bottom, 0px)`. One `--focus` token
+drives `:focus-visible` rings only; there is one 120 ms motion (section reveal and tile
+selection ring) and a `prefers-reduced-motion` override. Theme audit changed only tokens:
+light muted `#5f636b` / line `#d9d9e0`, dark muted `#a2a2ac` / line `#32323c`; borders,
+badges, slider track and stage surfaces use those tokens in both schemes. Tile images no
+longer use `loading="lazy"`: at 390 px the filmstrip is far below the fold and lazy decode
+prevented the six previews from ever loading in the headless checks.
+
+U6: `scripts/ui-layout-check.mjs` now runs A1–A11 at 390×844, 768×1024, 1280×720 and
+1440×900 under both emulated colour schemes via `Emulation.setEmulatedMedia`. A7 checks
+pairwise overlap of visible interactive controls (clipped to scrolling ancestors), A8 sends
+real Tab key events and verifies each focusable appears once in DOM order with a ring,
+A9 is the light/dark pass, A10 samples composited WCAG contrast for `h1, h2, .muted, button,
+summary` (≥4.5:1, ≥3:1 for large text), A11 checks styled ranges and no stray Icon picker.
+The older U1–U4 assertions (selector contract, fresh section state, panel-row grid, no stale
+copy, no empty artboard, arrow keys, strip mode) still run. Result: **152/152 assertions pass**
+(19 per viewport/theme combination). `scripts/ui-shots.mjs` now also writes
+`out/ui-build-<view>-<theme>-<mode>.png` for 1440×900 and 390×844 in both themes and both
+modes; the layout check writes `out/ui-layout-<view>-<theme>-<mode>.png` for all four
+viewports, both themes, grid/strip/panels. All light and dark screenshots were reviewed.
+
+Final gate measured on this machine: `npm run typecheck` clean; `npm test` 428 passed in 28
+files; `npm run build` succeeds in ~2 s with `index-*.js` 404.75 kB / 129.24 kB gzip and
+`index-*.css` 31.91 kB / 6.50 kB gzip; all 13 headless checks pass unchanged (zip, taste,
+copilot, validation, validator, project, legal, perf, background 79/79 presets, frame sheet,
+type, bundle budget, UI layout). `perf-check`: first result 1355 ms at 4× CPU; heap 4.7 →
+4.8 → 4.9 MB across three cycles (0.1 MB growth). **Lighthouse accessibility was not
+recorded**: Lighthouse is not a local dependency and `npx` refused to install it offline;
+A8 (tab order/focus ring) and A10 (sampled contrast) are the substitutes.
+
+Caveats carried forward: `LogoUpload` and `BackgroundPicker` are still hidden on the build
+route because neither has a wired render path, so no no-op control is shown; `IconPicker`
+renders only for the selected feature panel and is wired to that panel's icon. The build
+log's earlier U3+U4 entry had nine cp1252 bytes that were normalised to UTF-8 in this phase.

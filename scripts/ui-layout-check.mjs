@@ -1,17 +1,25 @@
 /**
- * Layout assertions for the build route, driven through CDP on headless Chrome.
+ * Layout and accessibility assertions for the build route, driven through CDP
+ * on headless Chrome.
  *
  *   npm run dev
  *   node scripts/ui-layout-check.mjs
  *
- * A1 no horizontal overflow
- * A2 Download reachable inside the viewport without page scrolling
- * A3 the controls rail owns its scroll
- * A4 equal tile heights per row (grid mode)
- * A5 fixed caption space on every tile
- * A6 exactly one selected tile with a visible outline
- * A7 only the Set section is open on fresh localStorage, and .panel-row is a grid
- * A8 no tile says "not analysed" and no tile artboard has a large empty band
+ * A1  no horizontal overflow
+ * A2  Download reachable inside the viewport without page scrolling
+ * A3  the controls rail owns its scroll contract
+ * A4  equal tile heights per row (grid mode)
+ * A5  fixed caption space on every tile
+ * A6  exactly one selected tile with a visible outline
+ * A7  no overlapping interactive controls
+ * A8  tab order: every visible control is focused once, in DOM order, with a ring
+ * A9  the whole suite runs under emulated light and dark colour schemes
+ * A10 sampled text contrast for h1, h2, .muted, button and summary
+ * A11 no dead controls: ranges are styled and no stray Icon picker is visible
+ *
+ * The older structural checks (selector contract, section defaults, panel-row
+ * grid, stale copy, empty artboards, arrow keys and strip mode) are kept as
+ * labelled assertions so the U1-U4 contract is still verified every run.
  *
  * Dev tool only: not part of the app. Writes review screenshots to out/.
  */
@@ -23,20 +31,32 @@ import { join } from "node:path";
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const PORT = 9344;
 const URL = process.env.APP_URL ?? "http://localhost:5173/";
-const VIEWS = [
+const ALL_VIEWS = [
   { w: 1440, h: 900, name: "1440x900" },
   { w: 1280, h: 720, name: "1280x720" },
+  { w: 768, h: 1024, name: "768x1024" },
+  { w: 390, h: 844, name: "390x844" },
 ];
+const ALL_THEMES = [
+  { value: "dark", name: "dark" },
+  { value: "light", name: "light" },
+];
+// Optional local filters: ONLY_VIEW=390x844 ONLY_THEME=dark node scripts/ui-layout-check.mjs
+const VIEWS = ALL_VIEWS.filter((v) => !process.env.ONLY_VIEW || v.name === process.env.ONLY_VIEW);
+const THEMES = ALL_THEMES.filter((t) => !process.env.ONLY_THEME || t.name === process.env.ONLY_THEME);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
+const results = [];
 
-function assert(ok, label, detail = "") {
+function assert(context, ok, label, detail = "") {
+  const full = `${context} ${label}`;
+  results.push({ context, label, ok });
   if (ok) {
-    console.log(`PASS  ${label}`);
+    console.log(`PASS  ${full}`);
   } else {
     failures++;
-    console.error(`FAIL  ${label}${detail ? ` — ${detail}` : ""}`);
+    console.error(`FAIL  ${full}${detail ? ` — ${detail}` : ""}`);
   }
 }
 
@@ -115,6 +135,111 @@ const loadSample = `(async () => {
   return "previews timed out";
 })()`;
 
+/** A8: tag the expected focusables, send real Tab key events, then compare. */
+const tagFocusables = `(() => {
+  // Reset Chrome's sequential-navigation starting point: a previous .focus()
+  // (the arrow-key test) otherwise makes Tab resume in the middle of the list.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  document.body.setAttribute("tabindex", "-1");
+  document.body.focus({ preventScroll: true });
+  document.body.removeAttribute("tabindex");
+  const visible = (e) => {
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+  };
+  // A closed <details> hides its contents but its own <summary> stays tabbable;
+  // a summary nested inside another closed <details> does not.
+  const open = (e) => {
+    let p = e.parentElement;
+    if (e.tagName === "SUMMARY" && p?.tagName === "DETAILS") p = p.parentElement;
+    for (; p; p = p.parentElement) {
+      if (p.tagName === "DETAILS" && !p.open) return false;
+    }
+    return true;
+  };
+  const all = [...document.querySelectorAll(
+    'button, input, select, textarea, a[href], summary, [tabindex="0"]',
+  )];
+  const list = all.filter(
+    (e) => !e.disabled && e.tabIndex >= 0 && open(e) && visible(e),
+  );
+  for (const e of document.querySelectorAll("[data-tab-check]")) e.removeAttribute("data-tab-check");
+  list.forEach((e, i) => { e.dataset.tabCheck = String(i); });
+  return { count: list.length, tags: list.map((e) => (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 28)) };
+})()`;
+
+const activeFocus = `(() => {
+  const a = document.activeElement;
+  return {
+    id: a && a.dataset ? (a.dataset.tabCheck ?? null) : null,
+    tag: a ? a.tagName : "",
+    outline: a && getComputedStyle(a).outlineStyle !== "none",
+  };
+})()`;
+
+/** A10: compute WCAG contrast against the effective (composited) background. */
+const contrastSample = `(() => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const rgb = (a) => "rgb(" + a[0] + "," + a[1] + "," + a[2] + ")";
+  const flatten = (fg, bg) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = rgb(bg);
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2]];
+  };
+  const lum = (c) => {
+    const v = c.map((n) => {
+      const s = n / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  };
+  const effectiveBg = (el) => {
+    const chain = [];
+    for (let p = el; p; p = p.parentElement) chain.push(p);
+    chain.reverse();
+    let bg = [255, 255, 255];
+    for (const p of chain) {
+      const c = getComputedStyle(p).backgroundColor;
+      if (c && c !== "transparent" && !/^rgba\\(0, 0, 0, 0\\)$/.test(c)) bg = flatten(c, bg);
+    }
+    return bg;
+  };
+  const els = [...document.querySelectorAll("h1, h2, .muted, button, summary")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" &&
+      cs.display !== "none";
+  });
+  const bad = [];
+  for (const e of els) {
+    const cs = getComputedStyle(e);
+    const bg = effectiveBg(e);
+    const fg = flatten(cs.color, bg);
+    const l1 = lum(fg);
+    const l2 = lum(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const size = parseFloat(cs.fontSize);
+    const weight = Number(cs.fontWeight) || 400;
+    const min = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+    if (ratio < min) {
+      bad.push({
+        text: (e.textContent || e.tagName).trim().slice(0, 26),
+        ratio: Math.round(ratio * 100) / 100,
+        min,
+        size,
+      });
+    }
+  }
+  return { sampled: els.length, bad: bad.slice(0, 8) };
+})()`;
+
 mkdirSync("out", { recursive: true });
 
 const chrome = spawn(CHROME, [
@@ -139,378 +264,468 @@ try {
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
 
-  for (const view of VIEWS) {
-    console.log(`\n# ${view.name}`);
-    await cdp.send("Emulation.setDeviceMetricsOverride", {
-      width: view.w,
-      height: view.h,
-      deviceScaleFactor: 1,
-      mobile: false,
+  for (const theme of THEMES) {
+    // A9: the complete suite runs once per emulated colour scheme.
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: theme.value }],
     });
-    await cdp.send("Page.navigate", { url: URL + "#/build" });
-    await sleep(2500);
-    // Every viewport starts from the same fresh-storage state as a first visit.
-    await evaluate(cdp, `(() => { localStorage.clear(); location.reload(); return "reloading"; })()`);
-    await sleep(2500);
-    const sample = await evaluate(cdp, loadSample);
-    assert(sample === "ready", `${view.name}: sample renders six previews`, sample);
 
-    const overflow = await evaluate(
-      cdp,
-      `({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth })`,
-    );
-    assert(
-      overflow.scrollWidth <= overflow.innerWidth + 1,
-      `${view.name}: A1 no horizontal overflow`,
-      JSON.stringify(overflow),
-    );
+    for (const view of VIEWS) {
+      const ctx = `${theme.name} ${view.name}`;
+      console.log(`\n# ${ctx}`);
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: view.w,
+        height: view.h,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await cdp.send("Page.navigate", { url: URL + "#/build" });
+      await sleep(2500);
+      // Every viewport starts from the same fresh-storage state as a first visit.
+      await evaluate(cdp, `(() => { localStorage.clear(); location.reload(); return "reloading"; })()`);
+      await sleep(2500);
+      const sample = await evaluate(cdp, loadSample);
+      assert(ctx, sample === "ready", "sample renders six previews", sample);
 
-    const download = await evaluate(
-      cdp,
-      `(() => {
-        const button = [...document.querySelectorAll("button")].find(
-          (b) => /^Download/.test((b.textContent || "").trim()),
-        );
-        if (!button) return { error: "no Download button" };
-        const r = button.getBoundingClientRect();
-        return {
-          top: r.top, bottom: r.bottom, left: r.left, right: r.right,
-          innerHeight: window.innerHeight, innerWidth: window.innerWidth,
-          scrollY: window.scrollY,
-        };
-      })()`,
-    );
-    assert(
-      download.error === undefined &&
-        download.top >= 0 &&
-        download.bottom <= download.innerHeight &&
-        download.left >= 0 &&
-        download.right <= download.innerWidth &&
-        download.scrollY === 0,
-      `${view.name}: A2 Download inside the viewport with no page scroll`,
-      JSON.stringify(download),
-    );
+      const overflow = await evaluate(
+        cdp,
+        `({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth })`,
+      );
+      assert(
+        ctx,
+        overflow.scrollWidth <= overflow.innerWidth + 1,
+        "A1 no horizontal overflow",
+        JSON.stringify(overflow),
+      );
 
-    const rail = await evaluate(
-      cdp,
-      `(() => {
+      const download = await evaluate(
+        cdp,
+        `(() => {
+          const button = [...document.querySelectorAll("button")].find(
+            (b) => /^Download/.test((b.textContent || "").trim()),
+          );
+          if (!button) return { error: "no Download button" };
+          const r = button.getBoundingClientRect();
+          return {
+            top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+            innerHeight: window.innerHeight, innerWidth: window.innerWidth,
+            scrollY: window.scrollY,
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        download.error === undefined &&
+          download.top >= 0 &&
+          download.bottom <= download.innerHeight &&
+          download.left >= 0 &&
+          download.right <= download.innerWidth &&
+          download.scrollY === 0,
+        "A2 Download inside the viewport with no page scroll",
+        JSON.stringify(download),
+      );
+
+      const rail = await evaluate(
+        cdp,
+        `(() => {
+          const rail = document.querySelector(".controls");
+          if (!rail) return { error: "no .controls" };
+          const before = { top: rail.scrollTop, scrollHeight: rail.scrollHeight, clientHeight: rail.clientHeight };
+          const last = rail.lastElementChild;
+          rail.scrollTop = 1e6;
+          const lastRect = last?.getBoundingClientRect();
+          const railRect = rail.getBoundingClientRect();
+          return {
+            ...before,
+            overflowY: getComputedStyle(rail).overflowY,
+            after: rail.scrollTop,
+            lastBottom: lastRect?.bottom,
+            railBottom: railRect.bottom,
+          };
+        })()`,
+      );
+      const scrollable = rail.error === undefined &&
+        (rail.overflowY === "auto" || rail.overflowY === "scroll");
+      const revealsLast = rail.scrollHeight <= rail.clientHeight ||
+        (rail.after > 0 && rail.lastBottom <= rail.railBottom + 1);
+      assert(ctx, scrollable && revealsLast, "A3 rail scrolls to its last child", JSON.stringify(rail));
+      await evaluate(cdp, `(() => { const r = document.querySelector(".controls"); if (r) r.scrollTop = 0; return "ok"; })()`);
+
+      const tiles = await evaluate(
+        cdp,
+        `(() => {
+          const list = document.querySelector(".tiles");
+          if (!list) return { error: "no .tiles" };
+          const items = [...list.querySelectorAll(".tile")];
+          const rows = [];
+          for (const item of [...items].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)) {
+            const top = item.getBoundingClientRect().top;
+            let row = rows.find((r) => Math.abs(r.top - top) <= 2);
+            if (!row) { row = { top, heights: [] }; rows.push(row); }
+            row.heights.push(item.getBoundingClientRect().height);
+          }
+          const deltas = rows.map((r) => Math.max(...r.heights) - Math.min(...r.heights));
+          const caption = items[0]?.querySelector(".tile-caption");
+          const selected = [...list.querySelectorAll('[aria-selected="true"]')];
+          return {
+            mode: list.dataset.mode,
+            items: items.length,
+            images: list.querySelectorAll("img").length,
+            inputs: list.querySelectorAll("input").length,
+            rows: rows.length,
+            maxRowDelta: Math.max(...deltas, 0),
+            captionMinHeight: caption ? getComputedStyle(caption).minHeight : null,
+            selectedCount: selected.length,
+            outline: selected[0] ? getComputedStyle(selected[0]).outlineStyle : "none",
+          };
+        })()`,
+      );
+      assert(ctx, tiles.error === undefined && tiles.mode === "grid", "grid mode is the default", JSON.stringify(tiles));
+      assert(
+        ctx,
+        tiles.items === 6 && tiles.images === 6 && tiles.inputs === 6,
+        "selector contract holds (one img + input per panel)",
+        JSON.stringify(tiles),
+      );
+      assert(ctx, tiles.maxRowDelta <= 2 && tiles.rows >= 1, "A4 equal tile heights per row", JSON.stringify(tiles));
+      assert(
+        ctx,
+        tiles.captionMinHeight !== null && parseFloat(tiles.captionMinHeight) > 0,
+        "A5 fixed caption space",
+        JSON.stringify(tiles),
+      );
+      assert(
+        ctx,
+        tiles.selectedCount === 1 && tiles.outline !== "none",
+        "A6 one selected tile with a visible outline",
+        JSON.stringify(tiles),
+      );
+
+      const sections = await evaluate(
+        cdp,
+        `(() => {
+          const all = [...document.querySelectorAll("details.section")];
+          return {
+            count: all.length,
+            open: all.filter((d) => d.open).map((d) => (d.querySelector("summary")?.textContent || "").trim()),
+            stored: localStorage.getItem("shotwright.ui.sections"),
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        sections.count === 4 && sections.open.length === 1 && /Set/.test(sections.open[0] ?? ""),
+        "only Set is open on fresh localStorage",
+        JSON.stringify(sections),
+      );
+
+      const panelRow = await evaluate(
+        cdp,
+        `(async () => {
+          const summary = [...document.querySelectorAll("details.section summary")].find(
+            (s) => /Panels/.test(s.textContent || ""),
+          );
+          if (!summary) return { error: "no Panels section" };
+          summary.click();
+          await new Promise((r) => setTimeout(r, 180));
+          const row = document.querySelector(".panel-row");
+          return {
+            display: row ? getComputedStyle(row).display : null,
+            rows: document.querySelectorAll(".panel-row").length,
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        panelRow.display === "grid" && panelRow.rows === 6,
+        "panel rows use the grid layout",
+        JSON.stringify(panelRow),
+      );
+
+      const dead = await evaluate(
+        cdp,
+        `(() => {
+          const ranges = [...document.querySelectorAll('input[type="range"]')];
+          const unstyled = ranges.filter((r) => getComputedStyle(r).appearance !== "none").length;
+          const pickers = [...document.querySelectorAll('section[aria-label="Icon picker"]')].filter((s) => {
+            const r = s.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          }).length;
+          return { ranges: ranges.length, unstyled, pickers };
+        })()`,
+      );
+      assert(
+        ctx,
+        dead.error === undefined && dead.ranges > 0 && dead.unstyled === 0 && dead.pickers === 0,
+        "A11 no dead controls (styled ranges, no stray picker)",
+        JSON.stringify(dead),
+      );
+
+      await evaluate(cdp, `(() => {
         const rail = document.querySelector(".controls");
-        if (!rail) return { error: "no .controls" };
-        const before = { top: rail.scrollTop, scrollHeight: rail.scrollHeight, clientHeight: rail.clientHeight };
-        const last = rail.lastElementChild;
-        rail.scrollTop = 1e6;
-        const lastRect = last?.getBoundingClientRect();
-        const railRect = rail.getBoundingClientRect();
-        return {
-          ...before,
-          overflowY: getComputedStyle(rail).overflowY,
-          after: rail.scrollTop,
-          lastBottom: lastRect?.bottom,
-          railBottom: railRect.bottom,
-        };
-      })()`,
-    );
-    const scrollable = rail.error === undefined &&
-      (rail.overflowY === "auto" || rail.overflowY === "scroll");
-    const revealsLast = rail.scrollHeight <= rail.clientHeight ||
-      (rail.after > 0 && rail.lastBottom <= rail.railBottom + 1);
-    assert(scrollable && revealsLast, `${view.name}: A3 rail scrolls to its last child`, JSON.stringify(rail));
-
-    const tiles = await evaluate(
-      cdp,
-      `(() => {
-        const list = document.querySelector(".tiles");
-        if (!list) return { error: "no .tiles" };
-        const items = [...list.querySelectorAll(".tile")];
-        const rows = [];
-        for (const item of [...items].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)) {
-          const top = item.getBoundingClientRect().top;
-          let row = rows.find((r) => Math.abs(r.top - top) <= 2);
-          if (!row) { row = { top, heights: [] }; rows.push(row); }
-          row.heights.push(item.getBoundingClientRect().height);
-        }
-        const deltas = rows.map((r) => Math.max(...r.heights) - Math.min(...r.heights));
-        const caption = items[0]?.querySelector(".tile-caption");
-        const selected = [...list.querySelectorAll('[aria-selected="true"]')];
-        return {
-          mode: list.dataset.mode,
-          items: items.length,
-          images: list.querySelectorAll("img").length,
-          inputs: list.querySelectorAll("input").length,
-          rows: rows.length,
-          maxRowDelta: Math.max(...deltas, 0),
-          captionMinHeight: caption ? getComputedStyle(caption).minHeight : null,
-          selectedCount: selected.length,
-          outline: selected[0] ? getComputedStyle(selected[0]).outlineStyle : "none",
-        };
-      })()`,
-    );
-    assert(tiles.error === undefined && tiles.mode === "grid", `${view.name}: grid mode is the default`, JSON.stringify(tiles));
-    assert(
-      tiles.items === 6 && tiles.images === 6 && tiles.inputs === 6,
-      `${view.name}: selector contract holds (one img + input per panel)`,
-      JSON.stringify(tiles),
-    );
-    assert(
-      tiles.maxRowDelta <= 2 && tiles.rows >= 1,
-      `${view.name}: A4 equal tile heights per row`,
-      JSON.stringify(tiles),
-    );
-    assert(
-      tiles.captionMinHeight !== null && parseFloat(tiles.captionMinHeight) > 0,
-      `${view.name}: A5 fixed caption space`,
-      JSON.stringify(tiles),
-    );
-    assert(
-      tiles.selectedCount === 1 && tiles.outline !== "none",
-      `${view.name}: A6 one selected tile with a visible outline`,
-      JSON.stringify(tiles),
-    );
-
-    const sections = await evaluate(
-      cdp,
-      `(() => {
-        const all = [...document.querySelectorAll("details.section")];
-        return {
-          count: all.length,
-          open: all.filter((d) => d.open).map((d) => (d.querySelector("summary")?.textContent || "").trim()),
-          stored: localStorage.getItem("shotwright.ui.sections"),
-        };
-      })()`,
-    );
-    assert(
-      sections.count === 4 &&
-        sections.open.length === 1 &&
-        /Set/.test(sections.open[0] ?? ""),
-      `${view.name}: A7 only Set is open on fresh localStorage`,
-      JSON.stringify(sections),
-    );
-
-    const panelRow = await evaluate(
-      cdp,
-      `(async () => {
-        const summary = [...document.querySelectorAll("details.section summary")].find(
-          (s) => /Panels/.test(s.textContent || ""),
-        );
-        if (!summary) return { error: "no Panels section" };
-        summary.click();
-        await new Promise((r) => setTimeout(r, 100));
         const row = document.querySelector(".panel-row");
-        return {
-          display: row ? getComputedStyle(row).display : null,
-          rows: document.querySelectorAll(".panel-row").length,
-        };
-      })()`,
-    );
-    assert(
-      panelRow.display === "grid" && panelRow.rows === 6,
-      `${view.name}: A7 panel rows use the grid layout`,
-      JSON.stringify(panelRow),
-    );
+        if (rail && row) {
+          rail.scrollTop += row.getBoundingClientRect().top - rail.getBoundingClientRect().top - 24;
+        }
+        return "ok";
+      })()`);
+      const panelsShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+      const panelsFile = `out/ui-layout-${view.name}-${theme.name}-panels.png`;
+      writeFileSync(panelsFile, Buffer.from(panelsShot.data, "base64"));
+      console.log(`wrote ${panelsFile}`);
 
-    await evaluate(cdp, `(() => {
-      const rail = document.querySelector(".controls");
-      const row = document.querySelector(".panel-row");
-      if (rail && row) {
-        rail.scrollTop += row.getBoundingClientRect().top - rail.getBoundingClientRect().top - 24;
-      }
-      return "ok";
-    })()`);
-    const panelsShot = await cdp.send("Page.captureScreenshot", { format: "png" });
-    writeFileSync(
-      `out/ui-layout-${view.name}-panels.png`,
-      Buffer.from(panelsShot.data, "base64"),
-    );
-    console.log(`wrote out/ui-layout-${view.name}-panels.png`);
+      await evaluate(cdp, `(async () => {
+        const panels = [...document.querySelectorAll("details.section")].find(
+          (d) => /Panels/.test((d.querySelector("summary")?.textContent || "")),
+        );
+        if (panels?.open) panels.open = false;
+        const rail = document.querySelector(".controls");
+        if (rail) rail.scrollTop = 0;
+        const stage = document.querySelector(".studio-stage");
+        if (stage) stage.scrollTop = 0;
+        return "ok";
+      })()`);
 
-    const stale = await evaluate(
-      cdp,
-      `[...document.querySelectorAll(".tile")].filter((t) => /not analysed/i.test(t.textContent || "")).length`,
-    );
-    assert(
-      stale === 0,
-      `${view.name}: A8 no tile says "not analysed"`,
-      `${stale} stale tiles`,
-    );
+      const stale = await evaluate(
+        cdp,
+        `[...document.querySelectorAll(".tile")].filter((t) => /not analysed/i.test(t.textContent || "")).length`,
+      );
+      assert(ctx, stale === 0, "no tile says \"not analysed\"", `${stale} stale tiles`);
 
-    // Sample the rendered pixels: a contiguous run of four near-uniform bands
-    // out of eight is a visibly empty artboard, not a designed composition.
-    const emptyBands = await evaluate(
-      cdp,
-      `(async () => {
-        const out = [];
-        for (const img of [...document.querySelectorAll(".tiles img")]) {
-          try { await img.decode(); } catch { return [{ error: "decode failed" }]; }
-          const canvas = document.createElement("canvas");
-          canvas.width = 64;
-          canvas.height = 128;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, 64, 128);
-          const data = ctx.getImageData(0, 0, 64, 128).data;
-          const avgs = [];
-          const spreads = [];
-          for (let by = 0; by < 128; by += 16) {
-            let sum = 0, n = 0, min = 255, max = 0;
-            for (let y = by; y < by + 16; y++) {
-              for (let x = 0; x < 64; x += 2) {
-                const i = (y * 64 + x) * 4;
-                const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
-                sum += lum; n++;
-                min = Math.min(min, lum); max = Math.max(max, lum);
+      // Sample the rendered pixels: a contiguous run of four near-uniform bands
+      // out of eight is a visibly empty artboard, not a designed composition.
+      const emptyBands = await evaluate(
+        cdp,
+        `(async () => {
+          const out = [];
+          for (const img of [...document.querySelectorAll(".tiles img")]) {
+            try { await img.decode(); } catch { return [{ error: "decode failed" }]; }
+            const canvas = document.createElement("canvas");
+            canvas.width = 64;
+            canvas.height = 128;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, 64, 128);
+            const data = ctx.getImageData(0, 0, 64, 128).data;
+            const avgs = [];
+            const spreads = [];
+            for (let by = 0; by < 128; by += 16) {
+              let sum = 0, n = 0, min = 255, max = 0;
+              for (let y = by; y < by + 16; y++) {
+                for (let x = 0; x < 64; x += 2) {
+                  const i = (y * 64 + x) * 4;
+                  const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                  sum += lum; n++;
+                  min = Math.min(min, lum); max = Math.max(max, lum);
+                }
+              }
+              avgs.push(sum / n);
+              spreads.push(max - min);
+            }
+            const mean = avgs.reduce((a, b) => a + b, 0) / avgs.length;
+            let run = 0, longest = 0;
+            for (let i = 0; i < avgs.length; i++) {
+              const quiet = Math.abs(avgs[i] - mean) < 6 && spreads[i] < 14;
+              run = quiet ? run + 1 : 0;
+              longest = Math.max(longest, run);
+            }
+            out.push(longest);
+          }
+          return out;
+        })()`,
+      );
+      assert(
+        ctx,
+        Array.isArray(emptyBands) && emptyBands.length === 6 &&
+          emptyBands.every((n) => typeof n === "number" && n < 4),
+        "no tile has a contiguous empty region",
+        JSON.stringify(emptyBands),
+      );
+
+      const overlaps = await evaluate(
+        cdp,
+        `(() => {
+          const intersect = (r, b) => ({
+            left: Math.max(r.left, b.left), right: Math.min(r.right, b.right),
+            top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom),
+          });
+          // Clip to the viewport and to every scrolling ancestor: a rail element
+          // scrolled out of view is not "overlapping" the stage beside it.
+          const visible = (e) => {
+            let r = intersect(e.getBoundingClientRect(), {
+              left: 0, right: innerWidth, top: 0, bottom: innerHeight,
+            });
+            let p = e.parentElement;
+            while (p) {
+              const st = getComputedStyle(p);
+              if (/(auto|scroll|hidden)/.test(st.overflowY + st.overflowX)) {
+                r = intersect(r, p.getBoundingClientRect());
+              }
+              p = p.parentElement;
+            }
+            return r;
+          };
+          const els = [...document.querySelectorAll('button, input, select, textarea, a[href]')]
+            .map((e) => ({ e, r: visible(e) }))
+            .filter(({ r }) => r.right - r.left > 1 && r.bottom - r.top > 1);
+          const bad = [];
+          for (let i = 0; i < els.length; i++) {
+            for (let j = i + 1; j < els.length; j++) {
+              const a = els[i].r;
+              const b = els[j].r;
+              const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (dx > 1 && dy > 1) {
+                const name = (e) => e.tagName + "." + e.className + "#" + (e.getAttribute("aria-label") || (e.textContent || "").trim().slice(0, 20));
+                bad.push({ a: name(els[i].e), b: name(els[j].e), dx: Math.round(dx), dy: Math.round(dy) });
               }
             }
-            avgs.push(sum / n);
-            spreads.push(max - min);
           }
-          const mean = avgs.reduce((a, b) => a + b, 0) / avgs.length;
-          let run = 0, longest = 0;
-          for (let i = 0; i < avgs.length; i++) {
-            const quiet = Math.abs(avgs[i] - mean) < 6 && spreads[i] < 14;
-            run = quiet ? run + 1 : 0;
-            longest = Math.max(longest, run);
-          }
-          out.push(longest);
-        }
-        return out;
-      })()`,
-    );
-    assert(
-      Array.isArray(emptyBands) &&
-        emptyBands.length === 6 &&
-        emptyBands.every((n) => typeof n === "number" && n < 4),
-      `${view.name}: A8 no tile has a contiguous empty region`,
-      JSON.stringify(emptyBands),
-    );
-
-    const overlaps = await evaluate(
-      cdp,
-      `(() => {
-        const intersect = (r, b) => ({
-          left: Math.max(r.left, b.left), right: Math.min(r.right, b.right),
-          top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom),
-        });
-        // Clip to the viewport and to every scrolling ancestor: a rail element
-        // scrolled out of view is not "overlapping" the stage beside it.
-        const visible = (e) => {
-          let r = intersect(e.getBoundingClientRect(), {
-            left: 0, right: innerWidth, top: 0, bottom: innerHeight,
-          });
-          let p = e.parentElement;
-          while (p) {
-            const st = getComputedStyle(p);
-            if (/(auto|scroll|hidden)/.test(st.overflowY + st.overflowX)) {
-              r = intersect(r, p.getBoundingClientRect());
-            }
-            p = p.parentElement;
-          }
-          return r;
-        };
-        const els = [...document.querySelectorAll('button, input, select, textarea, a[href]')]
-          .map((e) => ({ e, r: visible(e) }))
-          .filter(({ r }) => r.right - r.left > 1 && r.bottom - r.top > 1);
-        const bad = [];
-        for (let i = 0; i < els.length; i++) {
-          for (let j = i + 1; j < els.length; j++) {
-            const a = els[i].r;
-            const b = els[j].r;
-            const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-            const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-            if (dx > 1 && dy > 1) {
-              const name = (e) => e.tagName + "." + e.className + "#" + (e.getAttribute("aria-label") || (e.textContent || "").trim().slice(0, 20));
-              bad.push({ a: name(els[i].e), b: name(els[j].e), dx: Math.round(dx), dy: Math.round(dy) });
-            }
-          }
-        }
-        return bad.slice(0, 5);
-      })()`,
-    );
-    assert(
-      Array.isArray(overlaps) && overlaps.length === 0,
-      `${view.name}: A7 no overlapping interactive controls`,
-      JSON.stringify(overlaps),
-    );
-
-    const arrows = await evaluate(
-      cdp,
-      `(async () => {
-        const list = document.querySelector(".tiles");
-        const selected = list.querySelector('[aria-selected="true"]');
-        if (!selected) return "no selection";
-        selected.focus();
-        const before = selected.getAttribute("aria-selected") === "true" ? [...list.querySelectorAll('.tile')].indexOf(selected) : -1;
-        selected.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-        await new Promise((r) => setTimeout(r, 80));
-        const all = [...list.querySelectorAll('.tile')];
-        const after = all.findIndex((t) => t.getAttribute("aria-selected") === "true");
-        return before === 0 && after === 1 ? "moved" : \`before=\${before} after=\${after}\`;
-      })()`,
-    );
-    assert(arrows === "moved", `${view.name}: ArrowRight moves the selection`, arrows);
-
-    await evaluate(cdp, `(async () => {
-      const panels = [...document.querySelectorAll("details.section")].find(
-        (d) => /Panels/.test((d.querySelector("summary")?.textContent || "")),
+          return bad.slice(0, 5);
+        })()`,
       );
-      if (panels?.open) panels.open = false;
-      const rail = document.querySelector(".controls");
-      if (rail) rail.scrollTop = 0;
-      const stage = document.querySelector(".studio-stage");
-      if (stage) stage.scrollTop = 0;
-      return "ok";
-    })()`);
-    let shot = await cdp.send("Page.captureScreenshot", { format: "png" });
-    let file = `out/ui-layout-${view.name}.png`;
-    writeFileSync(file, Buffer.from(shot.data, "base64"));
-    console.log(`wrote ${file}`);
+      assert(ctx, Array.isArray(overlaps) && overlaps.length === 0, "A7 no overlapping interactive controls", JSON.stringify(overlaps));
 
-    const strip = await evaluate(
-      cdp,
-      `(async () => {
+      const contrast = await evaluate(cdp, contrastSample);
+      assert(
+        ctx,
+        contrast && Array.isArray(contrast.bad) && contrast.bad.length === 0,
+        "A10 sampled text contrast >= 4.5:1 (3:1 for large text)",
+        JSON.stringify(contrast),
+      );
+
+      const arrows = await evaluate(
+        cdp,
+        `(async () => {
+          const list = document.querySelector(".tiles");
+          const selected = list.querySelector('[aria-selected="true"]');
+          if (!selected) return "no selection";
+          selected.focus();
+          const before = selected.getAttribute("aria-selected") === "true" ? [...list.querySelectorAll('.tile')].indexOf(selected) : -1;
+          selected.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+          await new Promise((r) => setTimeout(r, 80));
+          const all = [...list.querySelectorAll('.tile')];
+          const after = all.findIndex((t) => t.getAttribute("aria-selected") === "true");
+          return before === 0 && after === 1 ? "moved" : \`before=\${before} after=\${after}\`;
+        })()`,
+      );
+      assert(ctx, arrows === "moved", "ArrowRight moves the selection", arrows);
+
+      // Focusing a tile scrolls the stage; return to the top for review shots.
+      await evaluate(cdp, `(() => {
+        const body = document.querySelector(".studio-body");
+        const stage = document.querySelector(".studio-stage");
+        if (body) body.scrollTop = 0;
+        if (stage) stage.scrollTop = 0;
+        return "ok";
+      })()`);
+
+      let shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+      let file = `out/ui-layout-${view.name}-${theme.name}-grid.png`;
+      writeFileSync(file, Buffer.from(shot.data, "base64"));
+      console.log(`wrote ${file}`);
+
+      const strip = await evaluate(
+        cdp,
+        `(async () => {
+          const toggle = [...document.querySelectorAll("button")].find((b) => /^(Strip view|Grid view)$/.test((b.textContent || "").trim()));
+          if (!toggle) return { error: "no mode toggle" };
+          toggle.click();
+          await new Promise((r) => setTimeout(r, 250));
+          const list = document.querySelector(".tiles");
+          const items = [...list.querySelectorAll(".tile")];
+          return {
+            mode: list.dataset.mode,
+            items: items.length,
+            images: list.querySelectorAll("img").length,
+            inputs: list.querySelectorAll("input").length,
+            widths: items.map((t) => Math.round(t.getBoundingClientRect().width)),
+            selected: list.querySelectorAll('[aria-selected="true"]').length,
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        strip.error === undefined && strip.mode === "strip" && strip.items === 6 &&
+          strip.images === 6 && strip.inputs === 6 && strip.selected === 1 &&
+          strip.widths.every((w) => w >= 90 && w <= 100) && strip.overflow <= 1,
+        "strip mode keeps every panel and input mounted",
+        JSON.stringify(strip),
+      );
+      shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+      file = `out/ui-layout-${view.name}-${theme.name}-strip.png`;
+      writeFileSync(file, Buffer.from(shot.data, "base64"));
+      console.log(`wrote ${file}`);
+
+      await evaluate(cdp, `(async () => {
         const toggle = [...document.querySelectorAll("button")].find((b) => /^(Strip view|Grid view)$/.test((b.textContent || "").trim()));
-        if (!toggle) return { error: "no mode toggle" };
-        toggle.click();
-        await new Promise((r) => setTimeout(r, 250));
-        const list = document.querySelector(".tiles");
-        const items = [...list.querySelectorAll(".tile")];
-        return {
-          mode: list.dataset.mode,
-          items: items.length,
-          images: list.querySelectorAll("img").length,
-          inputs: list.querySelectorAll("input").length,
-          widths: items.map((t) => Math.round(t.getBoundingClientRect().width)),
-          selected: list.querySelectorAll('[aria-selected="true"]').length,
-          overflow: document.documentElement.scrollWidth - window.innerWidth,
-        };
-      })()`,
-    );
-    assert(
-      strip.error === undefined &&
-        strip.mode === "strip" &&
-        strip.items === 6 &&
-        strip.images === 6 &&
-        strip.inputs === 6 &&
-        strip.selected === 1 &&
-        strip.widths.every((w) => w >= 90 && w <= 100) &&
-        strip.overflow <= 1,
-      `${view.name}: strip mode keeps every panel and input mounted`,
-      JSON.stringify(strip),
-    );
-    shot = await cdp.send("Page.captureScreenshot", { format: "png" });
-    file = `out/ui-layout-${view.name}-strip.png`;
-    writeFileSync(file, Buffer.from(shot.data, "base64"));
-    console.log(`wrote ${file}`);
+        if (toggle) toggle.click();
+        await new Promise((r) => setTimeout(r, 200));
+        return "ok";
+      })()`);
 
-    await evaluate(cdp, `(async () => {
-      const toggle = [...document.querySelectorAll("button")].find((b) => /^(Strip view|Grid view)$/.test((b.textContent || "").trim()));
-      if (toggle) toggle.click();
-      await new Promise((r) => setTimeout(r, 200));
-      return "ok";
-    })()`);
+      // A8 runs last: real Tab events can scroll to the footer, which would
+      // invalidate A2 if it ran earlier.
+      const tagged = await evaluate(cdp, tagFocusables);
+      const visited = [];
+      const rings = [];
+      for (let i = 0; i <= tagged.count + 2; i++) {
+        await cdp.send("Input.dispatchKeyEvent", {
+          type: "keyDown",
+          key: "Tab",
+          code: "Tab",
+          windowsVirtualKeyCode: 9,
+          nativeVirtualKeyCode: 9,
+        });
+        await cdp.send("Input.dispatchKeyEvent", {
+          type: "keyUp",
+          key: "Tab",
+          code: "Tab",
+          windowsVirtualKeyCode: 9,
+          nativeVirtualKeyCode: 9,
+        });
+        const active = await evaluate(cdp, activeFocus);
+        if (visited.length > 0 && active.id === "0") break; // wrapped around
+        visited.push(active.id === null ? -1 : Number(active.id));
+        if (!active.outline) rings.push(active.id);
+        if (visited.length === tagged.count) break; // every control visited once
+      }
+      const inOrder = visited.length === tagged.count &&
+        visited.every((id, index) => id === index) &&
+        new Set(visited).size === visited.length;
+      assert(
+        ctx,
+        inOrder && rings.length === 0,
+        "A8 Tab visits every control once in DOM order with a focus ring",
+        JSON.stringify({ expected: tagged.count, visited, missingRings: rings, tags: tagged.tags }),
+      );
+
+      await evaluate(cdp, `(() => {
+        window.scrollTo(0, 0);
+        const body = document.querySelector(".studio-body");
+        const rail = document.querySelector(".controls");
+        const stage = document.querySelector(".studio-stage");
+        if (body) body.scrollTop = 0;
+        if (rail) rail.scrollTop = 0;
+        if (stage) stage.scrollTop = 0;
+        return "ok";
+      })()`);
+    }
   }
 
   cdp.close();
 } finally {
   chrome.kill();
+}
+
+console.log("\nAssertion summary");
+for (const theme of THEMES) {
+  for (const view of VIEWS) {
+    const ctx = `${theme.name} ${view.name}`;
+    const rows = results.filter((r) => r.context === ctx);
+    const passed = rows.filter((r) => r.ok).length;
+    console.log(`  ${ctx.padEnd(14)} ${passed}/${rows.length} passed`);
+  }
 }
 
 console.log(`\n${failures === 0 ? "ALL LAYOUT CHECKS PASSED" : `${failures} LAYOUT CHECK(S) FAILED`}`);

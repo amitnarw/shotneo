@@ -5,8 +5,9 @@
  *   npm run dev
  *   node scripts/ui-shots.mjs
  *
- * Writes out/ui-landing-1440.png, out/ui-landing-390.png and
- * out/ui-<template>.png. Dev tool only: not part of the app.
+ * Writes out/ui-landing-<view>.png, out/ui-<template>.png and
+ * out/ui-build-<view>-<theme>-<mode>.png for the build route in both grid
+ * and strip modes. Dev tool only: not part of the app.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -126,6 +127,8 @@ try {
   await cdp.ready;
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
+  const evalPage = (expression) =>
+    cdp.send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression });
 
   // ------------------------------------------------------------- landing page
   await cdp.send("Page.navigate", { url: URL });
@@ -222,6 +225,71 @@ try {
     const file = `out/ui-${template}.png`;
     writeFileSync(file, Buffer.from(shot.data, "base64"));
     console.log(`wrote ${file}`);
+  }
+
+  // ---------------------------------------------- builder: both themes/modes
+  const BUILD_SHOTS = [
+    { width: 1440, height: 900, name: "1440x900" },
+    { width: 390, height: 844, name: "390x844" },
+  ];
+  const THEMES = ["dark", "light"];
+
+  for (const theme of THEMES) {
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: theme }],
+    });
+
+    for (const view of BUILD_SHOTS) {
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: view.width,
+        height: view.height,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await cdp.send("Page.navigate", { url: URL + "#/build" });
+      await sleep(2000);
+      await evalPage(`(() => { localStorage.clear(); location.reload(); return "ok"; })()`);
+      await sleep(2000);
+
+      const sample = await evalPage(`(async () => {
+        const start = performance.now();
+        let button = null;
+        while (performance.now() - start < 30000) {
+          button = [...document.querySelectorAll("button")].find((b) => /sample/i.test(b.textContent || ""));
+          if (button) break;
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        if (!button) return "no sample button";
+        button.click();
+        const wait = performance.now();
+        while (performance.now() - wait < 40000) {
+          await new Promise((r) => setTimeout(r, 100));
+          const imgs = [...document.querySelectorAll(".tiles img")];
+          if (imgs.length >= 6 && imgs.every((i) => i.complete && i.naturalWidth > 0)) {
+            await new Promise((r) => setTimeout(r, 400));
+            return "ready";
+          }
+        }
+        return "previews timed out";
+      })()`);
+      if (sample.result?.value !== "ready") console.warn(`build ${view.name} ${theme}: ${String(sample.result?.value)}`);
+
+      for (const mode of ["grid", "strip"]) {
+        if (mode === "strip") {
+          const switched = await evalPage(`(async () => {
+            const toggle = [...document.querySelectorAll("button")].find((b) => /^(Strip view|Grid view)$/.test((b.textContent || "").trim()));
+            if (toggle && /Strip view/.test(toggle.textContent)) toggle.click();
+            await new Promise((r) => setTimeout(r, 250));
+            return document.querySelector(".tiles")?.dataset.mode;
+          })()`);
+          if (switched.result?.value !== "strip") console.warn(`build ${view.name} ${theme}: strip toggle failed`);
+        }
+        const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+        const file = `out/ui-build-${view.name}-${theme}-${mode}.png`;
+        writeFileSync(file, Buffer.from(shot.data, "base64"));
+        console.log(`wrote ${file}`);
+      }
+    }
   }
 
   cdp.close();

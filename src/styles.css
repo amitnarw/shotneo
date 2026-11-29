@@ -2,8 +2,8 @@
   color-scheme: light dark;
   --bg: #fafafa;
   --fg: #141414;
-  --muted: #6b6b6b;
-  --line: #e3e3e3;
+  --muted: #5f636b;
+  --line: #d9d9e0;
   --ok: #1a7f37;
   --bad: #b42318;
   --warn: #b54708;
@@ -16,8 +16,8 @@
   :root {
     --bg: #0e0e0e;
     --fg: #ededed;
-    --muted: #9a9a9a;
-    --line: #2a2a2a;
+    --muted: #a2a2ac;
+    --line: #32323c;
     --ok: #4ac26b;
     --bad: #ff8a80;
     --warn: #f0b429;
@@ -91,9 +91,23 @@ main {
   flex-shrink: 0;
 }
 
+/* Below the two-pane breakpoint the header wraps instead of squeezing every
+   control onto one line. The first grid row follows the wrapped height. */
+@media (max-width: 900px) {
+  .studio {
+    grid-template-rows: auto minmax(0, 1fr) 64px;
+  }
+
+  .studio-header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 12px;
+  }
+}
+
 @media (max-width: 760px) {
   .studio-header {
-    padding: 0 12px;
+    padding: 8px 12px;
   }
 
   .studio-header .muted {
@@ -149,11 +163,22 @@ main {
   padding: 16px 20px 8px;
 }
 
+/* Narrow laptops keep two panes but give the stage more room. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .studio-body.render-grid {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 14px;
+    padding-inline: 14px;
+  }
+}
+
 @media (max-width: 900px) {
   .studio-body.render-grid {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     padding: 12px 12px 4px;
     gap: 12px;
+    overflow-y: auto;
   }
 }
 
@@ -172,6 +197,17 @@ main {
   margin: 0;
 }
 
+/* Stacked layout: the rail is as tall as its content and the body scrolls,
+   so the rail never becomes a second, independently scrolling region. */
+@media (max-width: 900px) {
+  .controls {
+    max-height: none;
+    overflow-y: auto;
+    padding-right: 0;
+    scrollbar-gutter: auto;
+  }
+}
+
 .studio-header-actions {
   display: flex;
   flex-shrink: 0;
@@ -188,10 +224,65 @@ main {
 
 /* ---------------------------------------------------------------- rail sections */
 
-.controls > .section {
+.rail-disclosure-body > .section {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
+}
+
+/* On desktop the wrapper is invisible; below 900px it becomes the "Edit"
+   disclosure so the stage is visible before the user opens the controls. */
+.rail-disclosure > summary {
+  display: none;
+}
+
+.rail-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .controls {
+    padding: 0;
+  }
+
+  .rail-disclosure {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+
+  .rail-disclosure > summary {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px 12px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .rail-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rail-disclosure > summary::after {
+    content: "▾";
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .rail-disclosure[open] > summary::after {
+    content: "▴";
+  }
+
+  .rail-disclosure-body {
+    padding: 0 8px 8px;
+    gap: 8px;
+  }
 }
 
 .section > summary {
@@ -220,7 +311,8 @@ main {
   content: "▴";
 }
 
-.section > summary .muted {
+.section > summary .muted,
+.rail-disclosure > summary .muted {
   margin-left: auto;
   font-weight: 400;
   overflow: hidden;
@@ -241,6 +333,23 @@ main {
 
 .section:not([open]) > .section-body {
   display: none;
+}
+
+/* A single 120ms reveal when a section expands. The closed state keeps the
+   UA `display: none`, so hidden controls stay out of the tab order. */
+.section[open] > .section-body {
+  animation: section-reveal 120ms ease-out both;
+}
+
+@keyframes section-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .section-body > .panel {
@@ -314,6 +423,20 @@ main {
   min-width: 0;
 }
 
+@media (max-width: 560px) {
+  .panel-row {
+    grid-template-columns: auto minmax(0, 92px) minmax(0, 1fr) auto auto auto;
+    gap: 3px;
+    padding: 6px;
+  }
+
+  .panel-row .panel-move,
+  .panel-row .panel-remove {
+    min-width: 20px;
+    padding: 2px 4px;
+  }
+}
+
 .studio-stage {
   min-height: 0;
   overflow-y: auto;
@@ -328,13 +451,18 @@ main {
   justify-content: space-between;
   gap: 16px;
   min-width: 0;
-  padding: 0 20px;
+  padding: 0 20px env(safe-area-inset-bottom, 0px);
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
 
 .actionbar p {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
 }
 
 .actionbar button.primary {
@@ -345,7 +473,7 @@ main {
 @media (max-width: 560px) {
   .actionbar {
     gap: 8px;
-    padding: 0 12px;
+    padding: 0 12px env(safe-area-inset-bottom, 0px);
   }
 
   .actionbar p {
@@ -704,6 +832,7 @@ fieldset.field legend {
 
 .stage-inspector {
   display: flex;
+  align-self: center;
   flex-direction: column;
   gap: 10px;
   width: 100%;
@@ -723,6 +852,31 @@ fieldset.field legend {
   max-width: 340px;
 }
 
+/* Narrow phones stack the preview above its inspector instead of forcing a
+   two-column grid wider than the viewport. */
+@media (max-width: 640px) {
+  .stage-main {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .stage-main .stage-preview,
+  .studio-stage[data-mode="strip"] .stage-preview,
+  .stage-main .stage-placeholder,
+  .studio-stage[data-mode="strip"] .stage-placeholder {
+    width: min(100%, 180px);
+    height: auto;
+    max-height: none;
+    aspect-ratio: 420 / 910;
+  }
+
+  .stage-inspector {
+    max-width: 100%;
+  }
+}
+
 /* ---------------------------------------------------------------- previews */
 
 .tiles {
@@ -739,11 +893,13 @@ fieldset.field legend {
   gap: 6px;
   min-width: 0;
   border-radius: 10px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 120ms ease;
 }
 
 .tile.selected {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
+  outline-color: var(--fg);
 }
 
 .tile img {
@@ -1554,4 +1710,36 @@ a {
   border-radius: 10px;
   border: 1px dashed var(--line);
   background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+
+/* Stacked studio: the body owns scrolling and both panes are content-sized,
+   so neither the rail nor the stage becomes a second scroll region. Plain
+   block flow keeps them stacked instead of squeezing them into grid rows. */
+@media (max-width: 900px) {
+  .studio-body.render-grid {
+    display: block;
+  }
+
+  .controls {
+    max-height: none;
+    overflow-y: auto;
+    scrollbar-gutter: auto;
+  }
+
+  .studio-stage {
+    overflow-y: visible;
+  }
+}
+
+/* Users who ask for less motion get none: this overrides the 120ms section
+   reveal, the tile selection ring and every other transition in the app. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

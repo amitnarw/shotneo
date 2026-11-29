@@ -1,7 +1,14 @@
 # 11 — Roadmap
 
-Milestones are ordered so that **each one produces something demonstrable**. UI polish is
-deferred; every milestone is judged on functionality.
+Milestones are ordered so that **each one produces something demonstrable**. Every milestone is
+judged on functionality.
+
+**Interface pass complete (2026-11-29).** The deferred UI polish is done in U1–U6: the build
+route is a responsive studio shell with a scrollable controls rail, persistent action bar,
+preview stage and filmstrip, grouped and labelled control sections, full-canvas panel
+artboards, and verified light/dark themes at 390, 768, 1280 and 1440 px. The 13 headless
+checks still pass unchanged, so the selector contract held. Details and measured numbers are
+in `14-build-log.md`.
 
 ## Completed phases
 

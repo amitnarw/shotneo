@@ -226,6 +226,10 @@ export default function SetBuilder() {
   const [selectedSlot, setSelectedSlot] = useState(1);
   const [tileMode, setTileMode] = useState<TileMode>(savedTileMode);
   const [sections, setSections] = useState<SectionState>(savedSections);
+  /** Below 900px the rail collapses behind an Edit disclosure so the stage stays visible. */
+  const [railOpen, setRailOpen] = useState(
+    () => typeof window === "undefined" || !window.matchMedia("(max-width: 899px)").matches,
+  );
   const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -511,6 +515,15 @@ export default function SetBuilder() {
     },
     [],
   );
+
+  // Crossing the 900px breakpoint must reveal the rail: on desktop its summary
+  // is hidden, so a rail left closed by the mobile disclosure would be unusable.
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 899px)");
+    const sync = () => setRailOpen(!narrow.matches);
+    narrow.addEventListener("change", sync);
+    return () => narrow.removeEventListener("change", sync);
+  }, []);
 
   // A blocked storage api must not break the builder; neither should a stale
   // selection pointing at a panel that no longer exists.
@@ -1062,6 +1075,16 @@ export default function SetBuilder() {
     <div className="studio-body render-grid">
       <section className="panel controls" aria-label="Build controls">
         <details
+          className="rail-disclosure"
+          open={railOpen}
+          onToggle={(event) => setRailOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <span>Edit controls</span>
+            <span className="muted small">Store, style, panels and export</span>
+          </summary>
+          <div className="rail-disclosure-body">
+        <details
           className="section"
           open={sections.set}
           onToggle={(event) => toggleSection("set", event.currentTarget.open)}
@@ -1391,6 +1414,8 @@ export default function SetBuilder() {
             </p>
           </div>
         </details>
+          </div>
+        </details>
       </section>
 
       <section className="studio-stage" data-mode={tileMode}>
@@ -1570,7 +1595,6 @@ export default function SetBuilder() {
                       width={preview.width}
                       height={preview.height}
                       alt={`Slot ${preview.slot}: ${headline}`}
-                      loading="lazy"
                     />
                     <input
                       className={`tile-headline${lint.ok ? "" : " invalid"}`}
