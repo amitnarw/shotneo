@@ -81,7 +81,7 @@ export const tint01: TemplateMeta = {
 
     // The template owns its gradient only when nothing else has painted a
     // backdrop. A preset or photo keeps its pixels; a tint wash carries identity.
-    if (!spec.background && !spec.backdrop) {
+    if (!spec.background && !spec.backdrop && !spec.panorama) {
       const gradient = ctx.createLinearGradient(0, 0, width, height);
       gradient.addColorStop(0, mix(theme.bg, theme.accent, 0.62));
       gradient.addColorStop(0.48, mix(theme.bg, theme.accent, 0.32));
@@ -101,7 +101,7 @@ export const tint01: TemplateMeta = {
       glow.addColorStop(1, withAlpha(theme.accent, 0));
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
-    } else if (spec.backdrop) {
+    } else if (spec.backdrop || spec.panorama) {
       ctx.fillStyle = withAlpha(theme.accent, 0.34);
       ctx.fillRect(0, 0, width, height);
     }

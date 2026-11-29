@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useState } from "react";
-import type { MediaAsset, MediaKind, PanelMedia } from "../../core/schema/media";
+import type { MediaAsset, MediaKind, PanelMedia, SetFx } from "../../core/schema/media";
 import { MEDIA_MAX_ASSETS } from "../../core/schema/media";
 import {
   MEDIA_RIGHTS_KEY,
@@ -29,6 +29,9 @@ interface MediaPanelProps {
   slot: number;
   assets: MediaAsset[];
   value: PanelMedia;
+  /** Set-level panorama settings (P10). */
+  setFx: SetFx;
+  onChangeSetFx(next: SetFx): void;
   onChange(next: PanelMedia): void;
   onAddAsset(asset: MediaAsset, kind: MediaKind): void;
   onRemoveAsset(id: string): void;
@@ -55,6 +58,8 @@ export default function MediaPanel({
   slot,
   assets,
   value,
+  setFx,
+  onChangeSetFx,
   onChange,
   onAddAsset,
   onRemoveAsset,
@@ -152,6 +157,52 @@ export default function MediaPanel({
         Each panel keeps its own backdrop and cutout. Images are stored in your project file and
         never uploaded.
       </p>
+
+      <fieldset className="field media-controls" style={{ marginTop: 10 }}>
+        <legend>Seamless set</legend>
+        <div className="check">
+          <input
+            id="setfx-seamless"
+            type="checkbox"
+            checked={setFx.seamless}
+            aria-label="Share one backdrop across the set"
+            onChange={(event) => onChangeSetFx({ ...setFx, seamless: event.target.checked })}
+          />
+          <label htmlFor="setfx-seamless">Share one backdrop across the set</label>
+        </div>
+        <p className="muted small" style={{ margin: "4px 0 0" }}>
+          Slices one wide photo across every panel, in order. Each panel keeps its own type,
+          stickers and device. With no photo chosen, panels keep their normal backdrop.
+        </p>
+        <label className="field">
+          <span>Panorama photo</span>
+          <select
+            value={setFx.panoramaAssetId ?? ""}
+            aria-label="Panorama photo for the set"
+            onChange={(event) =>
+              onChangeSetFx({ ...setFx, panoramaAssetId: event.target.value || null })
+            }
+          >
+            <option value="">No panorama</option>
+            {assets
+              .filter((asset) => asset.kind === "photo")
+              .map((asset) => (
+                <option key={asset.id} value={asset.id}>
+                  {asset.name}
+                </option>
+              ))}
+            {setFx.panoramaAssetId &&
+              !assets.some((asset) => asset.id === setFx.panoramaAssetId) && (
+                <option value={setFx.panoramaAssetId}>Missing image (falls back)</option>
+              )}
+          </select>
+        </label>
+        {setFx.seamless && !setFx.panoramaAssetId && (
+          <p className="muted small" style={{ margin: 0 }}>
+            Choose a panorama photo to slice, or turn this off. Panels render normally until then.
+          </p>
+        )}
+      </fieldset>
 
       <div className="row" style={{ marginTop: 10 }}>
         <label className="file">

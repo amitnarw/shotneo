@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrateV2toV3, migrateV3toV4, migrateV4toV5, parseProject, serializeProject } from "../src/core/project/io";
+import { migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, parseProject, serializeProject } from "../src/core/project/io";
 import type { V2ProjectDocument, V3ProjectDocument } from "../src/core/project/io";
 import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
 
@@ -242,7 +242,7 @@ describe("v3 → v4 migration", () => {
     expect(next.content).toEqual(v3Document().content);
   });
 
-  it("opens a hand-written v3 file as v5 with no media or decoration", () => {
+  it("opens a hand-written v3 file as v6 with no media or decoration", () => {
     const result = parseProject(JSON.stringify(v3Document()));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -252,7 +252,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("round-trips assets and panel media in a v4 file", () => {
-    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
+    const doc = migrateV5toV6(migrateV4toV5(migrateV3toV4(v3Document())));
     doc.mediaAssets = [
       {
         id: "photo-1",
@@ -303,7 +303,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("rejects a media asset that is not an embedded image", () => {
-    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
+    const doc = migrateV5toV6(migrateV4toV5(migrateV3toV4(v3Document())));
     doc.mediaAssets = [
       {
         id: "photo-1",
@@ -322,7 +322,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("rejects a media data URL over 12 MB", () => {
-    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
+    const doc = migrateV5toV6(migrateV4toV5(migrateV3toV4(v3Document())));
     doc.mediaAssets = [
       {
         id: "photo-1",
@@ -340,7 +340,7 @@ describe("v3 → v4 migration", () => {
   });
 
   it("rejects an unknown media kind", () => {
-    const doc = migrateV4toV5(migrateV3toV4(v3Document()));
+    const doc = migrateV5toV6(migrateV4toV5(migrateV3toV4(v3Document())));
     doc.mediaAssets = [
       {
         id: "photo-1",

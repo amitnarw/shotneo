@@ -78,6 +78,18 @@ export interface RenderSpec {
   stickers?: StickerSetting[] | null;
   /** P9 proof badge. Empty value/label hides it; never generated. */
   badge?: BadgeSetting | null;
+  /**
+   * Zero-based panel index and the number of panels in the set. Set-level
+   * templates and the seamless panorama slicer use these; absent means "not
+   * part of a set", which keeps single-render callers unchanged.
+   */
+  panelIndex?: number;
+  panelCount?: number;
+  /**
+   * Wide backdrop for seamless sets. The pipeline draws only this panel's
+   * slice; `null`/absent means the ordinary backdrop path.
+   */
+  panorama?: { image: Drawable } | null;
 }
 
 /**

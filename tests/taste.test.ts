@@ -106,13 +106,14 @@ describe("taste session", () => {
 
   it("records a pick as the whole look and raises confidence", () => {
     const s = session();
-    const card = currentRound(s)?.cards.find((c) => c.templateId === "editorial-01");
+    const card = currentRound(s)?.cards[0];
+    const template = getTemplate(card?.templateId ?? "");
     const after = pickCard(s, card?.id ?? "");
     expect(after.index).toBe(1);
-    expect(after.vector.styleFamily).toBe("editorial");
-    expect(after.vector.tone).toBe("warm");
+    expect(after.vector.styleFamily).toBe(template.family);
+    expect(after.vector.tone).toBe(card?.axes.tone);
     expect(after.vector.confidence).toBeCloseTo(0.25);
-    expect(after.vector.typographyClass).toBe("serif");
+    expect(after.vector.typographyClass).toBe(template.typography);
   });
 
   it("finishes after four picks with full confidence", () => {
@@ -178,9 +179,9 @@ describe("applying taste", () => {
   });
 
   it("scores an exact match at 1", () => {
-    const template = getTemplate("editorial-01");
     let s = session();
-    const card = currentRound(s)?.cards.find((c) => c.templateId === "editorial-01");
+    const card = currentRound(s)?.cards[0];
+    const template = getTemplate(card?.templateId ?? "");
     s = pickCard(s, card?.id ?? "");
     expect(tasteScore(s.vector, template)).toBeCloseTo(1);
   });

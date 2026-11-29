@@ -238,8 +238,12 @@ try {
   assert(jsonName !== undefined, "a project JSON was downloaded");
   const projectText = readFileSync(join(DOWNLOAD_DIR, jsonName), "utf8");
   const project = JSON.parse(projectText);
-  assert(project.kind === "shotwright.project" && project.version === 5, "file carries kind and version 5");
+  assert(project.kind === "shotwright.project" && project.version === 6, "file carries kind and version 6");
   assert(project.background === null && project.logo === null, "background and logo default to null");
+  assert(
+    project.setFx && project.setFx.seamless === false && project.setFx.panoramaAssetId === null,
+    "seamless sets start off with no panorama",
+  );
   assert(
     Array.isArray(project.mediaAssets) && project.mediaAssets.length === 0,
     "media library starts empty",

@@ -17,15 +17,15 @@ export function fillArtboard(ctx: Ctx2D, spec: RenderSpec): void {
   // A project background preset is painted by `drawSceneBackground` before the
   // panel; only write the theme plate when the template owns the backdrop. A
   // P8 backdrop photo is the backdrop, so the plate must not cover it.
-  if (spec.background == null && !spec.backdrop) {
+  if (spec.background == null && !spec.backdrop && !spec.panorama) {
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
   }
 
   // A copy-only panel can place type anywhere, so a full-height contrast guard
-  // backs it when a photo is the backdrop. The photo's own scrim is bottom-heavy
-  // and tuned for the photo templates.
-  if (spec.backdrop) {
+  // backs it when a photo or panorama is the backdrop. The photo's own scrim is
+  // bottom-heavy and tuned for the photo templates.
+  if (spec.backdrop || spec.panorama) {
     ctx.fillStyle = withAlpha(theme.bg, 0.42);
     ctx.fillRect(0, 0, width, height);
   }

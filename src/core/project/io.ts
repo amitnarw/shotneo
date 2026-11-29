@@ -3,7 +3,7 @@ import { PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
 import type { ProjectDocument } from "../schema/project";
 import type { Tone } from "../schema/content";
 import { DEFAULT_COLOUR_STYLE, DEFAULT_TYPE_STYLE } from "../schema/style";
-import { EMPTY_TEXT_FX, MEDIA_MAX_ASSETS, MEDIA_MAX_DATA_URL } from "../schema/media";
+import { EMPTY_SET_FX, EMPTY_TEXT_FX, MEDIA_MAX_ASSETS, MEDIA_MAX_DATA_URL } from "../schema/media";
 import type { PanelMedia } from "../schema/media";
 
 /**
@@ -322,10 +322,25 @@ const v4DocumentSchema = z.object({
 // v5 schema — adds text treatments, stickers and proof badges per panel.
 // ---------------------------------------------------------------------------
 
-const documentSchema = z.object({
+const v5DocumentSchema = z.object({
   ...v4DocumentSchema.shape,
-  version: z.literal(PROJECT_VERSION),
+  version: z.literal(5),
   panelMedia: z.record(z.string().regex(/^\d{1,2}$/), panelMediaSchema).default({}),
+});
+
+// ---------------------------------------------------------------------------
+// v6 schema — adds set-level seamless panorama settings.
+// ---------------------------------------------------------------------------
+
+const setFxSchema = z.object({
+  seamless: z.boolean().default(false),
+  panoramaAssetId: z.string().min(1).max(160).nullable().default(null),
+});
+
+const documentSchema = z.object({
+  ...v5DocumentSchema.shape,
+  version: z.literal(PROJECT_VERSION),
+  setFx: setFxSchema.default({ ...EMPTY_SET_FX }),
 });
 
 // ---------------------------------------------------------------------------
@@ -373,6 +388,7 @@ type V1Content = z.infer<typeof v1ContentSchema>;
 export type V2ProjectDocument = z.infer<typeof v2DocumentSchema>;
 export type V3ProjectDocument = z.infer<typeof v3DocumentSchema>;
 export type V4ProjectDocument = z.infer<typeof v4DocumentSchema>;
+export type V5ProjectDocument = z.infer<typeof v5DocumentSchema>;
 interface V1ProjectDocument {
   kind: typeof PROJECT_KIND;
   version: 1;
@@ -434,7 +450,7 @@ export function parseProject(text: string): ParseProjectResult {
     const v2 = migrateV1toV2(parsed.data as V1ProjectDocument);
     const v3 = migrateV2toV3(v2);
     const v4 = migrateV3toV4(v3);
-    doc = migrateV4toV5(v4);
+    doc = migrateV5toV6(migrateV4toV5(v4));
     // Defence in depth: a migrated document must validate as the current version.
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
@@ -444,21 +460,28 @@ export function parseProject(text: string): ParseProjectResult {
     if (!parsed.success) return failParse(parsed.error);
     const v3 = migrateV2toV3(parsed.data);
     const v4 = migrateV3toV4(v3);
-    doc = migrateV4toV5(v4);
+    doc = migrateV5toV6(migrateV4toV5(v4));
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
   } else if (version === 3) {
     const parsed = v3DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
-    doc = migrateV4toV5(migrateV3toV4(parsed.data as V3ProjectDocument));
+    doc = migrateV5toV6(migrateV4toV5(migrateV3toV4(parsed.data as V3ProjectDocument)));
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
   } else if (version === 4) {
     const parsed = v4DocumentSchema.safeParse(raw);
     if (!parsed.success) return failParse(parsed.error);
-    doc = migrateV4toV5(parsed.data as V4ProjectDocument);
+    doc = migrateV5toV6(migrateV4toV5(parsed.data as V4ProjectDocument));
+    const validated = documentSchema.safeParse(doc);
+    if (!validated.success) return failParse(validated.error);
+    doc = validated.data as ProjectDocument;
+  } else if (version === 5) {
+    const parsed = v5DocumentSchema.safeParse(raw);
+    if (!parsed.success) return failParse(parsed.error);
+    doc = migrateV5toV6(parsed.data as V5ProjectDocument);
     const validated = documentSchema.safeParse(doc);
     if (!validated.success) return failParse(validated.error);
     doc = validated.data as ProjectDocument;
@@ -577,7 +600,7 @@ export function migrateV3toV4(doc: V3ProjectDocument): V4ProjectDocument {
  * v4 → v5. P9 decoration defaults to "off": no highlight, no stickers, no badge,
  * so a P8 project keeps every pixel until the user turns a treatment on.
  */
-export function migrateV4toV5(doc: V4ProjectDocument): ProjectDocument {
+export function migrateV4toV5(doc: V4ProjectDocument): V5ProjectDocument {
   const panelMedia: Record<string, PanelMedia> = {};
   for (const [slot, media] of Object.entries(doc.panelMedia ?? {})) {
     panelMedia[slot] = {
@@ -590,10 +613,24 @@ export function migrateV4toV5(doc: V4ProjectDocument): ProjectDocument {
   }
   return {
     ...doc,
+    version: 5,
+    style: (doc.style as V5ProjectDocument["style"]) ?? null,
+    colour: (doc.colour as V5ProjectDocument["colour"]) ?? null,
+    panelMedia,
+  };
+}
+
+/**
+ * v5 → v6. Seamless sets are off by default: a P9 project keeps its per-panel
+ * backdrops and exact pixels until the user chooses a panorama.
+ */
+export function migrateV5toV6(doc: V5ProjectDocument): ProjectDocument {
+  return {
+    ...doc,
     version: PROJECT_VERSION,
     style: (doc.style as ProjectDocument["style"]) ?? null,
     colour: (doc.colour as ProjectDocument["colour"]) ?? null,
-    panelMedia,
+    setFx: { ...EMPTY_SET_FX },
   };
 }
 

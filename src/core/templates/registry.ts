@@ -16,6 +16,11 @@ import { cutout01 } from "./cutout-01";
 import { tint01 } from "./tint-01";
 import { sticker01 } from "./sticker-01";
 import { mono01 } from "./mono-01";
+import { collage01 } from "./collage-01";
+import { cards01 } from "./cards-01";
+import { split01 } from "./split-01";
+import { burst01 } from "./burst-01";
+import { panorama01 } from "./panorama-01";
 
 export const TEMPLATES: TemplateMeta[] = [
   minimal01,
@@ -35,6 +40,11 @@ export const TEMPLATES: TemplateMeta[] = [
   tint01,
   sticker01,
   mono01,
+  collage01,
+  cards01,
+  split01,
+  burst01,
+  panorama01,
 ];
 
 /**
@@ -48,6 +58,11 @@ export const MEDIA_TEMPLATE_IDS = new Set([
   "tint-01",
   "sticker-01",
   "mono-01",
+  "collage-01",
+  "cards-01",
+  "split-01",
+  "burst-01",
+  "panorama-01",
 ]);
 
 export function getTemplate(id: string): TemplateMeta {

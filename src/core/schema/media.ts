@@ -127,6 +127,24 @@ export interface PanelMedia {
   badge: BadgeSetting | null;
 }
 
+/**
+ * Set-level media (P10): one backdrop sliced across every panel in the set.
+ *
+ * `panoramaAssetId` points into the same project-level asset library, so a
+ * panorama can be reused like any photo. The flag is deliberately separate from
+ * the per-panel backdrop: turning seamless on must not silently overwrite what
+ * the user configured for a panel, and turning it off restores those pixels.
+ */
+export interface SetFx {
+  seamless: boolean;
+  panoramaAssetId: string | null;
+}
+
+export const EMPTY_SET_FX: SetFx = {
+  seamless: false,
+  panoramaAssetId: null,
+};
+
 /** Every text treatment off; the default for v4 projects and new panels. */
 export const EMPTY_TEXT_FX: TextFx = {
   highlight: false,
@@ -283,6 +301,16 @@ export function normaliseBadge(value: BadgeSetting | null | undefined): BadgeSet
     label: typeof value.label === "string" ? value.label.slice(0, 60) : "",
     position: positions.includes(value.position) ? value.position : "top-left",
     invert: Boolean(value.invert),
+  };
+}
+
+export function normaliseSetFx(value: Partial<SetFx> | null | undefined): SetFx {
+  return {
+    seamless: Boolean(value?.seamless),
+    panoramaAssetId:
+      typeof value?.panoramaAssetId === "string" && value.panoramaAssetId.length > 0
+        ? value.panoramaAssetId.slice(0, 160)
+        : null,
   };
 }
 

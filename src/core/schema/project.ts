@@ -3,7 +3,7 @@ import type { ColourStyle, TypeStyle } from "./style";
 import type { ContentSpec, Tone } from "./content";
 import type { TasteVector } from "./taste";
 import type { BackgroundSelection } from "../render/backgrounds/index";
-import type { MediaAsset, PanelMedia } from "./media";
+import type { MediaAsset, PanelMedia, SetFx } from "./media";
 
 /**
  * The project file.
@@ -17,7 +17,7 @@ import type { MediaAsset, PanelMedia } from "./media";
  * key is not enough.
  */
 
-export const PROJECT_VERSION = 5;
+export const PROJECT_VERSION = 6;
 export const PROJECT_KIND = "shotwright.project";
 
 export interface ExportSize {
@@ -80,4 +80,9 @@ export interface ProjectDocument extends ProjectFile {
   mediaAssets: MediaAsset[];
   /** Backdrop/cutout settings for a panel, keyed by slot number as a string. */
   panelMedia: Record<string, PanelMedia>;
+  /**
+   * Set-level media (P10). Defaults to off so every pre-P10 project renders
+   * exactly the same pixels until a panorama is chosen.
+   */
+  setFx: SetFx;
 }

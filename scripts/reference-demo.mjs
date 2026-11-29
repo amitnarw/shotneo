@@ -1,13 +1,13 @@
 /**
- * P9b reference demo: one six-panel set at 1320×2868.
+ * P10 reference demo: nine panels at 1320×2868 plus a three-panel seamless set.
  *
  *   node scripts/reference-demo.mjs
  *
- * The panels share one app name, palette, screenshot and copy voice so the set
- * can be judged the way a real store listing is judged: as a sequence, not as
- * six unrelated artboards. It exercises the full P9b stack — type treatments,
- * a backdrop photo, a cutout, a laurel proof and a small sticker cluster — and
- * writes both the individual panels and a horizontal contact sheet.
+ * The set shares one app name, palette, screenshot and copy voice so it can be
+ * judged the way a real store listing is judged: as a sequence, not as nine
+ * unrelated artboards. It exercises the full P8–P10 stack — panels, type
+ * treatments, backdrop photos, a cutout, proof, the five P10 templates and a
+ * sliced panorama — and writes both the individual panels and contact sheets.
  *
  * Assets are synthetic and deterministic (see `scripts/lib/demo-assets.mjs`):
  * no bundled photography, no network, no real people.
@@ -40,6 +40,7 @@ const { themeFromPalette } = await import("../src/core/render/theme.ts");
 const { getFrame } = await import("../src/core/render/frames.ts");
 const { drawSceneBackground } = await import("../src/core/render/backgrounds/scene.ts");
 const { drawMediaBehind, drawMediaFront } = await import("../src/core/render/media/layers.ts");
+const { panoramaSlice } = await import("../src/core/render/media/panorama.ts");
 const { drawBadgeLayer } = await import("../src/core/render/badges.ts");
 const { defaultBackdrop, defaultCutout, EMPTY_TEXT_FX } = await import("../src/core/schema/media.ts");
 
@@ -49,6 +50,7 @@ const APP = "Halo";
 const palette = ["#111116", "#8a78f2", "#6d4aff", "#f4efe8", "#8b8b96"];
 const theme = themeFromPalette(palette, "auto");
 const photo = makePhoto();
+const panoramaPhoto = makePhoto(4200, 2868);
 const cutout = makeCutout();
 const shot = makeShot();
 
@@ -117,6 +119,52 @@ const panels = [
     layers: ["background", "device", "type", "stickers", "badge"],
   },
   {
+    id: "collage",
+    wordmark: "dark",
+    templateId: "collage-01",
+    headline: "Keep every moment close",
+    subhead: "The places and people worth saving",
+    textFx: null,
+    backdrop: true,
+    layers: ["backdrop", "device-left", "device-right", "ui-card", "polaroids", "type", "chips"],
+  },
+  {
+    id: "cards",
+    wordmark: "light",
+    templateId: "cards-01",
+    headline: "All your days, in one stack",
+    subhead: "Swipe back through what mattered",
+    textFx: { ...EMPTY_TEXT_FX, emphasis: "stack", emphasisColour: "#c7b8ff" },
+    layers: ["ground", "card-back", "card-mid", "card-front", "type", "chips"],
+  },
+  {
+    id: "split",
+    wordmark: "light",
+    templateId: "split-01",
+    headline: "Dusk walks, saved",
+    subhead: "A photo half, a reading half",
+    textFx: null,
+    backdrop: true,
+    layers: ["photo-half", "slab", "device", "type", "seam"],
+  },
+  {
+    id: "burst",
+    wordmark: "light",
+    templateId: "burst-01",
+    headline: "Show up every day",
+    subhead: "Small steps, loud progress",
+    textFx: { ...EMPTY_TEXT_FX, emphasis: "every", emphasisColour: "#e8b86d" },
+    cutout: true,
+    badge: {
+      kind: "laurel",
+      value: "4.9",
+      label: "sample rating",
+      position: "bottom-left",
+      invert: true,
+    },
+    layers: ["rays", "cutout", "device", "type", "badge"],
+  },
+  {
     id: "photo",
     wordmark: "light",
     templateId: "photo-01",
@@ -162,24 +210,29 @@ const panels = [
     textFx: monoFx,
     layers: ["paper", "device", "type", "quill"],
   },
+];
+
+const panoramaPanels = [
   {
-    id: "statement",
-    wordmark: "light",
-    templateId: "mono-01",
-    panel: {
-      slot: 6,
-      type: "statement",
-      headline: "A quieter way to keep going.",
-      subhead: `Halo — ${SAMPLE}`,
-      layout: "hero",
-    },
-    headline: "A quieter way to keep going.",
-    subhead: `Halo — ${SAMPLE}`,
-    stickers: [
-      { glyph: "sparkle", x: 0.13, y: 0.13, size: 0.07, rotate: -8, colour: "#c7b8ff", stickerStyle: true },
-      { glyph: "star", x: 0.87, y: 0.87, size: 0.07, rotate: 10, colour: "#e8b86d", stickerStyle: true },
-    ],
-    layers: ["ground", "type", "decor", "stickers"],
+    id: "panorama-1",
+    templateId: "panorama-01",
+    headline: "Where the day begins",
+    subhead: "A three-panel seamless set",
+    layers: ["panorama-slice-1", "scrim", "type", "device", "dots"],
+  },
+  {
+    id: "panorama-2",
+    templateId: "panorama-01",
+    headline: "Follow the light",
+    subhead: "One backdrop, sliced in order",
+    layers: ["panorama-slice-2", "scrim", "type", "device", "dots"],
+  },
+  {
+    id: "panorama-3",
+    templateId: "panorama-01",
+    headline: "End the day slower",
+    subhead: "Every panel keeps its own type",
+    layers: ["panorama-slice-3", "scrim", "type", "device", "dots"],
   },
 ];
 
@@ -187,7 +240,7 @@ const panels = [
 // Render
 // ---------------------------------------------------------------------------
 
-async function renderOne(panel) {
+async function renderOne(panel, context = {}) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
   const template = getTemplate(panel.templateId);
@@ -206,6 +259,9 @@ async function renderOne(panel) {
     layout: "hero",
     background: null,
     captions,
+    panelIndex: context.panelIndex ?? 0,
+    panelCount: context.panelCount ?? 1,
+    panorama: context.panorama ? { image: panoramaPhoto } : null,
     backdrop: panel.backdrop
       ? {
           image: photo,
@@ -236,7 +292,7 @@ async function renderOne(panel) {
 
   drawMediaFront(ctx, spec);
   drawBadgeLayer(ctx, spec);
-  drawWordmark(ctx, panel.wordmark ?? "light");
+  if (panel.wordmark) drawWordmark(ctx, panel.wordmark);
   return { canvas, captions, spec };
 }
 
@@ -262,19 +318,46 @@ for (const panel of panels) {
   results.push({ panel, ...rendered, saved: save(`ref-${panel.id}.png`, rendered.canvas) });
 }
 
-// Horizontal contact sheet, like the user's reference boards.
-const thumbW = 400;
-const thumbH = Math.round((thumbW * H) / W);
-const gap = 24;
-const sheet = createCanvas(thumbW * panels.length + gap * (panels.length + 1), thumbH + gap * 2);
-const sctx = sheet.getContext("2d");
-sctx.fillStyle = "#e8e3da";
-sctx.fillRect(0, 0, sheet.width, sheet.height);
-results.forEach((result, index) => {
-  sctx.drawImage(result.canvas, gap + index * (thumbW + gap), gap, thumbW, thumbH);
-});
-const savedSheet = save("reference-demo-set.png", sheet);
+const panoramaResults = [];
+for (let index = 0; index < panoramaPanels.length; index++) {
+  const panel = panoramaPanels[index];
+  const rendered = await renderOne(panel, {
+    panorama: true,
+    panelIndex: index,
+    panelCount: panoramaPanels.length,
+  });
+  panoramaResults.push({
+    panel,
+    ...rendered,
+    saved: save(`ref-${panel.id}.png`, rendered.canvas),
+  });
+}
+
+/** Horizontal contact sheet, like the user's reference boards. A zero gap and
+ * zero pad butt the panorama panels together so seams can be judged directly. */
+function contactSheet(items, thumbW, outName, background = "#e8e3da", gap = 24) {
+  const thumbH = Math.round((thumbW * H) / W);
+  const pad = gap;
+  const sheet = createCanvas(thumbW * items.length + gap * (items.length - 1) + pad * 2, thumbH + pad * 2);
+  const sctx = sheet.getContext("2d");
+  sctx.fillStyle = background;
+  sctx.fillRect(0, 0, sheet.width, sheet.height);
+  items.forEach((result, index) => {
+    sctx.drawImage(result.canvas, pad + index * (thumbW + gap), pad, thumbW, thumbH);
+  });
+  return save(outName, sheet);
+}
+
+const savedSheet = contactSheet(results, 400, "reference-demo-set.png");
+const savedPanoramaSheet = contactSheet(
+  panoramaResults,
+  440,
+  "panorama-sheet.png",
+  "#cfd8e6",
+  0,
+);
 savePng("out", "reference-demo-photo.png", photo);
+savePng("out", "reference-demo-panorama.png", panoramaPhoto);
 savePng("out", "reference-demo-cutout.png", cutout);
 
 // ---------------------------------------------------------------------------
@@ -361,10 +444,13 @@ function distinctColours(canvas) {
   return [...counts.values()].filter((n) => n / total >= 0.008).length;
 }
 
+const NEW_TEMPLATE_IDS = new Set(["collage-01", "cards-01", "split-01", "burst-01", "panorama-01"]);
+
 for (const result of results) {
   check(`${result.panel.id}: opaque`, alphaOpaque(result.canvas) && result.saved.colourType === 2);
   const band = result.panel.backdrop ? 0 : maxFlatBand(result.canvas);
   const colours = distinctColours(result.canvas);
+  const minLayers = NEW_TEMPLATE_IDS.has(result.panel.templateId) ? 4 : 3;
   console.log(
     `  measured ${result.panel.id}: flat band ${(band * 100).toFixed(1)}%, ` +
       `${colours} colour families, ${result.panel.layers.length} declared layers`,
@@ -375,12 +461,74 @@ for (const result of results) {
     `${(band * 100).toFixed(1)}% flat rows`,
   );
   check(
-    `${result.panel.id}: >= 3 visual layers`,
-    result.panel.layers.length >= 3 && colours >= 3,
+    `${result.panel.id}: >= ${minLayers} visual layers`,
+    result.panel.layers.length >= minLayers && colours >= minLayers,
     `${result.panel.layers.length} declared, ${colours} colour families`,
   );
   check(`${result.panel.id}: caption measured`, result.captions.length > 0);
 }
+
+for (const result of panoramaResults) {
+  const band = maxFlatBand(result.canvas);
+  const colours = distinctColours(result.canvas);
+  console.log(
+    `  measured ${result.panel.id}: flat band ${(band * 100).toFixed(1)}%, ` +
+      `${colours} colour families, ${result.panel.layers.length} declared layers`,
+  );
+  check(`${result.panel.id}: opaque`, alphaOpaque(result.canvas) && result.saved.colourType === 2);
+  check(`${result.panel.id}: no empty band > 30%`, band <= 0.3, `${(band * 100).toFixed(1)}% flat rows`);
+  check(
+    `${result.panel.id}: >= 4 visual layers`,
+    result.panel.layers.length >= 4 && colours >= 4,
+    `${result.panel.layers.length} declared, ${colours} colour families`,
+  );
+  check(`${result.panel.id}: caption measured`, result.captions.length > 0);
+}
+
+// Geometry: nominal source ranges tile 0..1 exactly once, with a 2% overlap
+// only in what is actually sampled.
+const slices = panoramaPanels.map((_, index) => panoramaSlice(index, panoramaPanels.length));
+const nominalCoverage = slices.reduce((sum, slice) => sum + (slice.end - slice.start), 0);
+const adjacent = slices.every(
+  (slice, index) => index === 0 || Math.abs(slice.start - slices[index - 1].end) < 1e-12,
+);
+check(
+  "panorama slices tile the source exactly once",
+  Math.abs(nominalCoverage - 1) < 1e-12 && adjacent && slices[0].start === 0 && slices.at(-1).end === 1,
+  `coverage ${nominalCoverage}`,
+);
+check(
+  "panorama slices sample a 2% overlap",
+  slices.every(
+    (slice, index) =>
+      (index === 0 || slice.drawStart < slice.start) &&
+      (index === slices.length - 1 || slice.drawEnd > slice.end),
+  ),
+);
+
+// Pixels: the right edge of panel i and the left edge of panel i+1 are the same
+// source column, so a stitched row must not step at any seam.
+function edgePixel(canvas, x, y) {
+  const data = canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+  return [data[0], data[1], data[2]];
+}
+let worstSeam = 0;
+for (let seam = 1; seam < panoramaResults.length; seam++) {
+  const left = panoramaResults[seam - 1].canvas;
+  const right = panoramaResults[seam].canvas;
+  for (const row of [0.32, 0.55, 0.68]) {
+    const y = Math.round(H * row);
+    const a = edgePixel(left, W - 1, y);
+    const b = edgePixel(right, 0, y);
+    worstSeam = Math.max(worstSeam, ...a.map((value, channel) => Math.abs(value - b[channel])));
+  }
+}
+check("panorama seams stitch without a step", worstSeam <= 6, `worst seam delta ${worstSeam}`);
+check(
+  "setFx is enabled only for the panorama sheet",
+  panoramaResults.every((result) => Boolean(result.spec.panorama)) &&
+    results.every((result) => !result.spec.panorama),
+);
 
 // Determinism: a second complete render must encode identically.
 const second = [];
@@ -394,9 +542,14 @@ const deterministic = results.every(
 );
 check("determinism: second render is byte-identical", deterministic);
 check(
-  "contact sheet contains six panels",
-  savedSheet.colourType === 2 && results.length === 6,
+  "contact sheet contains nine panels",
+  savedSheet.colourType === 2 && results.length === 9,
   `${results.length} panels`,
+);
+check(
+  "panorama sheet contains three panels",
+  savedPanoramaSheet.colourType === 2 && panoramaResults.length === 3,
+  `${panoramaResults.length} panels`,
 );
 
 console.log(`\nApp: ${APP}. Palette: ${palette.join(" ")}. Panel copy is ${SAMPLE}.`);
@@ -405,4 +558,4 @@ if (failures.length > 0) {
   console.error(`\nReference demo FAIL: ${failures.length} assertion(s).`);
   process.exit(1);
 }
-console.log("Reference demo OK: six opaque panels, layered, deterministic.");
+console.log("Reference demo OK: nine layered panels plus a seamless panorama, deterministic.");

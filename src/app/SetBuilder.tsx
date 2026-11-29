@@ -15,7 +15,7 @@ import { ensureFonts } from "../core/render/fonts";
 import type { TypeStyle, ColourStyle } from "../core/schema/style";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../core/schema/style";
 import { samplePalette } from "../core/render/palette";
-import { blobHasAlpha, previewTarget, renderOne, renderSet, resolvePanelMedia } from "../core/render/set";
+import { blobHasAlpha, previewTarget, renderOne, renderSet, resolvePanelMedia, resolvePanorama } from "../core/render/set";
 import type { RenderTarget } from "../core/render/set";
 import { TEMPLATES, MEDIA_TEMPLATE_IDS, getTemplate } from "../core/templates/registry";
 import { bestTemplate, sortForTaste } from "../core/taste";
@@ -31,8 +31,8 @@ import type { BackgroundSelection } from "../core/render/backgrounds/index";
 import { decodeLogo } from "../core/render/logo";
 import type { Drawable } from "../core/render/canvas";
 import { MEDIA_MAX_ASSETS } from "../core/schema/media";
-import type { MediaAsset, PanelMedia } from "../core/schema/media";
-import { EMPTY_PANEL_MEDIA, defaultBackdrop, defaultCutout, hasDecoration } from "../core/schema/media";
+import type { MediaAsset, PanelMedia, SetFx } from "../core/schema/media";
+import { EMPTY_PANEL_MEDIA, EMPTY_SET_FX, defaultBackdrop, defaultCutout, hasDecoration } from "../core/schema/media";
 import { decodeMediaAssets } from "../core/media/assets";
 import { saveBlob } from "./download";
 import ValidationPanel from "./components/ValidationPanel";
@@ -259,6 +259,8 @@ export default function SetBuilder() {
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   /** Backdrop/cutout settings keyed by panel slot. */
   const [panelMedia, setPanelMedia] = useState<Record<string, PanelMedia>>({});
+  /** Set-level seamless panorama (P10). Off leaves every panel untouched. */
+  const [setFx, setSetFx] = useState<SetFx>(EMPTY_SET_FX);
   /** Decoded media images, shared by every preview/export render. */
   const [mediaDrawables, setMediaDrawables] = useState<Map<string, Drawable>>(new Map());
 
@@ -497,8 +499,9 @@ export default function SetBuilder() {
           const next: Preview[] = [];
           const logoDrawable = logo ? await decodeLogo(logo.dataUrl) : null;
           if (cancelled) return;
+          const panorama = resolvePanorama(setFx, mediaDrawables);
 
-          for (const slot of renderContent.slots) {
+          for (const [slotIndex, slot] of renderContent.slots.entries()) {
             // Only `app` (and `compare`) panels reference a screenshot; every other
             // panel draws on the theme background, so there is nothing to look up.
             let screenshot: HTMLCanvasElement | undefined;
@@ -523,6 +526,9 @@ export default function SetBuilder() {
               background,
               logo: logoDrawable,
               media: resolvePanelMedia(slot.slot, panelMedia, mediaDrawables),
+              panelIndex: slotIndex,
+              panelCount: renderContent.slots.length,
+              panorama,
             });
             if (cancelled) return;
             const url = URL.createObjectURL(blob);
@@ -553,7 +559,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour, panelMedia, mediaDrawables]);
+  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour, panelMedia, mediaDrawables, setFx]);
 
   useEffect(
     () => () => {
@@ -902,6 +908,7 @@ export default function SetBuilder() {
         logo,
         mediaAssets,
         panelMedia,
+        setFx,
       };
 
       const { serializeProject } = await import("../core/project/io");
@@ -965,6 +972,7 @@ export default function SetBuilder() {
       setLogo(doc.logo ?? null);
       setMediaAssets(doc.mediaAssets ?? []);
       setPanelMedia(doc.panelMedia ?? {});
+      setSetFx(doc.setFx ?? EMPTY_SET_FX);
 
       const keptSizes = doc.sizes
         .map((size) => size.id)
@@ -1024,6 +1032,7 @@ export default function SetBuilder() {
         logo: logoDrawable,
         panelMedia,
         mediaAssets: exportMedia,
+        setFx,
       });
 
       const project: ProjectFile = {
@@ -1332,6 +1341,8 @@ export default function SetBuilder() {
                 slot={selectedSlot}
                 assets={mediaAssets}
                 value={selectedMedia}
+                setFx={setFx}
+                onChangeSetFx={setSetFx}
                 onChange={(next) => setSlotMedia(selectedSlot, next)}
                 onAddAsset={addMediaAsset}
                 onRemoveAsset={removeMediaAsset}

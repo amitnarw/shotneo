@@ -51,6 +51,7 @@ function document(overrides: Partial<ProjectDocument> = {}): ProjectDocument {
     logo: null,
     mediaAssets: [],
     panelMedia: {},
+    setFx: { seamless: false, panoramaAssetId: null },
     ...overrides,
   };
 }

@@ -10,10 +10,25 @@ import type { Ctx2D } from "../frames";
 import type { RenderSpec } from "../../schema/template";
 import { drawBackdrop } from "./backdrop";
 import { drawCutout } from "./cutout";
+import { drawPanoramaSlice } from "./panorama";
 
 /** Backdrop first, then a cutout that should sit behind the app art. */
 export function drawMediaBehind(ctx: Ctx2D, spec: RenderSpec): void {
-  if (spec.backdrop) {
+  // A seamless set paints one slice of the shared panorama. When the slice
+  // cannot be drawn (no asset or bad image), fall back to the panel's own
+  // backdrop so a set never has a gap.
+  let drewPanorama = false;
+  if (spec.panorama) {
+    drewPanorama = drawPanoramaSlice(
+      ctx,
+      spec.panorama.image,
+      spec.width,
+      spec.height,
+      spec.panelIndex ?? 0,
+      spec.panelCount ?? 1,
+    );
+  }
+  if (!drewPanorama && spec.backdrop) {
     drawBackdrop(ctx, spec.backdrop.image, spec.width, spec.height, spec.backdrop.settings);
   }
   if (spec.cutout && spec.cutout.settings.placement === "behind") {

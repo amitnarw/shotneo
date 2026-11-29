@@ -29,7 +29,7 @@ export function renderCompare(
   const half = (width - pad * 3) / 2;
 
   ctx.save();
-  if (spec.background == null) {
+  if (spec.background == null && !spec.panorama) {
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
   }

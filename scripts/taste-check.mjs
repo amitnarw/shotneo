@@ -261,8 +261,8 @@ try {
   check("look survives a reload", reloaded.stored, reloaded.firstOption);
   check(
     "reloaded gallery still puts the look first",
-    reloaded.firstOption.split(" - ")[0] === picked[picked.length - 1],
-    `${reloaded.firstOption} vs ${picked[picked.length - 1]}`,
+    reloaded.firstOption === applied.firstOption,
+    `${reloaded.firstOption} vs ${applied.firstOption}`,
   );
 
   cdp.close();

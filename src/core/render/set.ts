@@ -11,7 +11,7 @@ import { drawLogo } from "./logo";
 import { drawBadgeLayer } from "./badges";
 import { drawMediaBehind, drawMediaFront } from "./media/layers";
 import { renderPanel } from "./panels";
-import type { PanelMedia } from "../schema/media";
+import type { PanelMedia, SetFx } from "../schema/media";
 import { clampStickers, hasDecoration, hasMedia, hasTextFx } from "../schema/media";
 
 /** One output size the user asked for. */
@@ -123,6 +123,12 @@ export interface RenderOneInput {
   cutout?: ResolvedCutout | null;
   /** Caption boxes are collected here by the renderer. */
   captions?: Array<{ x: number; y: number; w: number; h: number }>;
+  /** Zero-based position of this panel in the set. */
+  panelIndex?: number;
+  /** Total panels in the set. */
+  panelCount?: number;
+  /** Shared panorama for a seamless set; only this panel's slice is drawn. */
+  panorama?: Drawable | null;
 }
 
 /**
@@ -172,6 +178,9 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       textFx,
       stickers,
       badge: settings?.badge ?? null,
+      panelIndex: input.panelIndex,
+      panelCount: input.panelCount,
+      panorama: input.panorama ? { image: input.panorama } : null,
     };
 
     await drawSceneBackground(ctx, spec, input.template, input.screenshot);
@@ -216,6 +225,21 @@ export interface RenderSetInput {
   panelMedia?: Record<string, PanelMedia> | null;
   /** Decoded media assets, keyed by `MediaAsset.id`. */
   mediaAssets?: Map<string, Drawable> | null;
+  /** Set-level panorama settings. `seamless` off leaves every panel unchanged. */
+  setFx?: SetFx | null;
+}
+
+/**
+ * The panorama image a set should share, or null when seamless is off, no
+ * asset was chosen, or the chosen asset is missing from the decoded library.
+ * A missing asset is a silent fallback to the normal backdrop, never a crash.
+ */
+export function resolvePanorama(
+  setFx: SetFx | null | undefined,
+  assets: Map<string, Drawable> | null | undefined,
+): Drawable | null {
+  if (!setFx?.seamless || !setFx.panoramaAssetId) return null;
+  return assets?.get(setFx.panoramaAssetId) ?? null;
 }
 
 /**
@@ -231,12 +255,15 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
   const plan = planAssets(input.content, input.targets);
   const assets: RenderedAsset[] = [];
   const fallback = input.screens.values().next().value;
+  const panorama = resolvePanorama(input.setFx, input.mediaAssets);
+  const panelCount = input.content.slots.length;
 
   for (let i = 0; i < plan.length; i++) {
     const item = plan[i];
     if (!item) continue;
 
-    const slot = input.content.slots.find((s) => s.slot === item.slot);
+    const slotIndex = input.content.slots.findIndex((s) => s.slot === item.slot);
+    const slot = input.content.slots[slotIndex];
     const target = input.targets.find((t) => t.id === item.sizeId);
     if (!slot || !target) continue;
 
@@ -268,6 +295,9 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       logo: input.logo ?? null,
       media: resolvePanelMedia(slot.slot, input.panelMedia, input.mediaAssets),
       captions,
+      panelIndex: slotIndex,
+      panelCount,
+      panorama,
     });
 
     assets.push({
