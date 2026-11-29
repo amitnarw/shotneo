@@ -5,7 +5,8 @@ import source from "../src/app/SetBuilder.tsx?raw";
  * Eight headless scripts drive the build route through these exact selectors.
  * P7 touched the rail heavily, so this test is the tripwire that keeps the
  * contract from drifting: `.tiles` owns one `.tile` per panel, each with an
- * image, a `.link` remove control, a headline input and a `.badge`.
+ * image, a headline input and a `.badge`; app tiles also carry a `.link`
+ * remove control (non-app panels have no screenshot to remove).
  */
 
 describe("build-route selector contract", () => {
@@ -14,7 +15,7 @@ describe("build-route selector contract", () => {
     expect(source).toContain("className={`tile${selected ? \" selected\" : \"\"}`}");
   });
 
-  it("keeps one image, one remove link, one headline input and one badge per tile", () => {
+  it("keeps one image, one remove link, one headline input and one badge per app tile", () => {
     expect(source).toMatch(/<img\s+src=\{preview\.url\}/);
     expect(source).toContain('className="link"');
     expect(source).toContain("className={`tile-headline");

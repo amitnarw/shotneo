@@ -1,7 +1,8 @@
-# 09 — Template library (12 templates)
+# 09 — Template library (22 templates)
 
 > Functionality first: these are defined structurally. Typography, exact spacing and colour
 > values are design-phase work; the **slot contract** and **axis values** are what matter now.
+> The count grew from 12 to 22 across P8–P10; the compatibility rules below did not change.
 
 ---
 
@@ -18,7 +19,7 @@ export interface TemplateMeta {
   background: BackgroundKind;       // solid | mesh | blurApp | grain
   density: Density;                 // hero | caption | collage
   device: DevicePresentation;       // straight | tilt3d | floating | flat
-  profiles: Profile[];              // ["ios"] | ["ios","play"]
+  profiles: Profile[];              // ["ios"] | ["ios","play"] | ["play"]
   paletteAffinity(p: string[]): number;  // 0..1
   slots: SlotSpec[];                // ordered content slots
   draw(ctx: Ctx, spec: RenderSpec): void;
@@ -40,60 +41,137 @@ declares a layout variant.
 
 ---
 
-## 2. The 12
+## 2. The 22
 
-| # | Name | Family | Type | Colour | Background | Density | Device | Profiles |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Air | minimal | grotesk | monochrome | solid | hero | straight | ios, play |
-| 2 | Paper | minimal | grotesk | accent | grain | caption | floating | ios |
-| 3 | Signal | bold | geometric | accent | mesh | hero | straight | ios, play |
-| 4 | Slate | bold | geometric | duotone | solid | hero | tilt3d | ios |
-| 5 | Column | editorial | serif | monochrome | solid | caption | straight | ios |
-| 6 | Spread | editorial | serif | accent | grain | caption | floating | ios |
-| 7 | Pop | playful | rounded | full | mesh | hero | tilt3d | ios |
-| 8 | Bubble | playful | rounded | full | solid | collage | floating | ios, play |
-| 9 | Vault | dark | grotesk | duotone | mesh | hero | straight | ios, play |
-| 10 | Nightfall | dark | grotesk | accent | blurApp | hero | floating | ios |
-| 11 | Grid | minimal | grotesk | accent | mesh | collage | flat | play |
-| 12 | Direct | bold | grotesk | monochrome | solid | hero | flat | play |
+| # | Name | id | Family | Type | Colour | Background | Density | Device | Profiles |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Air | `minimal-01` | minimal | grotesk | accent | solid | hero | straight | ios, play |
+| 2 | Pulse | `bold-01` | bold | geometric | full | solid | hero | tilt3d | ios, play |
+| 3 | Masthead | `editorial-01` | editorial | serif | duotone | solid | caption | flat | ios, play |
+| 4 | Afterglow | `dark-01` | dark | grotesk | accent | mesh | hero | floating | ios, play |
+| 5 | Signal | `signal-01` | bold | geometric | accent | mesh | hero | straight | ios, play |
+| 6 | Vault | `vault-01` | dark | grotesk | duotone | mesh | hero | straight | ios, play |
+| 7 | Paper | `paper-01` | minimal | grotesk | accent | grain | caption | floating | ios |
+| 8 | Spread | `spread-01` | editorial | serif | accent | grain | caption | floating | ios |
+| 9 | Pop | `pop-01` | playful | rounded | full | mesh | hero | tilt3d | ios |
+| 10 | Bubble | `bubble-01` | playful | rounded | full | solid | collage | floating | ios, play |
+| 11 | Grid | `grid-01` | minimal | grotesk | accent | mesh | collage | flat | play |
+| 12 | Direct | `direct-01` | bold | grotesk | monochrome | solid | hero | flat | play |
+| 13 | Full bleed | `photo-01` | editorial | grotesk | full | mesh | hero | tilt3d | ios, play |
+| 14 | Cutout | `cutout-01` | playful | geometric | accent | solid | hero | tilt3d | ios, play |
+| 15 | Tint | `tint-01` | bold | grotesk | full | mesh | hero | tilt3d | ios, play |
+| 16 | Sticker | `sticker-01` | playful | rounded | accent | solid | hero | straight | ios, play |
+| 17 | Mono | `mono-01` | editorial | serif | monochrome | grain | hero | straight | ios, play |
+| 18 | Collage | `collage-01` | playful | geometric | full | mesh | collage | tilt3d | ios, play |
+| 19 | Cards | `cards-01` | minimal | grotesk | duotone | solid | collage | flat | ios, play |
+| 20 | Split | `split-01` | editorial | grotesk | full | mesh | hero | tilt3d | ios, play |
+| 21 | Burst | `burst-01` | bold | geometric | accent | mesh | hero | tilt3d | ios, play |
+| 22 | Panorama | `panorama-01` | editorial | grotesk | full | mesh | hero | tilt3d | ios, play |
 
-Coverage check:
-- 5 style families ✓
-- All 4 device presentations ✓
-- All 4 background kinds ✓
-- 3 density modes ✓
-- 4 Play-only-safe templates (no bezel, low text area) ✓
+The first twelve keep their original gallery order. `photo-01` and `cutout-01` appended after
+P8, then `tint-01`/`sticker-01`/`mono-01` after P9, then `collage-01`/`cards-01`/`split-01`/
+`burst-01`/`panorama-01` after P10. `MEDIA_TEMPLATE_IDS` in `registry.ts` is the single list
+used for that ordering, so a new template cannot silently reshuffle the familiar twelve.
+
+Coverage check: all 5 style families; all 4 device presentations; all 4 legacy background
+kinds plus the P2 catalog; 3 density modes; and every template with `play` in its profile is
+covered by the Play 20% text-area test (`tests/captions.test.ts`).
 
 ---
 
-## 3. Why only 12
+## 3. Media and decoration capabilities
+
+These are per panel (17 P8) unless noted as set-level (P10). They are layered onto the
+existing composition, so a project that never turns them on renders exactly as before.
+
+### Photo backdrop
+- One project-level asset library, reusable across panels; 20 assets, 12 MB per file,
+  2048 px on the long edge. Photos become JPEG; cutouts stay transparent PNG.
+- Controls: cover/contain, scale 0.5–3×, offsets ±0.5, rotation ±15°, opacity 10–100%,
+  blur 0–40 design px, duotone (shadow/highlight hex), bottom scrim 0–70%.
+- The first upload asks for a one-line rights confirmation. That acknowledgement lives in
+  localStorage, never in the project file.
+
+### Cutout
+- Transparent PNG of a person, product or mascot. No automatic background removal.
+- Placement `behind` (default) or `front` of the device, anchor left/centre/right,
+  width 20–120% of the canvas, vertical offset, horizontal flip, ±20° rotation and an
+  optional soft shadow.
+
+### Type treatment (`textFx`)
+- Applies to the panel's **primary display text** only.
+- Per-line highlight slab (never one rectangle behind a wrapped block), outline with width
+  1–12 design px, a two-stop gradient constrained to one hue family, emphasis of one
+  case-insensitive substring, and headline rotation ±15°.
+- Colours are opaque hex or inherited from the theme; each treatment is independent.
+
+### Stickers
+- 24 built-in vector glyphs (star, sparkle, heart, arrow, burst, check and so on).
+- Per sticker: position 0–1, size 3–40% of canvas width, rotation ±180°, colour, and an
+  optional paper outline plus shadow. A panel carries at most 8.
+
+### Proof badge
+- Four vector kinds: laurel, stars, ribbon, shield; positioned top-left, top-right or
+  bottom-left; optional inverted marks for a dark ground.
+- **Only user-typed values are drawn.** If either the value or the label is empty, the
+  badge is hidden. The renderer never generates a rating, award or review.
+
+### Seamless panorama (set-level)
+- One wide photo is sliced across every panel in order. The nominal slice for panel *i* is
+  exactly `[i/n, (i+1)/n]`; a 2% source overlap is drawn outside the canvas edge to hide
+  resampling seams without shifting the composition.
+- Turning seamless on does not overwrite per-panel backdrops; turning it off (or a missing
+  asset) restores them. Each panel keeps its own type, stickers, badge and device.
+
+---
+
+## 4. Layer order
+
+`renderOne()` in `src/core/render/set.ts` is the only compositor. From back to front:
+
+1. **Template background or selected preset** — opaque fill always comes first. With no
+   preset, `scene.ts` reproduces the template's pre-P7 background exactly.
+2. **Panorama slice or panel backdrop photo** — a panorama slice wins when seamless is on
+   and the asset decodes; otherwise the panel's own backdrop is drawn.
+3. **Cutout, behind placement.**
+4. **Template/panel art** — device shell, frame, shadows, decor; then the **sticker layer**
+   (after the device, before type); then panel display text with **textFx**.
+5. **Cutout, front placement.**
+6. **Proof badge.**
+7. **Logo** — always last, so it is never hidden by type or decoration.
+
+The badge and logo sit above the panel; stickers never cover the headline by construction,
+and a cutout in front is the only layer allowed over the device.
+
+---
+
+## 5. Why the library stayed finite
 
 AppScreens ships 200+ templates and 1,200 layouts and users still produce mediocre output.
 Premium perception is driven by type discipline, restraint and consistent art direction —
-not variety. A small library also makes taste aggregation meaningful (which of 12 wins, per
-category) and makes golden-image testing tractable.
+not variety. 22 is still small enough for taste aggregation to be meaningful and for golden
+image tests to stay tractable.
 
-**Success criterion for the library:** after ~5,000 sessions, 6 of the 12 should account for
-~90% of picks. Delete the other 6 and replace them with better ones.
+**Success criterion:** after ~5,000 sessions, six templates should account for ~90% of
+picks. Replace the tail rather than growing the library indefinitely.
 
 ---
 
-## 4. Text budgets
+## 6. Text budgets
 
 | Profile | `headline` | `subhead` | Text area of canvas |
 |---|---|---|---|
 | ios | ≤34 chars, ≤2 lines | ≤60 chars, ≤2 lines | up to ~45% |
 | play | ≤26 chars, ≤2 lines | usually absent | **≤20%** |
 
-Play templates (`11`, `12`, and the `play` variants of `1`, `3`, `9`) must be authored so
-that caption bounding boxes occupy ≤20% of the canvas area **by construction** — enforced by
-a unit test that sums the caption slot areas.
+Every Play-capable template must be authored so caption bounding boxes occupy ≤20% of the
+canvas area by construction — enforced by a unit test that sums the caption slot areas.
 
 ---
 
-## 5. Design tokens (defined now, values later)
+## 7. Design tokens (defined now, values later)
 
-Templates reference tokens, not raw values, so a design pass updates all 12 at once:
+Templates reference tokens, not raw values, so a design pass updates all 22 at once:
 
 ```ts
 export interface Theme {
@@ -114,7 +192,7 @@ extracted palette. That is what makes output look on-brand without user input.
 
 ---
 
-## 6. Device frame requirement per template
+## 8. Device frame requirement per template
 
 | Device presentation | Frame needed | Notes |
 |---|---|---|

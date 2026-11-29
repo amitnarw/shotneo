@@ -5,7 +5,7 @@
  * picker input. Emits `onChange(colour: ColourStyle)`. Presentational only.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ColourStyle } from "../../core/schema/style";
 import { DEFAULT_COLOUR_STYLE } from "../../core/schema/style";
 
@@ -24,14 +24,25 @@ export default function ColourPanel({
   const [accent, setAccent] = useState(colour.accent ?? "");
   const [backgroundBase, setBackgroundBase] = useState(colour.backgroundBase ?? "");
 
-  const emit = () => {
+  const emit = (patch: Partial<ColourStyle> = {}) => {
     onChange({
       mode,
       headline: headline || null,
       accent: accent || null,
       backgroundBase: backgroundBase || null,
+      ...patch,
     });
   };
+
+  // Opening a project can replace the colour style; mirror it so the manual
+  // hex fields and mode radios do not describe the previous project.
+  useEffect(() => {
+    if (!colourProp) return;
+    setMode(colourProp.mode);
+    setHeadline(colourProp.headline ?? "");
+    setAccent(colourProp.accent ?? "");
+    setBackgroundBase(colourProp.backgroundBase ?? "");
+  }, [colourProp]);
 
   return (
     <section className="panel" aria-label="Colour">
@@ -48,7 +59,7 @@ export default function ColourPanel({
           checked={mode === "adapt"}
           onChange={() => {
             setMode("adapt");
-            emit();
+            emit({ mode: "adapt" });
           }}
         />
         <label htmlFor="colour-mode-adapt">Adapt to app palette</label>
@@ -59,7 +70,7 @@ export default function ColourPanel({
           checked={mode === "manual"}
           onChange={() => {
             setMode("manual");
-            emit();
+            emit({ mode: "manual" });
           }}
         />
         <label htmlFor="colour-mode-manual">Manual colours</label>
@@ -76,7 +87,7 @@ export default function ColourPanel({
                 value={headline || "#000000"}
                 onChange={(e) => {
                   setHeadline(e.target.value);
-                  emit();
+                  emit({ headline: e.target.value });
                 }}
               />
               <input
@@ -87,7 +98,7 @@ export default function ColourPanel({
                 placeholder="#000000"
                 onChange={(e) => {
                   setHeadline(e.target.value);
-                  emit();
+                  emit({ headline: e.target.value });
                 }}
                 className="hex-input"
               />
@@ -107,7 +118,7 @@ export default function ColourPanel({
                 value={accent || "#7c6cf0"}
                 onChange={(e) => {
                   setAccent(e.target.value);
-                  emit();
+                  emit({ accent: e.target.value });
                 }}
               />
               <input
@@ -118,7 +129,7 @@ export default function ColourPanel({
                 placeholder="#7c6cf0"
                 onChange={(e) => {
                   setAccent(e.target.value);
-                  emit();
+                  emit({ accent: e.target.value });
                 }}
                 className="hex-input"
               />
@@ -138,7 +149,7 @@ export default function ColourPanel({
                 value={backgroundBase || "#ffffff"}
                 onChange={(e) => {
                   setBackgroundBase(e.target.value);
-                  emit();
+                  emit({ backgroundBase: e.target.value });
                 }}
               />
               <input
@@ -149,7 +160,7 @@ export default function ColourPanel({
                 placeholder="#ffffff"
                 onChange={(e) => {
                   setBackgroundBase(e.target.value);
-                  emit();
+                  emit({ backgroundBase: e.target.value });
                 }}
                 className="hex-input"
               />
@@ -163,8 +174,8 @@ export default function ColourPanel({
       )}
 
       <p className="muted small">
-        In adapt mode, colours come from the app's palette. Manual overrides the
-        headline, accent, and background base per export.
+        In adapt mode, colours come from the app&apos;s palette. Manual overrides the
+        headline, accent and background base on app and compare panels.
       </p>
     </section>
   );

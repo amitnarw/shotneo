@@ -455,6 +455,13 @@ main {
   border-radius: 8px;
 }
 
+/* Grid rows stretch to the tallest card, so pin the buttons to the bottom and
+   a wrapped size line cannot leave two Use buttons at different heights. */
+.media-asset .row {
+  margin-top: auto;
+  padding-top: 2px;
+}
+
 .media-asset img {
   width: 100%;
   height: 64px;
@@ -1225,8 +1232,27 @@ button,
   cursor: pointer;
 }
 
+.file {
+  position: relative;
+}
+
+/* The native input stays in the tab order and keeps its accessible name from
+   the wrapping label; display:none would make every upload mouse-only. */
 .file input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.file:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 table {

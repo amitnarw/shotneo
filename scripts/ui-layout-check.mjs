@@ -752,6 +752,7 @@ try {
         cdp,
         `(async () => {
           const selects = [...document.querySelectorAll(".controls select")];
+          const store = selects[0];
           const template = selects[1];
           if (!template) return { error: "no template select" };
           const options = [...template.options].map((o) => o.value);
@@ -780,8 +781,16 @@ try {
             panel.scrollIntoView({ block: "start", inline: "nearest" });
             await new Promise((r) => setTimeout(r, 300));
           }
+          const list = document.querySelector(".tiles");
           return {
             options,
+            templateIndex: selects.indexOf(template),
+            storeValue: store ? store.value : null,
+            tiles: list ? list.querySelectorAll(".tile").length : 0,
+            tileImages: list ? list.querySelectorAll("img").length : 0,
+            tileInputs: list ? list.querySelectorAll("input").length : 0,
+            tileLinks: list ? list.querySelectorAll(".tile .link").length : 0,
+            tileBadges: list ? list.querySelectorAll(".tile .badge").length : 0,
             hasPhoto: options.includes("photo-01"),
             hasCutout: options.includes("cutout-01"),
             photoOk,
@@ -793,12 +802,20 @@ try {
       assert(
         ctx,
         templatePick.error === undefined &&
+          templatePick.options.length === 22 &&
+          templatePick.templateIndex === 1 &&
+          (templatePick.storeValue === "apple" || templatePick.storeValue === "play") &&
+          templatePick.tiles === 6 &&
+          templatePick.tileImages === 6 &&
+          templatePick.tileInputs === 6 &&
+          templatePick.tileLinks === 3 &&
+          templatePick.tileBadges === 6 &&
           templatePick.hasPhoto &&
           templatePick.hasCutout &&
           templatePick.photoOk &&
           templatePick.cutoutOk &&
           templatePick.order,
-        "new templates are selectable after the original twelve",
+        "template dropdown has 22 options; selector contract holds",
         JSON.stringify(templatePick),
       );
 
@@ -912,6 +929,65 @@ try {
       const mediaFile = `out/ui-media-${view.name}-${theme.name}.png`;
       writeFileSync(mediaFile, Buffer.from(mediaShot.data, "base64"));
       console.log(`wrote ${mediaFile}`);
+
+      // A12: the typography and colour panels must change the pixels of an app
+      // panel immediately. This guards against the classic "emit the previous
+      // state" bug, where the control moves but the preview lags one change.
+      const reactive = await evaluate(
+        cdp,
+        `(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          const src = () => document.querySelector(".stage-preview")?.getAttribute("src") || "";
+          const untilSrcChanges = async (previous, timeout = 12000) => {
+            const start = performance.now();
+            while (performance.now() - start < timeout) {
+              await wait(120);
+              const now = src();
+              if (now && now !== previous) return now;
+            }
+            return src();
+          };
+          const tiles = [...document.querySelectorAll(".tile")];
+          const slotOneSrc = src();
+          tiles[1]?.click();
+          await untilSrcChanges(slotOneSrc);
+          await wait(400);
+          const type = document.querySelector('section[aria-label="Typography"]');
+          const colour = document.querySelector('section[aria-label="Colour"]');
+          if (!type || !colour) return { error: "no type/colour panel" };
+          const pairing = type.querySelector("select");
+          const before = src();
+          const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
+          setter.call(pairing, "anton-anton");
+          pairing.dispatchEvent(new Event("change", { bubbles: true }));
+          const afterPairing = await untilSrcChanges(before);
+
+          colour.querySelector('input[value="manual"]')?.click();
+          await wait(700);
+          const hex = colour.querySelector('input[aria-label="Headline colour hex"]');
+          const textSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+          textSetter.call(hex, "#ff3b30");
+          hex.dispatchEvent(new Event("input", { bubbles: true }));
+          const afterHeadline = await untilSrcChanges(afterPairing);
+          return {
+            before,
+            pairingValue: pairing.value,
+            hexValue: hex.value,
+            pairingChanged: before !== afterPairing,
+            headlineChanged: afterPairing !== afterHeadline,
+          };
+        })()`,
+      );
+      assert(
+        ctx,
+        reactive.error === undefined &&
+          reactive.pairingValue === "anton-anton" &&
+          reactive.hexValue === "#ff3b30" &&
+          reactive.pairingChanged &&
+          reactive.headlineChanged,
+        "A12 type and colour controls change an app panel preview",
+        JSON.stringify(reactive),
+      );
 
       await evaluate(cdp, `(() => {
         const style = [...document.querySelectorAll("details.section")].find(

@@ -809,7 +809,175 @@ type, bundle budget, UI layout). `perf-check`: first result 1355 ms at 4× CPU; 
 recorded**: Lighthouse is not a local dependency and `npx` refused to install it offline;
 A8 (tab order/focus ring) and A10 (sampled contrast) are the substitutes.
 
-Caveats carried forward: `LogoUpload` and `BackgroundPicker` are still hidden on the build
-route because neither has a wired render path, so no no-op control is shown; `IconPicker`
-renders only for the selected feature panel and is wired to that panel's icon. The build
-log's earlier U3+U4 entry had nine cp1252 bytes that were normalised to UTF-8 in this phase.
+Caveats carried forward: at U5/U6 time `LogoUpload` and `BackgroundPicker` were hidden on
+the build route because neither had a wired render path, so no no-op control was shown. Both
+were wired in P7a/P7b (below), and v1–v6 project migration followed in P8–P10. `IconPicker`
+renders only for the selected feature panel and is wired to that panel's icon. The build log's
+earlier U3+U4 entry had nine cp1252 bytes that were normalised to UTF-8 in this phase.
+
+---
+
+## 2026-11-29 — Reference-grade layer P7a–P11
+
+This section closes the gap between the creative layer (P1–P6) and a reference-grade
+screenshot system: real backgrounds, user media, type treatments, stickers, badges,
+five more templates and a seamless set. Every phase below was re-measured from a clean
+`npm test` and `npm run build` at its own commit in a detached worktree (dependencies
+junctioned, same machine), not copied from an earlier note. Because `out/` is ignored,
+demo files with the same name may have been overwritten by a later phase; the scripts
+that regenerate them are the source of truth.
+
+### P7a — Background presets in the render path (f307328, 2026-11-29)
+
+The 79-preset / 8-family catalogue existed since P2 but was not reachable from the builder.
+`scene.ts` became the single compositor: no selection reproduces the template's pre-P7
+background byte-for-byte, while a selection fills opaquely, paints the preset, applies
+overlays and an optional palette-contrast scrim. Art presets load lazily and fall back to
+their swatch when WebP cannot decode. The catalogue moved into the Style rail with family
+tabs, seed, intensity, overlays and "Template default" as a real choice. Project schema v3
+persists the selection.
+
+- Measured: **442 tests / 30 files**, typecheck clean; `index-*.js` 410.74 kB / 131.24 kB
+  gzip, `index-*.css` 31.91 kB / 6.50 kB gzip. 12 templates, 79 presets.
+- Demo outputs: `out/p7-picker.png`, `out/p7-style-background.png`, `out/p7-export.png`;
+  `node scripts/background-parity.mjs` reproduces all 12 template backgrounds
+  (`out/parity-before-*.png`) with 12/12 passing.
+- Caveat: `LogoUpload` was still a hidden surface at this commit; P7b wired it.
+
+### P7b — Logo upload in preview and export (b54578a, 2026-11-29)
+
+`LogoUpload` decodes raster logos locally, scales the long edge to 512 px, re-encodes as PNG
+so transparency survives, and stores the data URL in the project. `drawLogo` runs last in
+`renderOne`, so the logo sits above badge, type, cutouts and the device. Oversized and
+non-image files reject with a visible message and change nothing.
+
+- Measured: **450 tests / 31 files**; `index-*.js` 414.04 kB / 132.49 kB gzip,
+  `index-*.css` 31.91 kB / 6.50 kB gzip. 12 templates, 79 presets.
+- Demo outputs: `out/p7-logo.png`, `out/p7-export-gradient-logo.png`,
+  `out/p7-picker-2.png`.
+- Caveat: there is no logo library or remote fetch; one logo per project, supplied by the
+  user.
+
+### P8 — Media layers: backdrops, duotone, cutouts (eba319e, 2026-11-29)
+
+Project-level media assets (JPEG for photos, transparent PNG for cutouts), capped at 20
+assets, 12 MB per file and 2048 px on the long edge. Per-panel `BackdropSetting` covers
+cover/contain, scale, offsets, rotation, opacity, blur, duotone and a bottom scrim.
+`CutoutSetting` covers behind/front placement, anchor, width, offset, flip, rotation and a
+soft shadow. The first upload in a browser asks for a one-line rights confirmation stored in
+localStorage, never in the project file. Two templates (`photo-01` "Full bleed",
+`cutout-01` "Cutout") join the gallery after the original twelve, preserving familiar order.
+Project schema v4 carries the asset library and panel settings.
+
+- Measured: **487 tests / 32 files**; `index-*.js` 437.12 kB / 138.38 kB gzip,
+  `index-*.css` 32.90 kB / 6.63 kB gzip. 14 templates, 79 presets.
+- Demo outputs: `out/p8-photo.png`, `p8-photo-plain.png`, `p8-photo-no-duotone.png`,
+  `p8-cutout.png`, `p8-cutout-plain.png`, `p8-cutout-behind.png`, `p8-cutout-front.png`,
+  plus UI review shots `p8-ui-photo-applied.png`, `p8-ui-cutout-applied.png`,
+  `p8-ui-media-applied.png`. `node scripts/p8-demo.mjs` asserts opaque PNG, duotone and
+  placement pixel differences, and deterministic re-render.
+- Caveats: demo photography is synthetic vector art; there is no automatic background
+  removal, so a cutout must arrive as a transparent PNG; images are stored inside the
+  project JSON and raise its size.
+
+### P9 — Type treatments, stickers, badges (e30f989, 2026-11-29)
+
+Three new templates (`tint-01` "Tint", `sticker-01` "Sticker" and `mono-01` "Mono") close
+the composition gap against real reference boards. Per-panel `TextFx` adds a
+per-line highlight slab, outline, same-hue gradient, single-word emphasis and ±15° headline
+rotation. 24 vector stickers are positioned, scaled, rotated, recoloured and optionally given
+a paper outline/shadow; the schema caps a panel at 8. Four badge kinds (laurel, stars,
+ribbon, shield) draw only user-typed values and labels; an empty field hides the badge.
+Decoration draws after the device and before the headline. Project schema v5.
+
+- Measured: **515 tests / 33 files**; `index-*.js` 246.46 kB / 76.61 kB gzip plus the
+  `react` vendor chunk 221.72 kB / 68.98 kB gzip, `index-*.css` 33.26 kB / 6.69 kB gzip.
+  17 templates, 79 presets, 24 stickers.
+- Demo outputs: `out/p9-tint.png`, `p9-sticker.png`, `p9-mono.png`, `p9-sheet.png`;
+  UI review shot `p9-sticker-grid.png`. `node scripts/p9-demo.mjs` asserts each treatment is
+  visible in pixels, not just accepted as data.
+- Caveats: treatments apply to the panel headline, not every text object; badges never
+  invent a rating, award or review; sticker art is vector, not photographic.
+
+### P9b — Tasteful type defaults, badge layout, reference demo (864dca5, 2026-11-29)
+
+Retuned the new templates' default pairing and display sizes so they read as designed
+systems rather than feature demos. Badge placement was moved out of the headline's optical
+field (top-left / top-right / bottom-left) and the six-panel reference demo was introduced to
+judge a whole listing, not isolated artboards. No new schema.
+
+- Measured: **519 tests / 33 files**; `index-*.js` 249.83 kB / 78.05 kB gzip plus
+  `react` 221.72 kB / 68.98 kB gzip, `index-*.css` 33.26 kB / 6.69 kB gzip.
+  17 templates, 79 presets, 24 stickers.
+- Demo outputs: `node scripts/reference-demo.mjs` wrote a six-panel
+  `reference-demo-set.png`, the photo/panorama/cutout source images, and per-panel `ref-*`
+  PNGs at this commit. Later P10 runs overwrote those filenames with the nine-panel set.
+- Caveat: the demo is labelled sample copy; no metric, review or award in it is a real
+  claim.
+
+### P10 — Collage templates and seamless panorama sets (22ad3e0, 2026-11-29)
+
+Five P10 templates bring the library to 22: `collage-01` "Collage", `cards-01` "Cards",
+`split-01` "Split", `burst-01` "Burst" and `panorama-01` "Panorama". Set-level `SetFx` adds
+a seamless panorama: one wide photo is divided into exact `[i/n, (i+1)/n]` slices in panel
+order, with a 2% source overlap drawn outside the canvas edge so resampling seams do not
+appear. A missing panorama or a disabled flag silently restores the per-panel backdrop.
+Project schema v6.
+
+- Measured: **549 tests / 34 files**; `index-*.js` 268.40 kB / 82.19 kB gzip,
+  `react` 221.72 kB / 68.98 kB gzip, `schemas` 97.73 kB / 27.70 kB gzip,
+  `index-*.css` 33.26 kB / 6.69 kB gzip. 22 templates, 79 presets, 24 stickers.
+- Demo outputs: `node scripts/reference-demo.mjs` writes nine `out/ref-*.png` panels, a
+  `reference-demo-set.png` contact sheet, three `ref-panorama-*.png` slices,
+  `panorama-sheet.png` (zero gap, so seams are judgeable) and the three source images.
+- Caveats: every panel consumes a slice of the same crop, so the photo must be wide enough
+  and the subject roughly centred; there is no per-slice focal-point control. The panorama
+  is backgrounds only, not a single canvas spanning multiple store images.
+
+### P11 — Inspector polish, media docs and final verification gate (this commit)
+
+Polish only; no new rendering feature. State at this commit: **22 templates, 79 presets,
+24 stickers, 4 badge kinds, 22 gallery entries in the dropdown**. The Media panel moved to
+the top of Style (it used to sit below the 79-preset background grid), Style's summary now
+says "Media, type and colour", and the upload-format note moved next to the upload buttons
+instead of trailing the badge controls. Upload inputs are visually hidden but remain in the tab order (they used to
+be `display:none`, which made every upload mouse-only) with a focus ring on the wrapping
+label. Media cards pin their Use/Delete row to the bottom so a wrapped size line cannot
+misalign two cards. The per-tile **Remove** link now appears only on app tiles, where it
+removes a screenshot; on statement/feature/stat/proof/CTA it was a visible no-op and is
+gone. Typography and Colour now emit the new value in the same event as the state change
+instead of emitting the previous render, which had made every control lag one interaction;
+opening a project also refreshes those panels. The Type panel's help text now states that
+pairing/weight/scale apply to app and compare panels, with per-panel Type treatment for the
+other panel types.
+
+- Measured final gate: `npm run typecheck` clean; `npm test` **549 passed in 34 files**;
+  `npm run build` succeeds in ~2 s with `index-*.js` **269.28 kB / 82.38 kB gzip**,
+  `react-*.js` **221.72 kB / 68.98 kB gzip**, `schemas-*.js` **97.73 kB / 27.70 kB gzip**
+  and `index-*.css` **33.52 kB / 6.73 kB gzip**. All 13 headless checks pass:
+  `ui-shots` (14 screenshots), `zip-check` (Apple and Play archives exact-size, alpha-free,
+  manifest/README consistent), `project-check` (save/reload/import), `copilot-check`,
+  `taste-check`, `validation-check` (alpha gate + acknowledgement), `validator-check`,
+  `legal-check`, `background-check` (79/79 presets), `frame-sheet` (3/3), `type-check`
+  (8 pairings), `bundle-budget` and `ui-layout-check` (**184/184**, 23 per
+  viewport/theme: the original 176 plus A12, with the existing template-pick assertion
+  expanded to cover 22 options and the full selector contract).
+  `node scripts/background-parity.mjs` is 12/12. `p8-demo`, `p9-demo` and
+  `reference-demo` pass (9 layered panels + 3 seamless panorama slices).
+- Fresh performance on this machine (not reused): first result **977 ms** for 3 screens,
+  **906 ms** for 8 screens, **2477 ms** at 4× CPU; 16-asset export **1866 ms**; JS heap
+  **5.7 → 5.9 → 6.0 MB** across three upload/preview/remove cycles (+0.2 MB growth). The
+  machine had other dev servers running; an earlier run with two Vite processes listening on
+  5173 measured 4652 ms at 4× and failed. After reducing that to one dev server the gate
+  above passed. The 4× target (4 s) remains sensitive to ambient CPU load.
+- UI shots: `out/ui-final-<view>-<theme>-{top,media,media-full,decor}.png` for 1440×900,
+  1280×720, 768×1024 and 390×844 in both themes (`node scripts/ui-final.mjs`). All 32 were
+  rendered; at least six were inspected directly (1440 dark/light, 1280 dark, 768 light,
+  390 dark/light).
+- **Lighthouse accessibility was not recorded.** Lighthouse is not a local dependency and
+  `npx` cannot install it offline. A8 (real Tab order and focus rings) and A10 (sampled
+  WCAG contrast in both themes) remain the substitutes.
+- Caveats: synthetic stand-in photography is still the only demo media, and no deploy
+  credentials exist. Nothing has been published: the Cloudflare Pages project, worker KV
+  `COPY_CACHE`, `ROUTER_URL`, `ROUTER_KEY`, `MODELS`, `ALLOWED_ORIGIN` and
+  `VITE_COPILOT_URL` are all unconfigured, so the AI path stays on its template fallback.

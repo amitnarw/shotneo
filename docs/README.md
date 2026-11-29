@@ -38,7 +38,7 @@ styles and the user picks the one they like, which teaches a per-user style vect
 | 5 | **AI is optional and text-only.** It writes words. It never writes layout, CSS, or pixels. |
 | 6 | **Two modes, one pipeline:** Studio (templates, zero AI) and Copilot (AI copy). |
 | 7 | **Revenue = ads/sponsorship later, plus one optional paid API for agencies.** |
-| 8 | **12 opinionated templates, not 200.** |
+| 8 | **12 opinionated templates, not 200.** Extended to **22** by the P8–P10 reference layer; still deliberately finite (see `09-templates.md`). |
 
 ---
 
@@ -54,11 +54,14 @@ styles and the user picks the one they like, which teaches a per-user style vect
 | `06-analyzer.md` | Deterministic screenshot analysis: cropping, quality gates, ranking. |
 | `07-copy-and-ai.md` | Phrase library, claim linter, Cloudflare Worker + 9Router contract. |
 | `08-taste-calibration.md` | The pick-a-style flow, taste vector, guardrails. |
-| `09-templates.md` | The 12 templates and their slot contracts. |
+| `09-templates.md` | The 22 templates, media/textFx/sticker/badge/panorama capabilities and layer order. |
 | `10-monetization.md` | Ad math, placements, sponsorship, affiliate, the one paid thing. |
 | `11-roadmap.md` | Milestones M0–M9 with definitions of done. |
 | `12-build-plan.md` | **Task-by-task implementation plan for an agent.** Start here to build. |
 | `13-open-questions.md` | Undecided items and how to decide them. |
+| `14-build-log.md` | Dated record of what shipped, with measured counts and caveats. |
+| `15-deploy.md` | Cloudflare Pages + worker setup (currently not configured). |
+| `16-media.md` | User guide for photos, cutouts, text FX, stickers, badges and panoramas. |
 
 ---
 
@@ -69,8 +72,9 @@ styles and the user picks the one they like, which teaches a per-user style vect
 | Research | Done (Nov 2026) |
 | Decisions | Locked |
 | Specification | Done |
-| Implementation | **Not started** |
-| UI/visual design | Deliberately deferred — functionality first |
+| Implementation | **Done through P11 (2026-11-29)** — 22 templates, 79 presets, media/textFx/stickers/badges/panorama, 549 tests |
+| UI/visual design | Responsive studio at 390–1440 px, light and dark, verified by `ui-layout-check` |
+| Deploy | **Blocked** — no Cloudflare Pages project or worker environment variables configured; nothing published |
 
 ---
 

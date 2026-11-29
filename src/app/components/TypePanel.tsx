@@ -5,7 +5,7 @@
  * Emits `onChange(style: TypeStyle)`. Presentational only.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { TypeStyle } from "../../core/schema/style";
 import { DEFAULT_TYPE_STYLE } from "../../core/schema/style";
 import { PAIRINGS, PAIRING_BY_ID } from "../../core/render/fonts/catalog";
@@ -60,7 +60,25 @@ export default function TypePanel({
     [pairingId],
   );
 
-  const emit = () => {
+  // Opening a project replaces the whole style object; mirror it instead of
+  // keeping a stale local copy that the next change would write back.
+  useEffect(() => {
+    if (!styleProp) return;
+    setPairingId(styleProp.pairingId);
+    setHeadingWeight(styleProp.headingWeight);
+    setBodyWeight(styleProp.bodyWeight);
+    setScale(styleProp.scale);
+    setTracking(styleProp.tracking);
+    setAlign(styleProp.align);
+    setUppercase(styleProp.uppercase);
+  }, [styleProp]);
+
+  /**
+   * Emit the complete style in the same event as the visible change. Reading
+   * state first would write the previous value back and make every control lag
+   * one interaction behind.
+   */
+  const emit = (patch: Partial<TypeStyle> = {}) => {
     onChange({
       pairingId,
       headingFamily: currentPairing!.heading,
@@ -71,6 +89,7 @@ export default function TypePanel({
       tracking,
       align,
       uppercase,
+      ...patch,
     });
   };
 
@@ -86,11 +105,23 @@ export default function TypePanel({
         <select
           value={pairingId}
           onChange={(e) => {
-            setPairingId(e.target.value);
+            const id = e.target.value;
+            const next = PAIRING_BY_ID.get(id) ?? PAIRINGS[0]!;
+            setPairingId(id);
             // Reset weights to the pairing's defaults.
-            setHeadingWeight(currentPairing!.headingWeight);
-            setBodyWeight(currentPairing!.bodyWeight);
-            emit();
+            setHeadingWeight(next.headingWeight);
+            setBodyWeight(next.bodyWeight);
+            onChange({
+              pairingId: id,
+              headingFamily: next.heading,
+              bodyFamily: next.body,
+              headingWeight: next.headingWeight,
+              bodyWeight: next.bodyWeight,
+              scale,
+              tracking,
+              align,
+              uppercase,
+            });
           }}
         >
           {PAIRINGS.map((p) => (
@@ -107,8 +138,9 @@ export default function TypePanel({
           <select
             value={headingWeight}
             onChange={(e) => {
-              setHeadingWeight(Number(e.target.value) as 400 | 600 | 700 | 800);
-              emit();
+              const weight = Number(e.target.value) as 400 | 600 | 700 | 800;
+              setHeadingWeight(weight);
+              emit({ headingWeight: weight });
             }}
           >
             {[400, 600, 700, 800].map((w) => (
@@ -123,8 +155,9 @@ export default function TypePanel({
           <select
             value={bodyWeight}
             onChange={(e) => {
-              setBodyWeight(Number(e.target.value) as 400 | 600);
-              emit();
+              const weight = Number(e.target.value) as 400 | 600;
+              setBodyWeight(weight);
+              emit({ bodyWeight: weight });
             }}
           >
             {[400, 600].map((w) => (
@@ -154,7 +187,7 @@ export default function TypePanel({
                 const v = Number.parseFloat(e.target.value);
                 if (key === "scale") setScale(v);
                 else setTracking(v);
-                emit();
+                emit(key === "scale" ? { scale: v } : { tracking: v });
               }}
             />
           </label>
@@ -167,8 +200,9 @@ export default function TypePanel({
           <select
             value={align}
             onChange={(e) => {
-              setAlign(e.target.value as "left" | "center");
-              emit();
+              const next = e.target.value as "left" | "center";
+              setAlign(next);
+              emit({ align: next });
             }}
           >
             <option value="left">Left</option>
@@ -180,8 +214,9 @@ export default function TypePanel({
           <select
             value={uppercase}
             onChange={(e) => {
-              setUppercase(e.target.value as "none" | "headline");
-              emit();
+              const next = e.target.value as "none" | "headline";
+              setUppercase(next);
+              emit({ uppercase: next });
             }}
           >
             <option value="none">None</option>
@@ -191,7 +226,9 @@ export default function TypePanel({
       </div>
 
       <p className="muted small">
-        Changes apply to all panels. Scale clamps to 85–125%, tracking to ±0.03em.
+        Applies to app and compare panels, which draw your screenshot through a template.
+        For statement, feature, stat, proof and CTA headlines use that panel&apos;s Type
+        treatment.
       </p>
     </section>
   );

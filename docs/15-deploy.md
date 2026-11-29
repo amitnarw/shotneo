@@ -1,5 +1,11 @@
 # Deploying shotwright
 
+> **Status: not deployed (2026-11-29).** Nothing has been published. No Cloudflare Pages
+> project exists, the worker KV binding `COPY_CACHE` is not configured, and `ROUTER_URL`,
+> `ROUTER_KEY`, `MODELS`, `ALLOWED_ORIGIN` and `VITE_COPILOT_URL` are unset. The build is
+> deployable as a static site, but the AI path will stay on its template fallback until those
+> are provisioned. Treat the rest of this file as the runbook, not a record of a live site.
+
 shotwright is a static Vite build: no server, no backend, no build-time secrets
 leak into the page. It is intended for static hosts such as Cloudflare Pages.
 

@@ -1328,14 +1328,9 @@ export default function SetBuilder() {
         >
           <summary>
             <span>Style</span>
-            <span className="muted small">Type and colour</span>
+            <span className="muted small">Media, type and colour</span>
           </summary>
           <div className="section-body">
-            <TypePanel style={style} onChange={setStyle} />
-            <ColourPanel colour={colour} onChange={setColour} />
-            <Suspense fallback={<p className="muted small">Loading backgrounds…</p>}>
-              <BackgroundPicker selection={background} onChange={setBackground} />
-            </Suspense>
             {selectedPanel && (
               <MediaPanel
                 slot={selectedSlot}
@@ -1349,6 +1344,11 @@ export default function SetBuilder() {
                 onApplyAsset={applyAssetToSlot}
               />
             )}
+            <TypePanel style={style} onChange={setStyle} />
+            <ColourPanel colour={colour} onChange={setColour} />
+            <Suspense fallback={<p className="muted small">Loading backgrounds…</p>}>
+              <BackgroundPicker selection={background} onChange={setBackground} />
+            </Suspense>
           </div>
         </details>
 
@@ -1715,19 +1715,21 @@ export default function SetBuilder() {
                         Slot {preview.slot} ·{" "}
                         {read?.descriptors.summary ?? "Type panel — no screenshot"}
                       </span>
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (slot?.type === "app" && slot.screenId) {
-                            removeScreen(slot.screenId);
-                          }
-                        }}
-                        title="Remove this screenshot"
-                      >
-                        Remove
-                      </button>
+                      {slot?.type === "app" && slot.screenId && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (slot.type === "app" && slot.screenId) {
+                              removeScreen(slot.screenId);
+                            }
+                          }}
+                          title="Remove this screenshot"
+                        >
+                          Remove
+                        </button>
+                      )}
                     </div>
                     <img
                       src={preview.url}

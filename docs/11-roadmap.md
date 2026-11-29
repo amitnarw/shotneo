@@ -10,6 +10,26 @@ artboards, and verified light/dark themes at 390, 768, 1280 and 1440 px. The 13 
 checks still pass unchanged, so the selector contract held. Details and measured numbers are
 in `14-build-log.md`.
 
+**Reference-grade layer complete (2026-11-29).** P7a–P11 wired backgrounds, logo upload,
+user media, type treatments, stickers, badges, five more templates and seamless panorama
+sets, then closed with an inspector polish and verification pass (commit chain `f307328` →
+`22ad3e0` → P11). The product now has **22 templates, 79 background presets, 24 vector
+stickers, 4 badge kinds, per-panel photo/cutout layers and v1–v6 project migration**.
+Cumulative gate at P11: 549 tests in 34 files, typecheck clean, 13 headless checks plus
+`background-parity` 12/12, and reviewed UI screenshots at 390, 768, 1280 and 1440 px in both
+themes. Details, bundle sizes and demo outputs are in `14-build-log.md`.
+
+What remains deferred, and why:
+
+- **Real photography.** Every demo and test asset is synthetic vector art. The product
+  accepts the user's own licensed photos; shipping a stock photo library would require
+  rights clearance and is not part of this build.
+- **Native app (M9).** Still a full rewrite (React Native or Cotton), not a wrapper, and
+  still unscheduled. The web app has to earn it first.
+- **Deploy.** Nothing has been published. The Cloudflare Pages project, worker KV binding
+  `COPY_CACHE`, and `ROUTER_URL` / `ROUTER_KEY` / `MODELS` / `ALLOWED_ORIGIN` /
+  `VITE_COPILOT_URL` are not configured, so the AI path stays on its template fallback.
+
 ## Completed phases
 
 P1 — Typed panels (statement, stat, proof, compare, cta, plus app/feature). Shared panel

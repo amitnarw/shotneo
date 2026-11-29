@@ -232,6 +232,10 @@ export default function MediaPanel({
           />
         </label>
       </div>
+      <p className="muted small" style={{ margin: "6px 0 0" }}>
+        PNG, JPEG or WebP up to 12 MB. Scaled to 2048 px on the long edge; photos become JPEG,
+        cutouts keep transparency.
+      </p>
 
       {pending && (
         <div className="media-rights" role="group" aria-label="Image rights confirmation">
@@ -606,10 +610,6 @@ export default function MediaPanel({
         value={value.badge}
         onChange={(badge) => onChange({ ...value, badge })}
       />
-      <p className="muted small" style={{ margin: 0 }}>
-        PNG, JPEG or WebP up to 12 MB. Scaled to 2048 px on the long edge; photos become JPEG,
-        cutouts keep transparency.
-      </p>
     </section>
   );
 }
