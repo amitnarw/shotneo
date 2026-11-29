@@ -144,7 +144,7 @@ export const photo01: TemplateMeta = {
         max: 156 * s,
         maxLines: 3,
         color: headColor,
-        fx: textFxFor(spec),
+        fx: textFxFor(spec, null, headColor),
         fxScale: s,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },

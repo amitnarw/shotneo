@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCanvas } from "@napi-rs/canvas";
-import { drawFitted } from "../src/core/render/text";
+import { drawFitted, emphasisRanges } from "../src/core/render/text";
 import type { TextCtx } from "../src/core/render/text";
 import type { TextFx } from "../src/core/schema/media";
 import {
@@ -18,9 +18,10 @@ import { getFrame } from "../src/core/render/frames";
 import type { Ctx2D } from "../src/core/render/frames";
 import type { RenderSpec } from "../src/core/schema/template";
 import type { Drawable } from "../src/core/render/canvas";
-import { drawBadgeLayer, starCount } from "../src/core/render/badges";
+import { drawBadgeLayer, LAUREL_ASPECT, starCount } from "../src/core/render/badges";
 import { STICKER_GLYPHS, drawStickerLayer } from "../src/core/render/media/stickers";
 import { textFxFor } from "../src/core/render/text-fx";
+import { contrastRatio, harmoniseGradient, hueDistance } from "../src/core/render/color";
 import { parseProject } from "../src/core/project/io";
 import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
 import { getTemplate } from "../src/core/templates/registry";
@@ -298,10 +299,23 @@ describe("type treatments", () => {
       max: 160,
       maxLines: 1,
       color: "#ffffff",
-      fx: fx({ gradient: ["#00e5ff", "#ff2d95"] }),
+      fx: fx({ gradient: ["#6d28d9", "#a78bfa"] }),
     });
-    expect(countNear(canvas, "#00e5ff", 14)).toBeGreaterThan(80);
-    expect(countNear(canvas, "#ff2d95", 14)).toBeGreaterThan(80);
+    expect(countNear(canvas, "#6d28d9", 14)).toBeGreaterThan(80);
+    expect(countNear(canvas, "#a78bfa", 14)).toBeGreaterThan(80);
+  });
+
+  it("keeps a two-hue gradient in one family and leaves a single-hue pair alone", () => {
+    const harmonised = harmoniseGradient(["#00e5ff", "#ff2d95"]);
+    expect(hueDistance(harmonised[0], harmonised[1])).toBeLessThanOrEqual(40);
+    expect(harmonised[0]).toBe("#00e5ff");
+    expect(harmonised[1]).not.toBe("#ff2d95");
+    const same = harmoniseGradient(["#6d28d9", "#a78bfa"]);
+    expect(same).toEqual(["#6d28d9", "#a78bfa"]);
+    // A white stop is a tint of the hue, not a second colour.
+    expect(harmoniseGradient(["#ffffff", "#a78bfa"])).toEqual(["#ffffff", "#a78bfa"]);
+    // A grey pair has no hue to harmonise, so it survives untouched.
+    expect(harmoniseGradient(["#111111", "#dddddd"])).toEqual(["#111111", "#dddddd"]);
   });
 
   it("paints only the emphasis run in its own colour", () => {
@@ -397,10 +411,30 @@ describe("textFxFor", () => {
     const spec = specOf();
     const defaults = textFxFor(spec, { highlight: true, highlightColour: "#ffe066" });
     expect(defaults?.highlight).toBe(true);
-    expect(defaults?.highlightColour).toBe("#ffe066");
+    // A requested colour is kept when legible and repaired when it is not.
+    expect(defaults?.highlightColour).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(contrastRatio(defaults?.highlightColour ?? "#000000", spec.theme.fg)).toBeGreaterThanOrEqual(4.5);
     const user = textFxFor({ ...spec, textFx: fx({ outline: true }) }, { highlight: true });
     expect(user?.outline).toBe(true);
     expect(user?.highlight).toBe(false);
+  });
+
+  it("repairs a highlight and an outline that fail contrast", () => {
+    const spec = specOf();
+    const resolved = textFxFor({
+      ...spec,
+      textFx: fx({ highlight: true, highlightColour: "#fefefe", outline: true, outlineColour: "#eeeeee" }),
+    });
+    expect(contrastRatio(resolved?.highlightColour ?? "#000000", spec.theme.fg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(resolved?.outlineColour ?? "#000000", spec.theme.bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("ignores a phrase or a whole line as emphasis", () => {
+    expect(emphasisRanges("Track every bite", "every bite")).toEqual([]);
+    expect(emphasisRanges("Track every bite", "Track every bite")).toEqual([]);
+    expect(emphasisRanges("Track every bite", "every")).toEqual([[6, 11]]);
+    expect(emphasisRanges("Category theory", "cat")).toEqual([]);
+    expect(emphasisRanges("Calm, daily", "calm")).toEqual([[0, 4]]);
   });
 
   it("fills missing colours from the theme", () => {
@@ -471,6 +505,14 @@ describe("proof badge", () => {
     expect(starCount("9")).toBe(5);
     expect(starCount("0")).toBe(0);
     expect(starCount("not a number")).toBe(0);
+  });
+
+  it("keeps the laurel lockup at a fixed aspect ratio", () => {
+    const drawn = canvas2d(1320, 300, "#ffffff");
+    const rect = drawBadgeLayer(drawn.ctx as unknown as Ctx2D, badgeSpec("4.8", "sample rating"));
+    expect(rect).not.toBeNull();
+    if (!rect) return;
+    expect(rect.w / rect.h).toBeCloseTo(LAUREL_ASPECT, 5);
   });
 });
 

@@ -13,7 +13,7 @@ interface TypeFxPanelProps {
   onChange(next: TextFx): void;
 }
 
-const GRADIENT_DEFAULT: [string, string] = ["#ff5c7a", "#4cc9f0"];
+const GRADIENT_DEFAULT: [string, string] = ["#6d28d9", "#a78bfa"];
 
 export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps) {
   const patch = (next: Partial<TextFx>) => onChange({ ...value, ...next });
@@ -23,7 +23,7 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
       <legend>Type treatment</legend>
       <p className="muted small" style={{ margin: 0 }}>
         Applies to this panel's headline. Highlights follow each wrapped line, never one large
-        rectangle.
+        rectangle. A gradient stays in one hue family; emphasis paints a single word.
       </p>
 
       <div className="check">
@@ -42,7 +42,7 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
             <span>Highlight colour</span>
             <input
               type="color"
-              value={value.highlightColour ?? "#ffd166"}
+              value={value.highlightColour ?? "#8b7cf6"}
               aria-label={`Highlight colour for panel ${slot}`}
               onChange={(e) => patch({ highlightColour: e.target.value })}
             />

@@ -4,7 +4,6 @@ import { drawFitted } from "../render/text";
 import { textFxFor } from "../render/text-fx";
 import { resolveType, typeColour } from "../render/type";
 import { deviceFrame, drawFlat } from "../render/frames";
-import { roundRect } from "../render/canvas";
 import { luminance, mix, withAlpha } from "../render/color";
 import { drawStickerLayer } from "../render/media/stickers";
 import { drawIcon } from "../icons/lucide";
@@ -23,32 +22,24 @@ function chip(
   ctx: Parameters<TemplateMeta["render"]>[0],
   x: number,
   y: number,
-  w: number,
-  h: number,
+  d: number,
   fill: string,
   icon: string,
   iconColour: string,
-  barColour: string,
 ): void {
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.18)";
-  ctx.shadowBlur = h * 0.35;
-  ctx.shadowOffsetY = h * 0.08;
+  ctx.shadowColor = "rgba(0,0,0,0.22)";
+  ctx.shadowBlur = d * 0.28;
+  ctx.shadowOffsetY = d * 0.07;
   ctx.fillStyle = fill;
-  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.beginPath();
+  ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  const inset = h * 0.22;
-  drawIcon(ctx, icon, h * 0.52, iconColour, x + inset, y + h * 0.24);
-
-  // Two neutral bars stand in for a label without inventing one.
-  ctx.fillStyle = barColour;
-  const barX = x + inset * 2 + h * 0.52;
-  roundRect(ctx, barX, y + h * 0.34, w - (barX - x) - inset, h * 0.1, h * 0.05);
-  ctx.fill();
-  roundRect(ctx, barX, y + h * 0.56, (w - (barX - x) - inset) * 0.66, h * 0.1, h * 0.05);
-  ctx.fill();
+  // Icon-only: no placeholder bars, and nothing pretends to be a metric the
+  // user did not type.
+  drawIcon(ctx, icon, d * 0.44, iconColour, x + d * 0.28, y + d * 0.28);
 }
 
 export const tint01: TemplateMeta = {
@@ -92,8 +83,8 @@ export const tint01: TemplateMeta = {
     // backdrop. A preset or photo keeps its pixels; a tint wash carries identity.
     if (!spec.background && !spec.backdrop) {
       const gradient = ctx.createLinearGradient(0, 0, width, height);
-      gradient.addColorStop(0, mix(theme.bg, theme.accent, 0.82));
-      gradient.addColorStop(0.48, mix(theme.bg, theme.accent, 0.42));
+      gradient.addColorStop(0, mix(theme.bg, theme.accent, 0.62));
+      gradient.addColorStop(0.48, mix(theme.bg, theme.accent, 0.32));
       gradient.addColorStop(1, theme.bg);
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
@@ -106,7 +97,7 @@ export const tint01: TemplateMeta = {
         height * 0.1,
         width * 0.7,
       );
-      glow.addColorStop(0, withAlpha(theme.accent, 0.42));
+      glow.addColorStop(0, withAlpha(theme.accent, 0.32));
       glow.addColorStop(1, withAlpha(theme.accent, 0));
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, width, height);
@@ -121,38 +112,37 @@ export const tint01: TemplateMeta = {
     const bodyColor = colour.mode === "manual" ? typeColour(colour, theme, "body") : withAlpha(ink, 0.78);
 
     // Device geometry first, so the stretched accent bars can point at it.
-    const deviceW = (play ? 0.52 : 0.6) * width;
+    const deviceW = (play ? 0.58 : 0.66) * width;
     const shellH = deviceW * (spec.frame.shell.h / spec.frame.shell.w);
     const shotAspect = spec.screenshot.height / Math.max(1, spec.screenshot.width);
-    const plateW = play ? 0.52 * width : deviceW;
+    const plateW = play ? 0.58 * width : deviceW;
     const plateH = play ? plateW * shotAspect : shellH;
-    const deviceX = width - plateW + width * (play ? 0.02 : 0.11);
-    const deviceY = height - plateH + height * 0.055;
+    // Keep the whole phone on canvas: a screenshot is the proof, not a crop.
+    // The small tilt can push a corner a few percent past the edge, well under
+    // the 20% ceiling the reference set asks for.
+    const deviceX = width - plateW - width * (play ? 0.015 : 0.025);
+    const deviceY = height - plateH + height * 0.02;
 
-    // Floating chips, left of the device and clear of the headline block.
-    const chipW = width * (play ? 0.44 : 0.36);
-    const chipH = 108 * s;
+    // Two floating icon medallions, left of the device and clear of the
+    // headline block. Icons only: no invented label copy, no grey bars.
+    const chipD = 118 * s;
     chip(
       ctx,
       pad,
-      height * 0.49,
-      chipW,
-      chipH,
+      height * 0.5,
+      chipD,
       "#ffffff",
       "check",
       theme.accent,
-      mix(theme.accent, "#1b1a22", 0.55),
     );
     chip(
       ctx,
-      pad + width * 0.08,
-      height * 0.49 + chipH * 1.45,
-      chipW * 0.78,
-      chipH * 0.88,
-      mix(theme.accent, "#1b1a22", 0.12),
+      pad + width * 0.092,
+      height * 0.5 + chipD * 1.16,
+      chipD * 0.82,
+      mix(theme.accent, "#1b1a22", 0.06),
       "star",
       "#ffffff",
-      withAlpha("#ffffff", 0.55),
     );
 
     if (play) {
@@ -199,7 +189,7 @@ export const tint01: TemplateMeta = {
         max: 200 * s,
         maxLines: 3,
         color: headColor,
-        fx: textFxFor(spec),
+        fx: textFxFor(spec, null, headColor),
         fxScale: s,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },

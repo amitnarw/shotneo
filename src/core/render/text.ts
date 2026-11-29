@@ -5,6 +5,8 @@
  * pure functions can be unit-tested without a browser.
  */
 
+import { harmoniseGradient, luminance } from "./color";
+
 export type Measure = (text: string) => number;
 
 /** The subset of a 2D context we need. Satisfied by DOM and node canvases. */
@@ -342,11 +344,14 @@ export function drawFitted(
 
   // One gradient for the whole ink block: each line samples the same horizontal
   // ramp, and both stops are visible even when the headline is left-aligned.
+  // The pair is harmonised here as well as in `textFxFor`, so a direct caller
+  // cannot paint a rainbow by handing this function two unrelated hues.
   let gradient: CanvasGradient | null = null;
   if (fx?.gradient && ctx.createLinearGradient) {
+    const pair = harmoniseGradient(fx.gradient);
     gradient = ctx.createLinearGradient(blockX, 0, blockX + blockWidth, 0);
-    gradient.addColorStop(0, fx.gradient[0]);
-    gradient.addColorStop(1, fx.gradient[1]);
+    gradient.addColorStop(0, pair[0]);
+    gradient.addColorStop(1, pair[1]);
   }
 
   const lineBoxes: TextLineBox[] = [];
@@ -360,7 +365,17 @@ export function drawFitted(
     lineBoxes.push({ text: line, x: lineX, y, w: lineWidth, h: lineHeight });
 
     if (fx?.highlight) {
-      drawHighlight(ctx, fx, lineX, y, lineWidth, result.fontSize, lineHeight, box.w);
+      drawHighlight(
+        ctx,
+        fx,
+        lineX,
+        y,
+        lineWidth,
+        result.fontSize,
+        lineHeight,
+        box.w,
+        options.color,
+      );
     }
 
     drawLine(ctx, line, lineX, y, drawStyle, {
@@ -425,8 +440,11 @@ function drawHighlight(
   fontSize: number,
   lineHeight: number,
   maxWidth: number,
+  ink?: string,
 ): void {
-  const padX = fontSize * 0.16;
+  // Slab padding is capped against the line height, not the font size, so a
+  // tight headline cannot grow a heavy band around the glyphs.
+  const padX = Math.min(fontSize * 0.16, lineHeight * 0.18);
   const w = Math.min(maxWidth, lineWidth + padX * 2);
   // Slightly shorter than the line box so consecutive slabs read as separate
   // lines rather than one merged rectangle.
@@ -434,9 +452,12 @@ function drawHighlight(
   const left = x - padX;
   const top = y + (lineHeight - h) / 2;
   const radius = Math.min(h / 2, Math.max(0, fx.radius) * (h / 2));
+  // No colour means "theme", resolved upstream. This fallback still picks the
+  // opposite pole from the glyphs instead of defaulting to a yellow sticker.
+  const fallback = luminance(ink ?? "#000000") > 0.45 ? "#1b1a22" : "#f7f3ea";
 
   ctx.save();
-  ctx.fillStyle = fx.highlightColour ?? "#ffd166";
+  ctx.fillStyle = fx.highlightColour ?? fallback;
   roundRectPath(ctx, left, top, w, h, radius);
   (ctx as TextCtx & { fill?: () => void }).fill?.();
   ctx.restore();
@@ -545,13 +566,29 @@ function drawLine(
   ctx.restore();
 }
 
-/** Case-insensitive emphasis ranges in UTF-16 indices; first occurrence only. */
+/** Case-insensitive emphasis range in UTF-16 indices; first occurrence only.
+ *
+ * Emphasis is a typographic accent on one word, never a second fill colour for
+ * a phrase or a whole line. Anything containing whitespace, or matching the
+ * complete line, is ignored rather than painted.
+ */
 export function emphasisRanges(line: string, emphasis: string): Array<[number, number]> {
-  const needle = emphasis.trim().toLowerCase();
-  if (!needle) return [];
-  const index = line.toLowerCase().indexOf(needle);
-  if (index < 0) return [];
-  return [[index, index + needle.length]];
+  const needle = emphasis.trim();
+  if (!needle || /\s/.test(needle)) return [];
+  if (line.trim().toLowerCase() === needle.toLowerCase()) return [];
+  const haystack = line.toLowerCase();
+  const lower = needle.toLowerCase();
+  const isWord = (ch: string | undefined) => Boolean(ch && /[\p{L}\p{N}]/u.test(ch));
+  let from = 0;
+  while (from <= haystack.length) {
+    const index = haystack.indexOf(lower, from);
+    if (index < 0) return [];
+    const before = index > 0 ? haystack[index - 1] : undefined;
+    const after = haystack[index + lower.length];
+    if (!isWord(before) && !isWord(after)) return [[index, index + needle.length]];
+    from = index + 1;
+  }
+  return [];
 }
 
 function inRanges(index: number, ranges: Array<[number, number]>): boolean {

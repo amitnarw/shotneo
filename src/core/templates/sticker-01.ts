@@ -19,10 +19,10 @@ import { captionSink } from "./util";
  */
 
 const DEFAULT_CLUSTER: Array<Pick<StickerSetting, "glyph" | "x" | "y" | "size" | "rotate">> = [
-  { glyph: "star", x: 0.86, y: 0.19, size: 0.13, rotate: 12 },
-  { glyph: "sparkle", x: 0.1, y: 0.38, size: 0.1, rotate: -10 },
-  { glyph: "squiggle", x: 0.18, y: 0.83, size: 0.18, rotate: -6 },
-  { glyph: "confetti-cluster", x: 0.88, y: 0.66, size: 0.14, rotate: 8 },
+  { glyph: "star", x: 0.91, y: 0.17, size: 0.11, rotate: 12 },
+  { glyph: "sparkle", x: 0.09, y: 0.41, size: 0.08, rotate: -10 },
+  { glyph: "squiggle", x: 0.1, y: 0.87, size: 0.14, rotate: -6 },
+  { glyph: "confetti-cluster", x: 0.92, y: 0.66, size: 0.1, rotate: 8 },
 ];
 
 export const sticker01: TemplateMeta = {
@@ -79,14 +79,15 @@ export const sticker01: TemplateMeta = {
     ctx.fillStyle = disc;
     ctx.fillRect(0, 0, width, height);
 
-    // Device geometry.
-    const deviceW = (play ? 0.54 : 0.58) * width;
+    // Device geometry. A large device keeps the lower two thirds full; the
+    // default sticker cluster lives on the outer edges, clear of the UI.
+    const deviceW = (play ? 0.58 : 0.64) * width;
     const shellH = deviceW * (spec.frame.shell.h / spec.frame.shell.w);
     const shotAspect = spec.screenshot.height / Math.max(1, spec.screenshot.width);
-    const plateW = play ? 0.54 * width : deviceW;
+    const plateW = play ? 0.58 * width : deviceW;
     const plateH = play ? plateW * shotAspect : shellH;
     const deviceX = (width - plateW) / 2;
-    const deviceY = height - plateH + height * 0.035;
+    const deviceY = height - plateH + height * 0.02;
 
     if (play) {
       drawFlat(
@@ -143,10 +144,16 @@ export const sticker01: TemplateMeta = {
         max: play ? 172 * s : 200 * s,
         maxLines: play ? 2 : 3,
         color: headColor,
-        fx: textFxFor(spec, {
-          highlight: true,
-          highlightColour: mix(theme.accent, "#ffe066", 0.65),
-        }),
+        fx: textFxFor(
+          spec,
+          {
+            highlight: true,
+            // The slab is the app's accent, contrast-repaired against this
+            // template's dark ink in `fillColours`.
+            highlightColour: theme.accent,
+          },
+          headColor,
+        ),
         fxScale: s,
         onMeasure: captionSink(spec, headBox.x, headBox.y),
       },

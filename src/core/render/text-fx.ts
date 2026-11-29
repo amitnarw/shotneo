@@ -13,7 +13,7 @@
 import type { TextFx } from "../schema/media";
 import { EMPTY_TEXT_FX, hasTextFx } from "../schema/media";
 import type { RenderSpec } from "../schema/template";
-import { mix } from "./color";
+import { ensureContrast, harmoniseGradient, luminance } from "./color";
 
 export { EMPTY_TEXT_FX, hasTextFx };
 
@@ -36,9 +36,13 @@ export interface TextFxDefaults {
  * with no explicit treatment returns the template defaults; a panel with any
  * treatment returns exactly what the user chose.
  */
-export function textFxFor(spec: RenderSpec, defaults: TextFxDefaults | null = null): TextFx | null {
+export function textFxFor(
+  spec: RenderSpec,
+  defaults: TextFxDefaults | null = null,
+  ink: string | null = null,
+): TextFx | null {
   const own = spec.textFx ?? null;
-  if (hasTextFx(own)) return fillColours(own as TextFx, spec);
+  if (hasTextFx(own)) return fillColours(own as TextFx, spec, ink);
   if (!defaults) return null;
   const merged: TextFx = {
     ...EMPTY_TEXT_FX,
@@ -51,17 +55,29 @@ export function textFxFor(spec: RenderSpec, defaults: TextFxDefaults | null = nu
     emphasisColour: defaults.emphasisColour ?? null,
     rotate: defaults.rotate ?? 0,
   };
-  return fillColours(merged, spec);
+  return fillColours(merged, spec, ink);
 }
 
-/** Fill null colours from the theme; explicit hex is preserved. */
-export function fillColours(fx: TextFx, spec: RenderSpec): TextFx {
+/** Fill null colours from the theme; explicit hex is preserved when legible.
+ *
+ * Taste rules, enforced here rather than trusted to every template:
+ *  - a gradient is one hue family (see `harmoniseGradient`);
+ *  - a highlight slab comes from the accent and reaches 4.5:1 against the
+ *    panel's ink, so it can never become a decorative yellow bar;
+ *  - an outline is a light-on-dark or dark-on-light edge, never a second
+ *    saturated fill.
+ */
+export function fillColours(fx: TextFx, spec: RenderSpec, inkOverride: string | null = null): TextFx {
   const accent = spec.theme.accent;
+  const ink = inkOverride ?? spec.theme.fg;
+  const ground = spec.theme.bg;
+  const outlineBase =
+    fx.outlineColour ?? (luminance(ground) > 0.5 ? "#17161c" : "#f7f3ea");
   return {
     ...fx,
-    highlightColour: fx.highlightColour ?? mix(accent, "#ffffff", fx.gradient ? 0.2 : 0.62),
-    outlineColour: fx.outlineColour ?? mix(spec.theme.bg, "#000000", 0.25),
+    highlightColour: ensureContrast(fx.highlightColour ?? accent, ink, 4.5),
+    outlineColour: ensureContrast(outlineBase, ground, 3),
     emphasisColour: fx.emphasisColour ?? accent,
-    gradient: fx.gradient ?? null,
+    gradient: fx.gradient ? harmoniseGradient(fx.gradient) : null,
   };
 }

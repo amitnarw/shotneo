@@ -4,7 +4,7 @@
  */
 
 import { roundRect } from "./canvas";
-import { mix } from "./color";
+import { contrastRatio, ensureContrast, mix } from "./color";
 import type { Ctx2D } from "./frames";
 import { badgeVisible } from "../schema/media";
 import type { BadgeSetting } from "../schema/media";
@@ -163,9 +163,40 @@ export interface ProofBadgePalette {
   ink: string;
   plate: string;
   accent: string;
+  /** The panel ground, used to guarantee a 4:1 mark on an open badge. */
+  ground?: string;
 }
 
 const BADGE_FONT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
+
+/** Laurel lockups are landscape; the badge rect uses this fixed ratio. */
+export const LAUREL_ASPECT = 2.8;
+
+/** Pick the pole (light/dark) with the most contrast against `ground`. */
+export function badgeInk(ground: string, preferInvert: boolean): string {
+  const light = "#f7f3ea";
+  const dark = "#17161c";
+  const preferred = preferInvert ? light : dark;
+  if (contrastRatio(preferred, ground) >= 4) return preferred;
+  return contrastRatio(light, ground) >= contrastRatio(dark, ground) ? light : dark;
+}
+
+/** Shrink a string to fit a width with a given weight, bottoming out at 8px. */
+function fitFont(
+  ctx: Ctx2D,
+  text: string,
+  weight: number,
+  maxSize: number,
+  maxWidth: number,
+): number {
+  let size = Math.max(8, maxSize);
+  ctx.font = `${weight} ${size}px ${BADGE_FONT}`;
+  while (size > 8 && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = `${weight} ${size}px ${BADGE_FONT}`;
+  }
+  return size;
+}
 
 /** Star counts are always typed by the user; clamp to the 1–5 the row can show. */
 export function starCount(value: string): number {
@@ -193,8 +224,7 @@ export function drawProofBadge(
   ctx.textBaseline = "middle";
 
   if (badge.kind === "laurel") {
-    drawLaurel(ctx, x + w / 2, y + h / 2, h * 0.62, accent, badge.invert ? 1 : 0.9);
-    drawBadgeText(ctx, badge, x + w / 2, y + h * 0.44, w * 0.56, ink, accent);
+    drawLaurel(ctx, badge, rect, palette);
   } else if (badge.kind === "stars") {
     drawPlate(ctx, x, y, w, h, palette.plate);
     const count = starCount(badge.value);
@@ -206,80 +236,123 @@ export function drawProofBadge(
       drawStar(ctx, start + i * gap, y + h * 0.2, starSize / 2, starSize / 4.4, 5);
     }
     ctx.fillStyle = ink;
-    ctx.font = `600 ${Math.max(12, h * 0.14)}px ${BADGE_FONT}`;
+    const labelSize = fitFont(ctx, badge.label, 600, Math.max(12, h * 0.14), w * 0.86);
+    ctx.font = `600 ${labelSize}px ${BADGE_FONT}`;
     ctx.fillText(badge.label, x + w / 2, y + h * (count > 0 ? 0.72 : 0.5));
   } else if (badge.kind === "ribbon") {
     drawRibbon(ctx, x, y, w, h, accent, ink);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `800 ${Math.max(14, h * 0.22)}px ${BADGE_FONT}`;
+    const ribbonInk =
+      contrastRatio("#ffffff", accent) >= 4 ? "#ffffff" : badgeInk(accent, false);
+    const valueSize = fitFont(ctx, badge.value, 800, Math.max(14, h * 0.26), w * 0.74);
+    ctx.fillStyle = ribbonInk;
+    ctx.font = `800 ${valueSize}px ${BADGE_FONT}`;
     ctx.fillText(badge.value, x + w / 2, y + h * 0.34);
-    ctx.font = `600 ${Math.max(10, h * 0.13)}px ${BADGE_FONT}`;
+    const labelSize = fitFont(ctx, badge.label, 600, Math.max(10, h * 0.13), w * 0.7);
+    ctx.font = `600 ${labelSize}px ${BADGE_FONT}`;
     ctx.fillText(badge.label, x + w / 2, y + h * 0.56);
   } else {
     drawPlate(ctx, x, y, w, h, palette.plate);
     drawShield(ctx, x + w / 2, y + h * 0.42, h * 0.38, accent);
-    ctx.fillStyle = ink;
-    ctx.font = `800 ${Math.max(12, h * 0.16)}px ${BADGE_FONT}`;
+    ctx.fillStyle = palette.ink;
+    const valueSize = fitFont(ctx, badge.value, 800, Math.max(12, h * 0.16), w * 0.7);
+    ctx.font = `800 ${valueSize}px ${BADGE_FONT}`;
     ctx.fillText(badge.value, x + w / 2, y + h * 0.43);
-    ctx.font = `600 ${Math.max(10, h * 0.13)}px ${BADGE_FONT}`;
+    const labelSize = fitFont(ctx, badge.label, 600, Math.max(10, h * 0.13), w * 0.8);
+    ctx.font = `600 ${labelSize}px ${BADGE_FONT}`;
     ctx.fillText(badge.label, x + w / 2, y + h * 0.8);
   }
 
   ctx.restore();
 }
 
-function drawBadgeText(
-  ctx: Ctx2D,
-  badge: BadgeSetting,
-  cx: number,
-  cy: number,
-  maxWidth: number,
-  ink: string,
-  accent: string,
-): void {
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = ink;
-  ctx.font = `800 ${Math.max(14, maxWidth * 0.15)}px ${BADGE_FONT}`;
-  ctx.fillText(badge.value, cx, cy - maxWidth * 0.02, maxWidth);
-  ctx.fillStyle = mix(ink, accent, 0.4);
-  ctx.font = `600 ${Math.max(9, maxWidth * 0.075)}px ${BADGE_FONT}`;
-  ctx.fillText(badge.label, cx, cy + maxWidth * 0.13, maxWidth);
-}
-
-/** Two curved branches of leaves, opening upward around the text. */
+/**
+ * Laurel: two curved branches flanking the whole lockup.
+ *
+ * The branches occupy the outer thirds and open outward, so the value and label
+ * have a clean central column. Text is fitted to that column, making overlap
+ * impossible regardless of how long the user-typed value is.
+ */
 function drawLaurel(
   ctx: Ctx2D,
+  badge: BadgeSetting,
+  rect: ProofBadgeRect,
+  palette: ProofBadgePalette,
+): void {
+  const { x, y, w, h } = rect;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const ground = palette.ground ?? palette.plate;
+  let ink = badgeInk(ground, badge.invert);
+  // An open badge on a mid-tone ground cannot always reach 4:1. Fall back to a
+  // quiet plate rather than shipping low-contrast proof.
+  if (contrastRatio(ink, ground) < 4) {
+    ctx.save();
+    ctx.fillStyle = palette.plate;
+    roundRect(ctx, x, y, w, h, h * 0.18);
+    ctx.fill();
+    ctx.restore();
+    ink = badgeInk(palette.plate, badge.invert);
+  }
+
+  drawLaurelBranch(ctx, cx, cy, w, h, -1, ensureContrast(palette.accent, ground, 3));
+  drawLaurelBranch(ctx, cx, cy, w, h, 1, ensureContrast(palette.accent, ground, 3));
+
+  const column = w * 0.5;
+  const valueSize = fitFont(ctx, badge.value, 800, h * 0.4, column);
+  ctx.fillStyle = ink;
+  ctx.font = `800 ${valueSize}px ${BADGE_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(badge.value, cx, cy - h * 0.14);
+
+  const labelSize = fitFont(ctx, badge.label, 600, h * 0.15, w * 0.64);
+  ctx.fillStyle = mix(ink, palette.accent, 0.35);
+  ctx.font = `600 ${labelSize}px ${BADGE_FONT}`;
+  ctx.fillText(badge.label, cx, cy + h * 0.23);
+}
+
+/** One branch: a quadratic spine with leaves fanning away from the text. */
+function drawLaurelBranch(
+  ctx: Ctx2D,
   cx: number,
   cy: number,
-  radius: number,
+  w: number,
+  h: number,
+  side: -1 | 1,
   colour: string,
-  alpha = 1,
 ): void {
+  const inner = w * 0.29;
+  const outer = w * 0.45;
+  const start = { x: cx + side * inner, y: cy + h * 0.34 };
+  const control = { x: cx + side * outer, y: cy + h * 0.02 };
+  const end = { x: cx + side * (inner + w * 0.04), y: cy - h * 0.4 };
+
   ctx.save();
-  ctx.globalAlpha = alpha;
   ctx.strokeStyle = colour;
   ctx.fillStyle = colour;
-  ctx.lineWidth = Math.max(2, radius * 0.035);
+  ctx.lineWidth = Math.max(2, h * 0.028);
   ctx.lineCap = "round";
-  for (const side of [-1, 1] as const) {
-    const from = side === 1 ? Math.PI * 0.02 : Math.PI * 0.52;
-    const to = side === 1 ? Math.PI * 0.48 : Math.PI * 0.98;
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.quadraticCurveTo(control.x, control.y, end.x, end.y);
+  ctx.stroke();
+
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.65) / 6.4;
+    const mt = 1 - t;
+    const px = mt * mt * start.x + 2 * mt * t * control.x + t * t * end.x;
+    const py = mt * mt * start.y + 2 * mt * t * control.y + t * t * end.y;
+    // Tangent of the quadratic, used to orient each leaf along the branch.
+    const tx = 2 * mt * (control.x - start.x) + 2 * t * (end.x - control.x);
+    const ty = 2 * mt * (control.y - start.y) + 2 * t * (end.y - control.y);
+    const angle = Math.atan2(ty, tx);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angle + side * 0.95);
     ctx.beginPath();
-    ctx.arc(cx, cy + radius * 0.12, radius, from, to);
-    ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const t = from + ((to - from) * (i + 0.5)) / 5;
-      const bx = cx + Math.cos(t) * radius;
-      const by = cy + radius * 0.12 + Math.sin(t) * radius;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(t + (side === 1 ? -0.6 : 0.6));
-      ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 0.14, radius * 0.055, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+    ctx.ellipse(0, 0, h * 0.105, h * 0.04, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -356,15 +429,22 @@ export function drawBadgeLayer(ctx: Ctx2D, spec: RenderSpec): ProofBadgeRect | n
   const s = spec.width / 1320;
   const marginX = Math.max(28, 72 * s);
   const marginY = Math.max(24, 64 * s);
-  const w = Math.min(spec.width * 0.44, 420 * s);
-  const h = w * 0.3;
+  const w = Math.min(spec.width * 0.42, 420 * s);
+  // A laurel is a wide lockup; a fixed aspect keeps the branches and the value
+  // optically the same at every output size.
+  const h = badge.kind === "laurel" ? w / LAUREL_ASPECT : w * 0.3;
   const x =
     badge.position === "top-right" ? spec.width - w - marginX : marginX;
   const y = badge.position === "bottom-left" ? spec.height - h - marginY : Math.max(24, 38 * s);
   const rect = { x, y, w, h };
 
-  const ink = badge.invert ? "#f7f3ea" : "#17161c";
   const plate = badge.invert ? "#17161c" : "#fbf7ee";
-  drawProofBadge(ctx, badge, rect, { ink, plate, accent: spec.theme.accent });
+  const ink = badge.kind === "laurel" ? badgeInk(spec.theme.bg, badge.invert) : badgeInk(plate, badge.invert);
+  drawProofBadge(ctx, badge, rect, {
+    ink,
+    plate,
+    accent: spec.theme.accent,
+    ground: spec.theme.bg,
+  });
   return rect;
 }

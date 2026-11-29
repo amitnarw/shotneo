@@ -83,7 +83,7 @@ export const direct01: TemplateMeta = {
             max: 160 * s,
             maxLines: 2,
             color: headColor,
-            fx: textFxFor(spec),
+            fx: textFxFor(spec, null, headColor),
             fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
