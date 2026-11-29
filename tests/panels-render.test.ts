@@ -112,6 +112,53 @@ function isFullyOpaque(data: Uint8ClampedArray): boolean {
   return true;
 }
 
+/**
+ * Ink geometry for the U3 coverage assertion: the vertical span of pixels that
+ * differ from the theme background, plus the vertical centre of mass of that ink.
+ * Sampling keeps six 1320×2868 canvases cheap enough for the normal test run.
+ */
+function inkGeometry(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  bg: string,
+): { span: number; centre: number } {
+  const r = Number.parseInt(bg.slice(1, 3), 16);
+  const g = Number.parseInt(bg.slice(3, 5), 16);
+  const b = Number.parseInt(bg.slice(5, 7), 16);
+  const yStep = Math.max(2, Math.floor(height / 300));
+  const xStep = Math.max(2, Math.floor(width / 120));
+  let first = height;
+  let last = -1;
+  let weighted = 0;
+  let weight = 0;
+
+  for (let y = 0; y < height; y += yStep) {
+    let rowInk = 0;
+    for (let x = 0; x < width; x += xStep) {
+      const i = (y * width + x) * 4;
+      if (
+        Math.abs((data[i] ?? 0) - r) > 3 ||
+        Math.abs((data[i + 1] ?? 0) - g) > 3 ||
+        Math.abs((data[i + 2] ?? 0) - b) > 3
+      ) {
+        rowInk++;
+      }
+    }
+    if (rowInk > 0) {
+      first = Math.min(first, y);
+      last = Math.max(last, y);
+      weighted += y * rowInk;
+      weight += rowInk;
+    }
+  }
+
+  return {
+    span: last < first ? 0 : (last - first) / height,
+    centre: weight === 0 ? 0.5 : weighted / weight / height,
+  };
+}
+
 describe("panel rendering", () => {
   for (const type of renderableTypes) {
     for (const [width, height] of [
@@ -131,6 +178,25 @@ describe("panel rendering", () => {
         const result = validatePanelTextArea(panel, width, height, captions);
         expect(result.ratio).toBeLessThanOrEqual(0.2);
         expect(result.ok, `${type} ${width}x${height} exceeds the Play 20% text budget`).toBe(true);
+      });
+    }
+  }
+});
+
+describe("panel artboard coverage", () => {
+  for (const type of renderableTypes) {
+    for (const [width, height] of [
+      [W, H],
+      [PLAY_W, PLAY_H],
+    ] as [number, number][]) {
+      it(`fills the canvas for ${type} at ${width}×${height}`, () => {
+        const panel = buildPanel(type);
+        const { data } = renderPanelToData(panel, width, height);
+        const { span, centre } = inkGeometry(data, width, height, theme.bg);
+        expect(
+          span >= 0.55 || (centre >= 0.45 && centre <= 0.55),
+          `${type} ${width}x${height}: ink span ${(span * 100).toFixed(1)}%, centre ${(centre * 100).toFixed(1)}%`,
+        ).toBe(true);
       });
     }
   }

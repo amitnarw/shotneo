@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { analyzeScreens } from "../core/analyze";
 import { usableScreens } from "../core/analyze/rank";
 import { buildPanels } from "../core/copy/select";
 import { buildCopyRequest } from "../core/ai/descriptor";
 import { probeCopilot } from "../core/ai/probe";
-import type { ContentSpec, PanelType } from "../core/schema/content";
+import type { ContentSlot, ContentSpec, PanelType } from "../core/schema/content";
 import { copilotEndpoint } from "./copilotConfig";
 import { lintCopy, lintSet } from "../core/copy/lint";
 import type { ScreenAnalysis } from "../core/schema/analysis";
@@ -36,7 +37,8 @@ import TasteFlow from "./TasteFlow";
 import TypePanel from "./components/TypePanel";
 import ColourPanel from "./components/ColourPanel";
 import IconPicker from "./components/IconPicker";
-import LogoUpload from "./components/LogoUpload";
+import AdSlot from "./components/AdSlot";
+import { adsEnabled } from "./ads";
 
 interface Screen {
   id: string;
@@ -102,10 +104,24 @@ const TARGETS: Record<Store, Target[]> = {
 
 const DEFAULT_APP_NAME = "Your app";
 
+/** Panel identity shown on every artboard badge, in tile and stage. */
+const PANEL_BADGES: Record<PanelType, string> = {
+  app: "APP",
+  statement: "STATEMENT",
+  feature: "FEATURE",
+  stat: "STAT",
+  proof: "PROOF",
+  compare: "COMPARE",
+  cta: "CTA",
+};
+
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
 const TILE_MODE_KEY = "shotwright.ui.tileMode";
+const SECTION_KEY = "shotwright.ui.sections";
 type TileMode = "grid" | "strip";
+type SectionName = "set" | "style" | "panels" | "export";
+type SectionState = Record<SectionName, boolean>;
 
 function savedTileMode(): TileMode {
   try {
@@ -113,6 +129,26 @@ function savedTileMode(): TileMode {
   } catch {
     return "grid";
   }
+}
+
+function savedSections(): SectionState {
+  const sections: SectionState = {
+    set: true,
+    style: false,
+    panels: false,
+    export: false,
+  };
+  try {
+    const raw = window.localStorage.getItem(SECTION_KEY);
+    if (!raw) return sections;
+    const parsed = JSON.parse(raw) as Partial<Record<SectionName, unknown>>;
+    for (const name of Object.keys(sections) as SectionName[]) {
+      if (typeof parsed[name] === "boolean") sections[name] = parsed[name] as boolean;
+    }
+  } catch {
+    /* blocked or corrupt storage: use the defaults for this session */
+  }
+  return sections;
 }
 const MAX_SCREENS = 8;
 /** Used before any screenshot exists, so the gallery still has an order. */
@@ -189,6 +225,8 @@ export default function SetBuilder() {
   /** Selected panel in the preview stage; grid mode is the default. */
   const [selectedSlot, setSelectedSlot] = useState(1);
   const [tileMode, setTileMode] = useState<TileMode>(savedTileMode);
+  const [sections, setSections] = useState<SectionState>(savedSections);
+  const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -348,34 +386,39 @@ export default function SetBuilder() {
       slots: content.slots.map((slot) => {
         const edited = overrides[slot.slot]?.trim();
         const extra = panelEdits[slot.slot] ?? {};
-        switch (slot.type) {
-          case "stat":
-            return {
-              ...(edited ? { ...slot, headline: edited } : slot),
-              value: extra.value ?? slot.value,
-              label: extra.label ?? slot.label,
-            };
-          case "proof":
-            return {
-              ...(edited ? { ...slot, headline: edited } : slot),
-              quote: extra.quote ?? slot.quote,
-              source: extra.source ?? slot.source,
-            };
-          case "cta":
-            return {
-              ...(edited ? { ...slot, headline: edited } : slot),
-              line: extra.line ?? slot.line,
-              sub: extra.sub ?? slot.sub,
-            };
-          case "compare":
-            return {
-              ...(edited ? { ...slot, headline: edited } : slot),
-              beforeLabel: extra.beforeLabel ?? slot.beforeLabel,
-              afterLabel: extra.afterLabel ?? slot.afterLabel,
-            };
-          default:
-            return edited ? { ...slot, headline: edited } : slot;
-        }
+        const withCopy: ContentSlot = (() => {
+          switch (slot.type) {
+            case "stat":
+              return {
+                ...(edited ? { ...slot, headline: edited } : slot),
+                value: extra.value ?? slot.value,
+                label: extra.label ?? slot.label,
+              };
+            case "proof":
+              return {
+                ...(edited ? { ...slot, headline: edited } : slot),
+                quote: extra.quote ?? slot.quote,
+                source: extra.source ?? slot.source,
+              };
+            case "cta":
+              return {
+                ...(edited ? { ...slot, headline: edited } : slot),
+                line: extra.line ?? slot.line,
+                sub: extra.sub ?? slot.sub,
+              };
+            case "compare":
+              return {
+                ...(edited ? { ...slot, headline: edited } : slot),
+                beforeLabel: extra.beforeLabel ?? slot.beforeLabel,
+                afterLabel: extra.afterLabel ?? slot.afterLabel,
+              };
+            default:
+              return edited ? { ...slot, headline: edited } : slot;
+          }
+        })();
+        // IconPicker edits one panel at a time; an empty string means "no icon".
+        const icon = extra.icon;
+        return icon === undefined ? withCopy : { ...withCopy, icon: icon === "" ? null : icon };
       }),
     }),
     [content, overrides, panelEdits],
@@ -478,6 +521,19 @@ export default function SetBuilder() {
       /* storage disabled: view mode lasts for this session only */
     }
   }, [tileMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SECTION_KEY, JSON.stringify(sections));
+    } catch {
+      /* storage disabled: section state lasts for this session only */
+    }
+  }, [sections]);
+
+  // Save/Open live in the studio header; the state that drives them stays here.
+  useEffect(() => {
+    setHeaderTarget(document.getElementById("studio-header-actions"));
+  }, []);
 
   useEffect(() => {
     const count = renderContent.slots.length;
@@ -594,6 +650,10 @@ export default function SetBuilder() {
       ...prev,
       [slot]: { ...(prev[slot] ?? {}), [field]: value },
     }));
+  }
+
+  function toggleSection(name: SectionName, open: boolean) {
+    setSections((prev) => ({ ...prev, [name]: open }));
   }
 
   function addPanel() {
@@ -1000,277 +1060,337 @@ export default function SetBuilder() {
   return (
     <>
     <div className="studio-body render-grid">
-      <section className="panel controls">
-        <label className="field">
-          <span>Store</span>
-          <select
-            value={store}
-            onChange={(e) => {
-              const next = e.target.value as Store;
-              setStore(next);
-              resetEdits(next);
-            }}
-          >
-            <option value="apple">App Store (iOS)</option>
-            <option value="play">Google Play</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>App name</span>
-          <input
-            value={appName}
-            maxLength={40}
-            placeholder={DEFAULT_APP_NAME}
-            onChange={(e) => {
-              setAppName(e.target.value);
-              setAppNameSource("user");
-            }}
-            title="Used in manifest.json and README.txt. Sent to AI only if you type it."
-          />
-          <span className="muted small">
-            Local only. The AI sees this only when you type it here, and never an image.
-          </span>
-        </label>
-
-        <label className="field">
-          <span>Template</span>
-          <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-            {gallery.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} - {t.family}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <TypePanel style={style} onChange={setStyle} />
-        <ColourPanel colour={colour} onChange={setColour} />
-        <IconPicker value={null} onChange={() => {}} />
-        <LogoUpload value={null} onChange={() => {}} />
-
-        <button
-          type="button"
-          onClick={() => setTuning(true)}
-          disabled={screens.length === 0}
-          title={
-            screens.length === 0
-              ? "Add a screenshot first: the cards use your own screen."
-              : "Four rounds of three looks, rendered with your screenshot"
-          }
+      <section className="panel controls" aria-label="Build controls">
+        <details
+          className="section"
+          open={sections.set}
+          onToggle={(event) => toggleSection("set", event.currentTarget.open)}
         >
-          Tune the look
-        </button>
-
-        <label className="field">
-          <span>Copy tone</span>
-          <select
-            value={tone}
-            onChange={(e) => {
-              setTone(e.target.value as Tone);
-              setOverrides({});
-              clearAuthored();
-            }}
-          >
-            {TONES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <fieldset className="field">
-          <legend>Panels</legend>
-          <p className="muted small">
-            Panels can outnumber screenshots. Only app and compare panels use a
-            screenshot; every other panel draws on the theme background.
-          </p>
-          {renderContent.slots.map((panel) => (
-            <div key={panel.slot} className="panel-row">
-              <span className="badge">Panel {panel.slot}</span>
+          <summary>
+            <span>Set</span>
+            <span className="muted small">Store, copy and screens</span>
+          </summary>
+          <div className="section-body">
+            <label className="field">
+              <span>Store</span>
               <select
-                value={panel.type}
-                onChange={(e) =>
-                  changePanelType(panel.slot, e.target.value as PanelType)
-                }
+                value={store}
+                onChange={(e) => {
+                  const next = e.target.value as Store;
+                  setStore(next);
+                  resetEdits(next);
+                }}
               >
-                {["app", "statement", "feature", "stat", "proof", "compare", "cta"].map(
-                  (t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ),
-                )}
+                <option value="apple">App Store (iOS)</option>
+                <option value="play">Google Play</option>
               </select>
+            </label>
+
+            <label className="field">
+              <span>App name</span>
               <input
-                value={panel.headline}
-                onChange={(e) => setHeadlineEdit(panel.slot, e.target.value)}
-                placeholder="Headline"
+                value={appName}
+                maxLength={40}
+                placeholder={DEFAULT_APP_NAME}
+                onChange={(e) => {
+                  setAppName(e.target.value);
+                  setAppNameSource("user");
+                }}
+                title="Used in manifest.json and README.txt. Sent to AI only if you type it."
               />
-              {panel.type === "stat" && (
-                <>
-                  <input
-                    value={panelEdits[panel.slot]?.value ?? panel.value}
-                    onChange={(e) => setFieldEdit(panel.slot, "value", e.target.value)}
-                    placeholder="Value"
-                  />
-                  <input
-                    value={panelEdits[panel.slot]?.label ?? panel.label}
-                    onChange={(e) => setFieldEdit(panel.slot, "label", e.target.value)}
-                    placeholder="Label"
-                  />
-                </>
-              )}
-              {panel.type === "proof" && (
-                <>
-                  <input
-                    value={panelEdits[panel.slot]?.quote ?? panel.quote ?? ""}
-                    onChange={(e) => setFieldEdit(panel.slot, "quote", e.target.value)}
-                    placeholder="Quote"
-                  />
-                  <input
-                    value={panelEdits[panel.slot]?.source ?? panel.source ?? ""}
-                    onChange={(e) => setFieldEdit(panel.slot, "source", e.target.value)}
-                    placeholder="Source"
-                  />
-                </>
-              )}
-              {panel.type === "cta" && (
-                <>
-                  <input
-                    value={panelEdits[panel.slot]?.line ?? panel.line}
-                    onChange={(e) => setFieldEdit(panel.slot, "line", e.target.value)}
-                    placeholder="Line"
-                  />
-                  <input
-                    value={panelEdits[panel.slot]?.sub ?? panel.sub ?? ""}
-                    onChange={(e) => setFieldEdit(panel.slot, "sub", e.target.value)}
-                    placeholder="Sub"
-                  />
-                </>
-              )}
-              {panel.type === "compare" && (
-                <>
-                  <input
-                    value={
-                      panelEdits[panel.slot]?.beforeLabel ?? panel.beforeLabel
-                    }
-                    onChange={(e) =>
-                      setFieldEdit(panel.slot, "beforeLabel", e.target.value)
-                    }
-                    placeholder="Before label"
-                  />
-                  <input
-                    value={panelEdits[panel.slot]?.afterLabel ?? panel.afterLabel}
-                    onChange={(e) =>
-                      setFieldEdit(panel.slot, "afterLabel", e.target.value)
-                    }
-                    placeholder="After label"
-                  />
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => removePanel(panel.slot)}
-                disabled={renderContent.slots.length <= 3}
+              <span className="muted small">
+                Local only. The AI sees this only when you type it here, and never an image.
+              </span>
+            </label>
+
+            <label className="field">
+              <span>Template</span>
+              <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+                {gallery.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} - {t.family}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span>Copy tone</span>
+              <select
+                value={tone}
+                onChange={(e) => {
+                  setTone(e.target.value as Tone);
+                  setOverrides({});
+                  clearAuthored();
+                }}
               >
-                Remove
-              </button>
-              <button
-                type="button"
-                onClick={() => movePanel(panel.slot, -1)}
-                disabled={panel.slot === 1}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                onClick={() => movePanel(panel.slot, 1)}
-                disabled={panel.slot === renderContent.slots.length}
-              >
-                ↓
+                {TONES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="row">
+              <label className="file">
+                {screens.length > 0 ? "Add screenshots" : "Upload screenshots"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  multiple
+                  onChange={(e) => void addFiles(e.target.files)}
+                />
+              </label>
+              <button type="button" onClick={useSample}>
+                Try a sample
               </button>
             </div>
-          ))}
-          <div className="row">
+
             <button
               type="button"
-              onClick={addPanel}
-              disabled={renderContent.slots.length >= 10}
+              onClick={() => setTuning(true)}
+              disabled={screens.length === 0}
+              title={
+                screens.length === 0
+                  ? "Add a screenshot first: the cards use your own screen."
+                  : "Four rounds of three looks, rendered with your screenshot"
+              }
             >
-              Add panel
+              Tune the look
+            </button>
+
+            <button type="button" onClick={shuffleCopy} disabled={screens.length === 0}>
+              Shuffle headlines
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void writeWithAi()}
+              disabled={screens.length === 0 || copilot !== "ready" || aiBusy || analyzing}
+              title={copilotTitle}
+            >
+              {aiBusy ? "Writing headlines..." : aiContent ? "Rewrite with AI" : "Write with AI"}
             </button>
           </div>
-        </fieldset>
+        </details>
 
-        <fieldset className="field">
-          <legend>Export sizes</legend>
-          {TARGETS[store].map((target) => (
-            <label key={target.id} className="check">
-              <input
-                type="checkbox"
-                checked={sizeIds.includes(target.id)}
-                onChange={() => toggleSize(target.id)}
-              />
-              {target.label}
-            </label>
-          ))}
-        </fieldset>
-
-        <div className="row">
-          <label className="file">
-            {screens.length > 0 ? "Add screenshots" : "Upload screenshots"}
-            <input
-              type="file"
-              accept="image/png,image/jpeg"
-              multiple
-              onChange={(e) => void addFiles(e.target.files)}
-            />
-          </label>
-          <button type="button" onClick={useSample}>
-            Try a sample
-          </button>
-        </div>
-
-        <div className="row">
-          <button
-            type="button"
-            onClick={() => void saveProject()}
-            disabled={screens.length === 0 || projectBusy}
-            title="Saves the screenshots, headlines, look and taste as one JSON file. Nothing is uploaded."
-          >
-            {projectBusy ? "Working..." : "Save project"}
-          </button>
-          <label className="file" title="Open a shotwright-project.json saved earlier">
-            Open project
-            <input
-              type="file"
-              accept=".json,application/json"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.currentTarget.value = "";
-                void openProject(file);
-              }}
-            />
-          </label>
-        </div>
-
-        <button type="button" onClick={shuffleCopy} disabled={screens.length === 0}>
-          Shuffle headlines
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void writeWithAi()}
-          disabled={
-            screens.length === 0 || copilot !== "ready" || aiBusy || analyzing
-          }
-          title={copilotTitle}
+        <details
+          className="section"
+          open={sections.style}
+          onToggle={(event) => toggleSection("style", event.currentTarget.open)}
         >
-          {aiBusy ? "Writing headlines..." : aiContent ? "Rewrite with AI" : "Write with AI"}
-        </button>
+          <summary>
+            <span>Style</span>
+            <span className="muted small">Type and colour</span>
+          </summary>
+          <div className="section-body">
+            <TypePanel style={style} onChange={setStyle} />
+            <ColourPanel colour={colour} onChange={setColour} />
+          </div>
+        </details>
 
+        <details
+          className="section"
+          open={sections.panels}
+          onToggle={(event) => toggleSection("panels", event.currentTarget.open)}
+        >
+          <summary>
+            <span>Panels</span>
+            <span className="muted small">Order and copy</span>
+          </summary>
+          <div className="section-body">
+            <fieldset className="field">
+              <legend>Panel editor</legend>
+              <p className="muted small">
+                Panels can outnumber screenshots. Only app and compare panels use a
+                screenshot; every other panel draws on the theme background.
+              </p>
+              {renderContent.slots.map((panel) => (
+                <div key={panel.slot} className="panel-row">
+                  <span className="badge" aria-label={`Panel ${panel.slot}`}>
+                    P{panel.slot}
+                  </span>
+                  <select
+                    aria-label={`Type of panel ${panel.slot}`}
+                    value={panel.type}
+                    onChange={(e) =>
+                      changePanelType(panel.slot, e.target.value as PanelType)
+                    }
+                  >
+                    {["app", "statement", "feature", "stat", "proof", "compare", "cta"].map(
+                      (t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <input
+                    className="panel-headline"
+                    aria-label={`Headline for panel ${panel.slot}`}
+                    value={panel.headline}
+                    onChange={(e) => setHeadlineEdit(panel.slot, e.target.value)}
+                    placeholder="Headline"
+                  />
+                  <button
+                    type="button"
+                    className="panel-move panel-up"
+                    aria-label={`Move panel ${panel.slot} up`}
+                    title={`Move panel ${panel.slot} up`}
+                    onClick={() => movePanel(panel.slot, -1)}
+                    disabled={panel.slot === 1}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-move panel-down"
+                    aria-label={`Move panel ${panel.slot} down`}
+                    title={`Move panel ${panel.slot} down`}
+                    onClick={() => movePanel(panel.slot, 1)}
+                    disabled={panel.slot === renderContent.slots.length}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-remove"
+                    aria-label={`Remove panel ${panel.slot}`}
+                    title={`Remove panel ${panel.slot}`}
+                    onClick={() => removePanel(panel.slot)}
+                    disabled={renderContent.slots.length <= 3}
+                  >
+                    ×
+                  </button>
+                  {(panel.type === "stat" ||
+                    panel.type === "proof" ||
+                    panel.type === "cta" ||
+                    panel.type === "compare") && (
+                    <div className="panel-fields">
+                      {panel.type === "stat" && (
+                        <>
+                          <input
+                            aria-label={`Stat value for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.value ?? panel.value}
+                            onChange={(e) => setFieldEdit(panel.slot, "value", e.target.value)}
+                            placeholder="Value"
+                          />
+                          <input
+                            aria-label={`Stat label for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.label ?? panel.label}
+                            onChange={(e) => setFieldEdit(panel.slot, "label", e.target.value)}
+                            placeholder="Label"
+                          />
+                        </>
+                      )}
+                      {panel.type === "proof" && (
+                        <>
+                          <input
+                            aria-label={`Quote for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.quote ?? panel.quote ?? ""}
+                            onChange={(e) => setFieldEdit(panel.slot, "quote", e.target.value)}
+                            placeholder="Quote"
+                          />
+                          <input
+                            aria-label={`Source for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.source ?? panel.source ?? ""}
+                            onChange={(e) => setFieldEdit(panel.slot, "source", e.target.value)}
+                            placeholder="Source"
+                          />
+                        </>
+                      )}
+                      {panel.type === "cta" && (
+                        <>
+                          <input
+                            aria-label={`CTA line for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.line ?? panel.line}
+                            onChange={(e) => setFieldEdit(panel.slot, "line", e.target.value)}
+                            placeholder="Line"
+                          />
+                          <input
+                            aria-label={`CTA subline for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.sub ?? panel.sub ?? ""}
+                            onChange={(e) => setFieldEdit(panel.slot, "sub", e.target.value)}
+                            placeholder="Sub"
+                          />
+                        </>
+                      )}
+                      {panel.type === "compare" && (
+                        <>
+                          <input
+                            aria-label={`Before label for panel ${panel.slot}`}
+                            value={
+                              panelEdits[panel.slot]?.beforeLabel ?? panel.beforeLabel
+                            }
+                            onChange={(e) =>
+                              setFieldEdit(panel.slot, "beforeLabel", e.target.value)
+                            }
+                            placeholder="Before label"
+                          />
+                          <input
+                            aria-label={`After label for panel ${panel.slot}`}
+                            value={panelEdits[panel.slot]?.afterLabel ?? panel.afterLabel}
+                            onChange={(e) =>
+                              setFieldEdit(panel.slot, "afterLabel", e.target.value)
+                            }
+                            placeholder="After label"
+                          />
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div className="row">
+                <button
+                  type="button"
+                  onClick={addPanel}
+                  disabled={renderContent.slots.length >= 10}
+                >
+                  Add panel
+                </button>
+              </div>
+            </fieldset>
+            {selectedPanel?.type === "feature" && (
+              <IconPicker
+                value={selectedPanel.icon ?? null}
+                onChange={(name) => setFieldEdit(selectedSlot, "icon", name ?? "")}
+              />
+            )}
+          </div>
+        </details>
+
+        <details
+          className="section"
+          open={sections.export}
+          onToggle={(event) => toggleSection("export", event.currentTarget.open)}
+        >
+          <summary>
+            <span>Export</span>
+            <span className="muted small">Sizes and totals</span>
+          </summary>
+          <div className="section-body">
+            <fieldset className="field">
+              <legend>Export sizes</legend>
+              {TARGETS[store].map((target) => (
+                <label key={target.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={sizeIds.includes(target.id)}
+                    onChange={() => toggleSize(target.id)}
+                  />
+                  {target.label}
+                </label>
+              ))}
+            </fieldset>
+            <p className="muted small">
+              {screens.length === 0
+                ? "Add screenshots to see the asset count."
+                : `${renderContent.slots.length} panels × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}.`}
+            </p>
+          </div>
+        </details>
       </section>
 
       <section className="studio-stage" data-mode={tileMode}>
@@ -1279,8 +1399,16 @@ export default function SetBuilder() {
             <div className="stage-toolbar">
               <div className="stage-heading">
                 <p className="stage-kicker">
-                  <span className="badge">Slot {selectedSlot}</span>
-                  <span className="muted small"> · {selectedTypeLabel}</span>
+                  <span
+                    className={`badge${
+                      selectedPanel?.type === "app" || selectedPanel?.type === "cta"
+                        ? " badge-accent"
+                        : ""
+                    }`}
+                  >
+                    {selectedPanel ? PANEL_BADGES[selectedPanel.type] : "Panel"}
+                  </span>
+                  <span className="muted small"> · Slot {selectedSlot} · {selectedTypeLabel}</span>
                 </p>
                 <h2 className="stage-title">
                   {selectedPanel?.headline ?? "Your screenshots, made store-ready"}
@@ -1319,7 +1447,9 @@ export default function SetBuilder() {
                 <p className="stage-descriptor">
                   {selectedRead?.descriptors.summary ??
                     (selectedPanel
-                      ? `${selectedTypeLabel} panel — drawn on the theme background, no screenshot needed.`
+                      ? selectedPanel.type === "app"
+                        ? "App panel — preview from your screenshot."
+                        : "Type panel — no screenshot"
                       : "Add screenshots to build a set.")}
                 </p>
                 {selectedRead?.reasons[0] && <p className="muted small">{selectedRead.reasons[0]}</p>}
@@ -1400,6 +1530,7 @@ export default function SetBuilder() {
                 const lint = lintCopy(headline, profile);
                 const read =
                   slot && slot.type === "app" ? byId.get(slot.screenId ?? "") : undefined;
+                const type = slot?.type ?? "app";
                 const selected = selectedSlot === preview.slot;
                 return (
                   <article
@@ -1411,9 +1542,14 @@ export default function SetBuilder() {
                     onClick={() => setSelectedSlot(preview.slot)}
                   >
                     <div className="tile-head">
-                      <span className="badge">Slot {preview.slot}</span>
+                      <span
+                        className={`badge${type === "app" || type === "cta" ? " badge-accent" : ""}`}
+                      >
+                        {PANEL_BADGES[type]}
+                      </span>
                       <span className="muted small tile-summary">
-                        {read ? read.descriptors.summary : "not analysed"}
+                        Slot {preview.slot} ·{" "}
+                        {read?.descriptors.summary ?? "Type panel — no screenshot"}
                       </span>
                       <button
                         type="button"
@@ -1478,6 +1614,7 @@ export default function SetBuilder() {
                 </ul>
               </div>
             )}
+            <AdSlot enabled={adsEnabled()} />
           </>
         )}
       </section>
@@ -1503,6 +1640,38 @@ export default function SetBuilder() {
               : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
         </button>
       </div>
+
+      {headerTarget
+        ? createPortal(
+            <>
+              <button
+                type="button"
+                className="header-action"
+                onClick={() => void saveProject()}
+                disabled={screens.length === 0 || projectBusy}
+                title="Saves the screenshots, headlines, look and taste as one JSON file. Nothing is uploaded."
+              >
+                Save project
+              </button>
+              <label
+                className="file header-action"
+                title="Open a shotwright-project.json saved earlier"
+              >
+                Open project
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.currentTarget.value = "";
+                    void openProject(file);
+                  }}
+                />
+              </label>
+            </>,
+            headerTarget,
+          )
+        : null}
 
       {tuning && orderedScreens[0] ? (
         <TasteFlow

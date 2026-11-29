@@ -1,11 +1,13 @@
 /**
- * Proof panel — a user-typed quote/rating plus an attributed source. Never generated.
+ * Proof panel — an oversized vector quote mark, the quote and its source.
+ * The quote/source fields are user-typed; the generated headline is a safe fallback.
  */
 
 import { drawFitted } from "../text";
 import { FONT_TEXT } from "../fonts";
 import { withAlpha } from "../color";
 import { captionSink } from "../../templates/util";
+import { edgeMarks, fillArtboard, quoteMark, ring, rule, starRow } from "./decor";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { PanelStyleOverride } from "../../schema/style";
@@ -23,21 +25,29 @@ export function renderProof(
   const pad = 96 * s;
 
   ctx.save();
-  ctx.fillStyle = theme.bg;
-  ctx.fillRect(0, 0, width, height);
+  fillArtboard(ctx, spec);
+  edgeMarks(ctx, spec);
+  ring(ctx, spec, width / 2, height * 0.5, Math.min(width * 0.44, height * 0.3), 0.12);
+  rule(ctx, spec, height * 0.16, pad, width - pad, 0.12);
+  rule(ctx, spec, height * 0.88, pad, width - pad, 0.12);
 
-  ctx.fillStyle = withAlpha(theme.accent, 0.08);
-  ctx.fillRect(0, 0, width, height * 0.30);
+  quoteMark(
+    ctx,
+    width / 2,
+    height * 0.31,
+    240 * s,
+    withAlpha(theme.accent, 0.42),
+  );
 
-  const quote = panel.quote ?? null;
-  const source = panel.source ?? null;
+  const quote = panel.quote?.trim() ? panel.quote : panel.headline;
+  const source = panel.source?.trim() ? panel.source : panel.subhead;
 
   if (quote) {
     const quoteBox = {
       x: pad,
-      y: height * 0.10,
+      y: height * 0.4,
       w: width - pad * 2,
-      h: height * 0.20,
+      h: height * 0.28,
     };
     drawFitted(
       ctx,
@@ -47,20 +57,21 @@ export function renderProof(
       {
         min: 28 * s,
         max: 110 * s,
-        maxLines: 4,
+        maxLines: 5,
         color: theme.fg,
         onMeasure: captionSink(spec, quoteBox.x, quoteBox.y),
       },
     );
   }
 
+  starRow(ctx, spec, width / 2, height * 0.74, 44 * s);
+
   if (source) {
-    const sourceTop = quote ? height * 0.32 : height * 0.14;
     const sourceBox = {
       x: pad,
-      y: sourceTop,
+      y: height * 0.79,
       w: width - pad * 2,
-      h: height * 0.10,
+      h: height * 0.08,
     };
     drawFitted(
       ctx,

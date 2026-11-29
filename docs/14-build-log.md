@@ -740,3 +740,11 @@ npm run check:perf                # first result, export, 4x CPU and 3-cycle mem
 
 `scripts/zip-check.mjs` is the important one: it proves the product's only output is
 pixel-exact and alpha-free in the browser that users actually run.
+
+### UI overhaul U3 + U4 (2026-11-29) — combined commit
+
+U3: every tile and the stage now carry a type badge (APP/STATEMENT/FEATURE/STAT/PROOF/COMPARE/CTA); accent colour for app and CTA, neutral otherwise. "not analysed" is gone; non-app panels read "Type panel — no screenshot". statement/proof/cta/feature/stat were rebuilt around a shared vector decor.ts field so ink spans the full canvas; decoration is paths only, captions still go through captionSink. 	ests/panels-render.test.ts gains 12 ink-geometry assertions (span >= 55% or centred mass 45–55%) at both export sizes. Play text-area ratio stays <= 20%.
+
+U4: the rail is four failure-safe localStorage-persisted <details class="section"> blocks (Set open by default; Style, Panels, Export closed). Save/Open are portalled into the studio header; the Export section keeps sizes and the asset summary. .panel-row uses the six-column grid from 4.4 with a full-width headline row, aria-labelled move/remove buttons and a panel-fields row. Sliders, focus rings and theme tokens are styled in both themes. IconPicker is wired to the selected feature panel's icon; LogoUpload and BackgroundPicker are intentionally not rendered on the build route — neither has a wired render path, and no no-op control should be visible. The reserved ad slot moved into the scrollable stage flow so a tall preview cannot make its rect overlap a screenshot.
+
+Verification: typecheck clean; 428 tests pass (up from 416); production build succeeds. All 13 headless checks pass unchanged. ui-layout-check.mjs passes A1–A8 at 1440×900 and 1280×720, including fresh-section state, grid panel rows, no stale copy, no contiguous empty artboard band, and no overlapping visible controls. out/ui-layout-*-panels.png records the aligned panel editor. Stage preview is ~206–216 px wide at 1280×720 with the inspector beside it; the filmstrip remains mounted in both modes (stage scrolls on short viewports).

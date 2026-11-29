@@ -1,12 +1,14 @@
 /**
- * Feature panel — headline plus an icon over the theme background.
- * No screenshot: the copy carries the panel.
+ * Feature panel — headline plus a large vector icon over a full-canvas field.
+ * No screenshot: the copy and the icon carry the panel.
  */
 
 import { drawFitted } from "../text";
 import { FONT_TEXT } from "../fonts";
 import { withAlpha } from "../color";
 import { captionSink } from "../../templates/util";
+import { drawIcon } from "../../icons/lucide";
+import { edgeMarks, fillArtboard, ring, rule } from "./decor";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { PanelStyleOverride } from "../../schema/style";
@@ -23,17 +25,27 @@ export function renderFeature(
   const pad = 96 * s;
 
   ctx.save();
-  ctx.fillStyle = theme.bg;
-  ctx.fillRect(0, 0, width, height);
+  fillArtboard(ctx, spec);
+  edgeMarks(ctx, spec);
 
-  ctx.fillStyle = withAlpha(theme.accent, 0.10);
-  ctx.fillRect(0, 0, width, height * 0.26);
+  const icon = panel.icon ?? "star";
+  const iconSize = 200 * s;
+  ring(ctx, spec, width / 2, height * 0.23, iconSize * 0.82, 0.18);
+  drawIcon(
+    ctx,
+    icon,
+    iconSize,
+    theme.accent,
+    width / 2 - iconSize / 2,
+    height * 0.23 - iconSize / 2,
+  );
+  rule(ctx, spec, height * 0.35, pad, width - pad, 0.14);
 
   const head = {
     x: pad,
-    y: height * 0.10,
+    y: height * 0.4,
     w: width - pad * 2,
-    h: height * 0.18,
+    h: height * 0.24,
   };
 
   drawFitted(
@@ -50,27 +62,12 @@ export function renderFeature(
     },
   );
 
-  const icon = panel.icon ?? "★";
-  const iconBox = {
-    x: pad,
-    y: head.y + head.h + 24 * s,
-    w: head.w,
-    h: 64 * s,
-  };
-  ctx.save();
-  ctx.fillStyle = theme.accent;
-  ctx.font = `${700} ${48 * s}px ${FONT_TEXT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(icon, iconBox.x + iconBox.w / 2, iconBox.y + iconBox.h / 2);
-  ctx.restore();
-
   if (panel.subhead) {
     const sub = {
       x: pad,
-      y: iconBox.y + iconBox.h + 20 * s,
+      y: height * 0.66,
       w: head.w,
-      h: height * 0.10,
+      h: height * 0.12,
     };
     drawFitted(
       ctx,
@@ -86,6 +83,15 @@ export function renderFeature(
       },
     );
   }
+
+  // Three quiet dots anchor the lower field without adding copy.
+  ctx.fillStyle = withAlpha(theme.accent, 0.45);
+  for (const dx of [-1, 0, 1]) {
+    ctx.beginPath();
+    ctx.arc(width / 2 + dx * 28 * s, height * 0.83, 9 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  rule(ctx, spec, height * 0.92, pad, width - pad, 0.12);
 
   ctx.restore();
 }

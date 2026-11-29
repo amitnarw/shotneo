@@ -1,11 +1,13 @@
 /**
- * Stat panel — big user-typed value plus a label. Never generated.
+ * Stat panel — a user-typed value at 45–60% of canvas height with its label
+ * beneath, on a full-canvas vector field.
  */
 
 import { drawFitted } from "../text";
 import { FONT_TEXT } from "../fonts";
 import { withAlpha } from "../color";
 import { captionSink } from "../../templates/util";
+import { fillArtboard, ring, rule } from "./decor";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { PanelStyleOverride } from "../../schema/style";
@@ -23,17 +25,26 @@ export function renderStat(
   const pad = 96 * s;
 
   ctx.save();
-  ctx.fillStyle = theme.bg;
-  ctx.fillRect(0, 0, width, height);
+  fillArtboard(ctx, spec);
 
-  ctx.fillStyle = withAlpha(theme.accent, 0.10);
-  ctx.fillRect(0, 0, width, height * 0.28);
+  // Full-height tick marks keep the field from reading as empty space.
+  ctx.fillStyle = withAlpha(theme.accent, 0.24);
+  for (let i = 0; i <= 16; i++) {
+    const y = (height * i) / 16;
+    const tick = (i % 4 === 0 ? 34 : 16) * s;
+    ctx.fillRect(pad - tick, y, tick, Math.max(2, 3 * s));
+    ctx.fillRect(width - pad, y, tick, Math.max(2, 3 * s));
+  }
+
+  ring(ctx, spec, width / 2, height * 0.5, Math.min(width * 0.44, height * 0.29), 0.14);
+  rule(ctx, spec, height * 0.2, pad, width - pad, 0.12);
+  rule(ctx, spec, height * 0.83, pad, width - pad, 0.12);
 
   const valueBox = {
     x: pad,
-    y: height * 0.10,
+    y: height * 0.26,
     w: width - pad * 2,
-    h: height * 0.22,
+    h: height * 0.5,
   };
 
   drawFitted(
@@ -43,7 +54,7 @@ export function renderStat(
     valueBox,
     {
       min: 48 * s,
-      max: 200 * s,
+      max: 260 * s,
       maxLines: 2,
       color: theme.fg,
       onMeasure: captionSink(spec, valueBox.x, valueBox.y),
@@ -52,9 +63,9 @@ export function renderStat(
 
   const labelBox = {
     x: pad,
-    y: valueBox.y + valueBox.h + 24 * s,
+    y: height * 0.79,
     w: valueBox.w,
-    h: height * 0.12,
+    h: height * 0.09,
   };
 
   drawFitted(

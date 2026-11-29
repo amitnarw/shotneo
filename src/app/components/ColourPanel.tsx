@@ -14,18 +14,6 @@ interface ColourPanelProps {
   onChange(colour: ColourStyle): void;
 }
 
-function swatchBox(color: string): React.CSSProperties {
-  return {
-    backgroundColor: color,
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    border: "1px solid rgba(0,0,0,0.12)",
-    display: "inline-block",
-    cursor: "pointer",
-  };
-}
-
 export default function ColourPanel({
   colour: colourProp,
   onChange,
@@ -47,16 +35,12 @@ export default function ColourPanel({
 
   return (
     <section className="panel" aria-label="Colour">
-      <div className="row">
-        <h2 style={{ margin: 0, fontSize: 17, letterSpacing: "-0.01em" }}>
-          Colour
-        </h2>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
-          Adapt or manual
-        </span>
+      <div className="panel-heading">
+        <h2>Colour</h2>
+        <span className="muted small">Adapt or manual</span>
       </div>
 
-      <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 12 }}>
+      <div className="radio-row">
         <input
           id="colour-mode-adapt"
           type="radio"
@@ -67,9 +51,7 @@ export default function ColourPanel({
             emit();
           }}
         />
-        <label htmlFor="colour-mode-adapt" style={{ fontSize: 12, cursor: "pointer" }}>
-          Adapt to app palette
-        </label>
+        <label htmlFor="colour-mode-adapt">Adapt to app palette</label>
         <input
           id="colour-mode-manual"
           type="radio"
@@ -80,18 +62,17 @@ export default function ColourPanel({
             emit();
           }}
         />
-        <label htmlFor="colour-mode-manual" style={{ fontSize: 12, cursor: "pointer" }}>
-          Manual colours
-        </label>
+        <label htmlFor="colour-mode-manual">Manual colours</label>
       </div>
 
       {mode === "manual" && (
         <>
-          <div className="field">
-            <label>Headline</label>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <label className="field">
+            <span>Headline</span>
+            <span className="colour-row">
               <input
                 type="color"
+                aria-label="Headline colour picker"
                 value={headline || "#000000"}
                 onChange={(e) => {
                   setHeadline(e.target.value);
@@ -100,6 +81,7 @@ export default function ColourPanel({
               />
               <input
                 type="text"
+                aria-label="Headline colour hex"
                 value={headline}
                 maxLength={7}
                 placeholder="#000000"
@@ -107,17 +89,21 @@ export default function ColourPanel({
                   setHeadline(e.target.value);
                   emit();
                 }}
-                style={{ flex: 1, fontSize: 12, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
+                className="hex-input"
               />
-              <span style={swatchBox(headline || "#000000")} />
-            </div>
-          </div>
+              <span
+                className="colour-swatch"
+                style={{ backgroundColor: headline || "#000000" }}
+              />
+            </span>
+          </label>
 
-          <div className="field">
-            <label>Accent</label>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <label className="field">
+            <span>Accent</span>
+            <span className="colour-row">
               <input
                 type="color"
+                aria-label="Accent colour picker"
                 value={accent || "#7c6cf0"}
                 onChange={(e) => {
                   setAccent(e.target.value);
@@ -126,6 +112,7 @@ export default function ColourPanel({
               />
               <input
                 type="text"
+                aria-label="Accent colour hex"
                 value={accent}
                 maxLength={7}
                 placeholder="#7c6cf0"
@@ -133,17 +120,21 @@ export default function ColourPanel({
                   setAccent(e.target.value);
                   emit();
                 }}
-                style={{ flex: 1, fontSize: 12, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
+                className="hex-input"
               />
-              <span style={swatchBox(accent || "#7c6cf0")} />
-            </div>
-          </div>
+              <span
+                className="colour-swatch"
+                style={{ backgroundColor: accent || "#7c6cf0" }}
+              />
+            </span>
+          </label>
 
-          <div className="field">
-            <label>Background base</label>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <label className="field">
+            <span>Background base</span>
+            <span className="colour-row">
               <input
                 type="color"
+                aria-label="Background colour picker"
                 value={backgroundBase || "#ffffff"}
                 onChange={(e) => {
                   setBackgroundBase(e.target.value);
@@ -152,6 +143,7 @@ export default function ColourPanel({
               />
               <input
                 type="text"
+                aria-label="Background colour hex"
                 value={backgroundBase}
                 maxLength={7}
                 placeholder="#ffffff"
@@ -159,15 +151,18 @@ export default function ColourPanel({
                   setBackgroundBase(e.target.value);
                   emit();
                 }}
-                style={{ flex: 1, fontSize: 12, fontFamily: "ui-monospace, SFMono-Regular, monospace" }}
+                className="hex-input"
               />
-              <span style={swatchBox(backgroundBase || "#ffffff")} />
-            </div>
-          </div>
+              <span
+                className="colour-swatch"
+                style={{ backgroundColor: backgroundBase || "#ffffff" }}
+              />
+            </span>
+          </label>
         </>
       )}
 
-      <p className="muted small" style={{ marginTop: 10 }}>
+      <p className="muted small">
         In adapt mode, colours come from the app's palette. Manual overrides the
         headline, accent, and background base per export.
       </p>

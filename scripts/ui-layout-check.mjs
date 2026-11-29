@@ -10,6 +10,8 @@
  * A4 equal tile heights per row (grid mode)
  * A5 fixed caption space on every tile
  * A6 exactly one selected tile with a visible outline
+ * A7 only the Set section is open on fresh localStorage, and .panel-row is a grid
+ * A8 no tile says "not analysed" and no tile artboard has a large empty band
  *
  * Dev tool only: not part of the app. Writes review screenshots to out/.
  */
@@ -147,6 +149,9 @@ try {
     });
     await cdp.send("Page.navigate", { url: URL + "#/build" });
     await sleep(2500);
+    // Every viewport starts from the same fresh-storage state as a first visit.
+    await evaluate(cdp, `(() => { localStorage.clear(); location.reload(); return "reloading"; })()`);
+    await sleep(2500);
     const sample = await evaluate(cdp, loadSample);
     assert(sample === "ready", `${view.name}: sample renders six previews`, sample);
 
@@ -262,6 +267,169 @@ try {
       JSON.stringify(tiles),
     );
 
+    const sections = await evaluate(
+      cdp,
+      `(() => {
+        const all = [...document.querySelectorAll("details.section")];
+        return {
+          count: all.length,
+          open: all.filter((d) => d.open).map((d) => (d.querySelector("summary")?.textContent || "").trim()),
+          stored: localStorage.getItem("shotwright.ui.sections"),
+        };
+      })()`,
+    );
+    assert(
+      sections.count === 4 &&
+        sections.open.length === 1 &&
+        /Set/.test(sections.open[0] ?? ""),
+      `${view.name}: A7 only Set is open on fresh localStorage`,
+      JSON.stringify(sections),
+    );
+
+    const panelRow = await evaluate(
+      cdp,
+      `(async () => {
+        const summary = [...document.querySelectorAll("details.section summary")].find(
+          (s) => /Panels/.test(s.textContent || ""),
+        );
+        if (!summary) return { error: "no Panels section" };
+        summary.click();
+        await new Promise((r) => setTimeout(r, 100));
+        const row = document.querySelector(".panel-row");
+        return {
+          display: row ? getComputedStyle(row).display : null,
+          rows: document.querySelectorAll(".panel-row").length,
+        };
+      })()`,
+    );
+    assert(
+      panelRow.display === "grid" && panelRow.rows === 6,
+      `${view.name}: A7 panel rows use the grid layout`,
+      JSON.stringify(panelRow),
+    );
+
+    await evaluate(cdp, `(() => {
+      const rail = document.querySelector(".controls");
+      const row = document.querySelector(".panel-row");
+      if (rail && row) {
+        rail.scrollTop += row.getBoundingClientRect().top - rail.getBoundingClientRect().top - 24;
+      }
+      return "ok";
+    })()`);
+    const panelsShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(
+      `out/ui-layout-${view.name}-panels.png`,
+      Buffer.from(panelsShot.data, "base64"),
+    );
+    console.log(`wrote out/ui-layout-${view.name}-panels.png`);
+
+    const stale = await evaluate(
+      cdp,
+      `[...document.querySelectorAll(".tile")].filter((t) => /not analysed/i.test(t.textContent || "")).length`,
+    );
+    assert(
+      stale === 0,
+      `${view.name}: A8 no tile says "not analysed"`,
+      `${stale} stale tiles`,
+    );
+
+    // Sample the rendered pixels: a contiguous run of four near-uniform bands
+    // out of eight is a visibly empty artboard, not a designed composition.
+    const emptyBands = await evaluate(
+      cdp,
+      `(async () => {
+        const out = [];
+        for (const img of [...document.querySelectorAll(".tiles img")]) {
+          try { await img.decode(); } catch { return [{ error: "decode failed" }]; }
+          const canvas = document.createElement("canvas");
+          canvas.width = 64;
+          canvas.height = 128;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, 64, 128);
+          const data = ctx.getImageData(0, 0, 64, 128).data;
+          const avgs = [];
+          const spreads = [];
+          for (let by = 0; by < 128; by += 16) {
+            let sum = 0, n = 0, min = 255, max = 0;
+            for (let y = by; y < by + 16; y++) {
+              for (let x = 0; x < 64; x += 2) {
+                const i = (y * 64 + x) * 4;
+                const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                sum += lum; n++;
+                min = Math.min(min, lum); max = Math.max(max, lum);
+              }
+            }
+            avgs.push(sum / n);
+            spreads.push(max - min);
+          }
+          const mean = avgs.reduce((a, b) => a + b, 0) / avgs.length;
+          let run = 0, longest = 0;
+          for (let i = 0; i < avgs.length; i++) {
+            const quiet = Math.abs(avgs[i] - mean) < 6 && spreads[i] < 14;
+            run = quiet ? run + 1 : 0;
+            longest = Math.max(longest, run);
+          }
+          out.push(longest);
+        }
+        return out;
+      })()`,
+    );
+    assert(
+      Array.isArray(emptyBands) &&
+        emptyBands.length === 6 &&
+        emptyBands.every((n) => typeof n === "number" && n < 4),
+      `${view.name}: A8 no tile has a contiguous empty region`,
+      JSON.stringify(emptyBands),
+    );
+
+    const overlaps = await evaluate(
+      cdp,
+      `(() => {
+        const intersect = (r, b) => ({
+          left: Math.max(r.left, b.left), right: Math.min(r.right, b.right),
+          top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom),
+        });
+        // Clip to the viewport and to every scrolling ancestor: a rail element
+        // scrolled out of view is not "overlapping" the stage beside it.
+        const visible = (e) => {
+          let r = intersect(e.getBoundingClientRect(), {
+            left: 0, right: innerWidth, top: 0, bottom: innerHeight,
+          });
+          let p = e.parentElement;
+          while (p) {
+            const st = getComputedStyle(p);
+            if (/(auto|scroll|hidden)/.test(st.overflowY + st.overflowX)) {
+              r = intersect(r, p.getBoundingClientRect());
+            }
+            p = p.parentElement;
+          }
+          return r;
+        };
+        const els = [...document.querySelectorAll('button, input, select, textarea, a[href]')]
+          .map((e) => ({ e, r: visible(e) }))
+          .filter(({ r }) => r.right - r.left > 1 && r.bottom - r.top > 1);
+        const bad = [];
+        for (let i = 0; i < els.length; i++) {
+          for (let j = i + 1; j < els.length; j++) {
+            const a = els[i].r;
+            const b = els[j].r;
+            const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (dx > 1 && dy > 1) {
+              const name = (e) => e.tagName + "." + e.className + "#" + (e.getAttribute("aria-label") || (e.textContent || "").trim().slice(0, 20));
+              bad.push({ a: name(els[i].e), b: name(els[j].e), dx: Math.round(dx), dy: Math.round(dy) });
+            }
+          }
+        }
+        return bad.slice(0, 5);
+      })()`,
+    );
+    assert(
+      Array.isArray(overlaps) && overlaps.length === 0,
+      `${view.name}: A7 no overlapping interactive controls`,
+      JSON.stringify(overlaps),
+    );
+
     const arrows = await evaluate(
       cdp,
       `(async () => {
@@ -279,7 +447,11 @@ try {
     );
     assert(arrows === "moved", `${view.name}: ArrowRight moves the selection`, arrows);
 
-    await evaluate(cdp, `(() => {
+    await evaluate(cdp, `(async () => {
+      const panels = [...document.querySelectorAll("details.section")].find(
+        (d) => /Panels/.test((d.querySelector("summary")?.textContent || "")),
+      );
+      if (panels?.open) panels.open = false;
       const rail = document.querySelector(".controls");
       if (rail) rail.scrollTop = 0;
       const stage = document.querySelector(".studio-stage");

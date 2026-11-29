@@ -3,9 +3,9 @@ import type { Sponsor } from "../ads";
 /**
  * The display slot.
  *
- * A reserved rectangle in normal flow, below the tool. It is never absolutely
- * positioned and never rendered inside the preview grid, so an ad cannot cover a
- * screenshot the user is judging. The current build loads no ad network at all.
+ * A reserved rectangle in normal flow, below the preview grid (inside the build
+ * stage on the build route). It is never absolutely positioned, so an ad cannot
+ * cover a screenshot the user is judging. The current build loads no ad network.
  */
 export default function AdSlot({ enabled }: { enabled: boolean }) {
   if (!enabled) return null;

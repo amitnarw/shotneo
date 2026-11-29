@@ -1,12 +1,13 @@
 /**
- * Statement panel — big centered type over the theme background.
- * No screenshot: the copy carries the panel.
+ * Statement panel — vertically centred display type over a full-canvas field.
+ * No screenshot: the copy carries the panel. Decoration is vector only.
  */
 
 import { drawFitted } from "../text";
 import { FONT_TEXT } from "../fonts";
 import { withAlpha } from "../color";
 import { captionSink } from "../../templates/util";
+import { edgeMarks, fillArtboard, ring, rule } from "./decor";
 import type { Ctx2D } from "../frames";
 import type { ContentSlot } from "../../schema/content";
 import type { PanelStyleOverride } from "../../schema/style";
@@ -23,24 +24,29 @@ export function renderStatement(
   const pad = 96 * s;
 
   ctx.save();
-  ctx.fillStyle = theme.bg;
-  ctx.fillRect(0, 0, width, height);
+  fillArtboard(ctx, spec);
+  edgeMarks(ctx, spec);
 
-  // Contrast scrim across the top third so the headline reads on any background.
-  ctx.fillStyle = withAlpha(theme.isDark ? "#ffffff" : "#000000", 0.08);
-  ctx.fillRect(0, 0, width, height * 0.30);
+  // An oversized vector lockup behind the type keeps the whole field alive.
+  ring(ctx, spec, width / 2, height * 0.5, Math.min(width * 0.42, height * 0.28), 0.22);
+  ring(ctx, spec, width / 2, height * 0.5, Math.min(width * 0.28, height * 0.19), 0.1);
+  rule(ctx, spec, height * 0.2, pad, width - pad);
+  rule(ctx, spec, height * 0.8, pad, width - pad);
 
   const head = {
     x: pad,
-    y: height * 0.10,
+    y: height * 0.36,
     w: width - pad * 2,
-    h: height * 0.20,
+    h: height * 0.26,
   };
+
+  ctx.fillStyle = withAlpha(theme.bg, 0.06);
+  ctx.fillRect(pad, head.y - 20 * s, head.w, head.h + 40 * s);
 
   drawFitted(
     ctx,
     panel.headline,
-    { family: FONT_TEXT, weight: 800, fontSize: 170, lineHeight: 1.02, align: "center" },
+    { family: FONT_TEXT, weight: 800, fontSize: 170, lineHeight: 1.04, align: "center" },
     head,
     {
       min: 40 * s,
@@ -54,9 +60,9 @@ export function renderStatement(
   if (panel.subhead) {
     const sub = {
       x: pad,
-      y: head.y + head.h * 0.62,
+      y: height * 0.66,
       w: head.w,
-      h: height * 0.12,
+      h: height * 0.1,
     };
     drawFitted(
       ctx,

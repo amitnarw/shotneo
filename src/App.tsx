@@ -78,6 +78,7 @@ export default function App() {
                 Upload screenshots, get store-ready images. Everything runs in your browser.
               </p>
             </div>
+            <div id="studio-header-actions" className="studio-header-actions" />
             <MastheadNav route={route} go={go} />
           </header>
           <SetBuilder />
@@ -104,7 +105,7 @@ export default function App() {
       )}
 
       <SponsorSlot sponsor={SPONSOR} />
-      <AdSlot enabled={adsEnabled()} />
+      <AdSlot enabled={route !== "build" && adsEnabled()} />
 
       <footer className="muted small">
         Store sizes verified November 2026 — see <code>docs/03-store-specs.md</code>. Images

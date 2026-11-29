@@ -45,16 +45,17 @@ export default function IconPicker({
 
   return (
     <section className="panel" aria-label="Icon picker">
-      <div className="row">
-        <h2 style={{ margin: 0, fontSize: 17, letterSpacing: "-0.01em" }}>
-          Icon
-        </h2>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
-          Feature & stat panels
-        </span>
+      <div className="panel-heading">
+        <h2>Icon</h2>
+        <span className="muted small">Feature panels</span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${COLS}, 1fr)`, gap: 8 }}>
+      <div
+        className="icon-grid"
+        role="radiogroup"
+        aria-label="Icon for the selected feature panel"
+        style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
+      >
         {ICON_NAMES.map((name) => {
           const active = value === name;
           const preview = getPreview(name);
@@ -63,56 +64,30 @@ export default function IconPicker({
               key={name}
               type="button"
               role="radio"
-              aria-pressed={active}
+              aria-checked={active}
+              aria-label={name}
               onClick={() => onChange(name)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 4,
-                padding: 6,
-                border: active
-                  ? "2px solid var(--fg)"
-                  : "1px solid var(--line)",
-                borderRadius: 8,
-                background: active
-                  ? "color-mix(in srgb, var(--fg) 12%, transparent)"
-                  : "transparent",
-                cursor: "pointer",
-                minHeight: 72,
-              }}
+              className={`icon-choice${active ? " active" : ""}`}
             >
-              {preview && <img src={preview} alt={name} width={ICON_SIZE} height={ICON_SIZE} />}
-              <span style={{ fontSize: 11, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
-                {name}
-              </span>
+              {preview && <img src={preview} alt="" width={ICON_SIZE} height={ICON_SIZE} />}
+              <span className="icon-name">{name}</span>
             </button>
           );
         })}
         <button
           type="button"
           role="radio"
-          aria-pressed={value === null}
+          aria-checked={value === null}
+          aria-label="No icon"
           onClick={() => onChange(null)}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 4,
-            padding: 6,
-            border: value === null ? "2px solid var(--fg)" : "1px solid var(--line)",
-            borderRadius: 8,
-            background: value === null ? "color-mix(in srgb, var(--fg) 12%, transparent)" : "transparent",
-            cursor: "pointer",
-            minHeight: 72,
-          }}
+          className={`icon-choice${value === null ? " active" : ""}`}
         >
-          <span style={{ fontSize: 14, color: "var(--muted)" }}>—</span>
-          <span style={{ fontSize: 11, color: "var(--muted)" }}>None</span>
+          <span className="icon-none">—</span>
+          <span className="icon-name">None</span>
         </button>
       </div>
 
-      <p className="muted small" style={{ marginTop: 10 }}>
+      <p className="muted small">
         Vector icons drawn on canvas. No sprite sheets or icon fonts.
       </p>
     </section>

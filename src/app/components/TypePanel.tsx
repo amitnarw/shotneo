@@ -76,17 +76,13 @@ export default function TypePanel({
 
   return (
     <section className="panel" aria-label="Typography">
-      <div className="row">
-        <h2 style={{ margin: 0, fontSize: 17, letterSpacing: "-0.01em" }}>
-          Typography
-        </h2>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
-          Font pairing & style
-        </span>
+      <div className="panel-heading">
+        <h2>Typography</h2>
+        <span className="muted small">Font pairing &amp; style</span>
       </div>
 
-      <div className="field">
-        <label>Font pairing</label>
+      <label className="field">
+        <span>Font pairing</span>
         <select
           value={pairingId}
           onChange={(e) => {
@@ -103,11 +99,11 @@ export default function TypePanel({
             </option>
           ))}
         </select>
-      </div>
+      </label>
 
-      <div className="row" style={{ gap: 16, marginTop: 8 }}>
-        <div style={{ flex: 1 }}>
-          <label>Heading weight</label>
+      <div className="two-fields">
+        <label className="field">
+          <span>Heading weight</span>
           <select
             value={headingWeight}
             onChange={(e) => {
@@ -121,9 +117,9 @@ export default function TypePanel({
               </option>
             ))}
           </select>
-        </div>
-        <div style={{ flex: 1 }}>
-          <label>Body weight</label>
+        </label>
+        <label className="field">
+          <span>Body weight</span>
           <select
             value={bodyWeight}
             onChange={(e) => {
@@ -137,19 +133,17 @@ export default function TypePanel({
               </option>
             ))}
           </select>
-        </div>
+        </label>
       </div>
 
       {SLIDERS.map(({ key, label, min, max, step, format }) => {
         const value = key === "scale" ? scale : tracking;
         return (
-          <div className="field" key={key}>
-            <label>
+          <label className="field" key={key}>
+            <span>
               {label}
-              <span style={{ float: "right", fontSize: 11, color: "var(--muted)" }}>
-                {format(value)}
-              </span>
-            </label>
+              <span className="field-value">{format(value)}</span>
+            </span>
             <input
               type="range"
               min={min}
@@ -162,15 +156,14 @@ export default function TypePanel({
                 else setTracking(v);
                 emit();
               }}
-              style={{ width: "100%" }}
             />
-          </div>
+          </label>
         );
       })}
 
-      <div className="row" style={{ gap: 16, marginTop: 8 }}>
-        <div style={{ flex: 1 }}>
-          <label>Alignment</label>
+      <div className="two-fields">
+        <label className="field">
+          <span>Alignment</span>
           <select
             value={align}
             onChange={(e) => {
@@ -181,9 +174,9 @@ export default function TypePanel({
             <option value="left">Left</option>
             <option value="center">Center</option>
           </select>
-        </div>
-        <div style={{ flex: 1 }}>
-          <label>Case</label>
+        </label>
+        <label className="field">
+          <span>Case</span>
           <select
             value={uppercase}
             onChange={(e) => {
@@ -194,10 +187,10 @@ export default function TypePanel({
             <option value="none">None</option>
             <option value="headline">Uppercase headline</option>
           </select>
-        </div>
+        </label>
       </div>
 
-      <p className="muted small" style={{ marginTop: 10 }}>
+      <p className="muted small">
         Changes apply to all panels. Scale clamps to 85–125%, tracking to ±0.03em.
       </p>
     </section>
