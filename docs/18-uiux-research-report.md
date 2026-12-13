@@ -153,3 +153,54 @@ R12 Consistency: one "selected" treatment; labels above fields; live status line
 - Reddit quotes via search snippets (direct fetch blank); PH/G2/Capterra/Trustpilot 403.
 - web-mcp has no viewport control/file upload; mobile evidence from CDP harness.
 - Skill scripts not line-audited (contents-level only) — required before install.
+
+## Wave 2 — Agent E: psychology + flow (2026-12-13)
+
+Current flow measured (live + code): landing primary CTA below fold (y≈1132),
+3 competing paths before CTA; builder on load = **42 visible interactive
+elements (38 enabled), 75 in DOM**, upload is item 6 in the rail; headline
+editable in 3 places; export sizes hidden in a closed `<details>`; store-switch
+and shuffle silently reset edits, remove has no undo. Sample path to preview:
+2 site clicks (Build + See sample); real timings are poll upper-bounds only —
+instrument `performance.now()` in Wave 4/5.
+
+Competitor entry: ShotForge 1 click to dropzone editor (0 forced decisions);
+Screenshots.pro 1 click to preloaded demo editor; AppScreens 1 click to a
+4-path modal (≥3 clicks, decision-first); FrameShot tool-on-page (1–2 clicks).
+
+Target flow spec: landing ≤3 controls above fold, 1 decision; builder empty =
+dropzone-as-stage, store pills (Apple default, never wipe edits), 5 recommended
+template thumbs near stage, privacy line inside dropzone; **visible-on-load
+target ≤6 groups (~≤12 elements) vs 42 today** (App name/logo/style/panels/export
+minutiae auto or behind labeled disclosures per keep/remove/auto/hide table in
+Wave 2 output). After upload: 0 decisions — auto name/palette/structure/template,
+status line, headline edit + Download near stage. Targets: 2 site clicks to first
+preview; ZIP ≤5s desktop / ≤10s mobile.
+
+Psychology placements: persistent 1-2-3 stepper on stage header (fills as steps
+complete); first-preview peak = status pulse naming screens+settings; download
+peak-end = success panel (ZIP name, folders/sizes, "no alpha · exact pixels ✓",
+Download again / Make another set, next-step line, no signup gate); pre-export
+checklist separates blocking vs warning before render; 5s Undo for
+remove/shuffle/store-switch; errors inline at dropzone with the fix.
+
+**Apple size conflict RESOLVED (Agent E, Apple official page):** required slot =
+Dynamic Island medium class — **1179×2556 or 1206×2622**; large class
+(1260×2736 / 1290×2796 / 1320×2868) accepted-optional. Inch labels dropped.
+Shotneo specs table/code are already correct, but builder defaults export
+1320+1179 and **omit 1206×2622**, and landing copy leads with 1320×2868.
+Recommendation: default ZIP includes both 1206×2622 (Required) and 1320×2868
+(Large) folders + README slot mapping; never call 1320 "required".
+Source: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+
+## Gate 1 — skills installed (user approved safe set, 2026-12-13)
+
+Project-local `.opencode/skills/`, verified live in-session:
+- `frontend-design` — Anthropic official, Apache-2.0, instructions-only. Loads ✓.
+- `web-design-guidelines` — Vercel Labs v1.1.0, pinned refs (SHA-256 in SKILL.md).
+  License: MIT per repo README `## License` (no LICENSE file; GitHub API license null).
+- `cro` — coreyhaines31/marketingskills v2.2.1 (single skill only), MIT repo LICENSE.
+  Includes `scripts/screen-counts.mjs` — copied, **not executed** in Gate 1.
+Not installed: ui-ux-pro-max (needs search.py audit), impeccable (heavy pilot),
+ux-designer (maybe later). Skills are guidance tier — they never outweigh
+measured evidence above.
