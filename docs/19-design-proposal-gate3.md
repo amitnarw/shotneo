@@ -30,6 +30,14 @@ exact spec and the frontend-design skill's #1 AI-default cluster.
 Dark rejected: clones rivals, repeats black-void stage, near-black+acid is
 the skill's other default cluster.
 
+## Copy rule (user, 2026-12-13 — applies to ALL user-facing text)
+
+- Simple, human language only. Nothing that sounds AI-written or like an ad.
+- Short plain words, contractions OK, no buzzwords/hype, no em-dash chains,
+  no adjective triples, no rhetorical questions, boring-clear over clever.
+- Same CTA name through the whole flow. Errors/status direct and helpful.
+- Agent G must list before→after rewrites in its report for verification.
+
 ## Tokens
 
 | Token | Hex | Role |
