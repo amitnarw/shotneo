@@ -37,10 +37,16 @@ npx wrangler pages project create shotneo   # once
 npm run deploy                           # build + wrangler pages deploy dist
 ```
 
-Custom domain: if `shotneo.com` DNS is on Cloudflare, attach it with
-`npx wrangler pages domain add shotneo.com --project-name shotneo`.
-If DNS is at another registrar, add a CNAME `shotneo.com -> shotneo.pages.dev`
-(with apex flattening if offered) and then attach the domain the same way.
+Custom domain: Wrangler v4 has no `pages domain` command. The zone must live in
+the same Cloudflare account first (dashboard → Add a site → `shotneo.com` (Free)
+→ change nameservers at the current registrar to the two Cloudflare ones). Once
+the zone is active, attach the domain in the dashboard (Pages project → Custom
+domains → Set up a custom domain) or via the API:
+`POST /accounts/{account_id}/pages/projects/shotneo/domains` with
+`{"name": "shotneo.com"}`. Pages then creates the DNS records itself.
+Note: the first `pages project create` needs `--force` on Wrangler v4
+(it otherwise delegates to Workers static assets and fails); after that,
+deploys run directly against Pages.
 Rollback: `npx wrangler pages deployment list --project-name shotneo`, then
 re-deploy any previous `dist/` build.
 
