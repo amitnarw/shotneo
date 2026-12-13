@@ -149,10 +149,10 @@ export function sampleInsights(): HTMLCanvasElement {
 
   ctx.fillStyle = "#f3f3f0";
   ctx.font = "800 96px Inter, Segoe UI, sans-serif";
-  ctx.fillText("+38%", 64, 1420);
+  ctx.fillText("Completion", 64, 1420);
   ctx.fillStyle = "#8b8b96";
   ctx.font = "400 36px Inter, Segoe UI, sans-serif";
-  ctx.fillText("completion versus last month", 64, 1472);
+  ctx.fillText("over the last eight weeks", 64, 1472);
 
   const cards: Array<[string, string]> = [
     ["Best day", "Tuesday"],

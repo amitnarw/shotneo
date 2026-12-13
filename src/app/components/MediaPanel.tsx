@@ -148,7 +148,7 @@ export default function MediaPanel({
   return (
     <section className="panel media-panel" aria-label="Media layers">
       <div className="row">
-        <h2 style={{ margin: 0, fontSize: 17, letterSpacing: "-0.01em" }}>Media</h2>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Media</p>
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
           Panel {slot} · photos and cutouts
         </span>

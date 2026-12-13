@@ -46,7 +46,7 @@ export default function IconPicker({
   return (
     <section className="panel" aria-label="Icon picker">
       <div className="panel-heading">
-        <h2>Icon</h2>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Icon</p>
         <span className="muted small">Feature panels</span>
       </div>
 

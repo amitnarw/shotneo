@@ -124,3 +124,11 @@ fix round for Agent G. Copy rule: simple human language, no AI/marketing tone.
 29. Keep: validation flow as-is (render→validate) this round — no restructure;
     show existing progress text. Re-run typecheck/test/build/bundle; new
     screenshots light+dark desktop+mobile incl. populated builder.
+30. [user] Premium UI icons: web chrome currently has NO icon system (unicode
+    ☀/☾ toggle, ✓ text glyphs, text-only buttons). Add consistent Lucide icons
+    (lucide-react tree-shaken or inline SVG) for toggle/download/upload/save/
+    open/remove/move/disclosure/success/stepper/pill checks; remove unicode
+    glyphs there. Canvas subset `src/core/icons/lucide.ts` (~45 Lucide-style
+    paths) has broken duplicates (star-half==star, image==image-minus,
+    lock==unlock, clock/layout placeholders) — fix only reachable,broken paths
+    without silently churning pixel baselines.

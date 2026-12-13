@@ -1,0 +1,23 @@
+# shotneo
+
+> shotneo (shotneo.com) is a free tool for making App Store and Google Play screenshots in your browser. No account, no watermark, and nothing is uploaded.
+
+## What shotneo exports
+
+- iPhone required size: 1206×2622 or 1179×2556 pixels
+- iPhone large size (optional): 1320×2868 pixels
+- Google Play phone screenshots: 1080×1920 pixels
+- Google Play feature graphic: 1024×500 pixels
+
+## Key facts
+
+- Free to use, with no account, no watermark, and no export limit.
+- Nothing is uploaded. Your screenshots are made in your browser tab and never leave it.
+- The builder uses phone sizes only. The checker also covers iPad and tablet sizes.
+- Store specifications checked in December 2026.
+
+## Links
+
+- shotneo: https://shotneo.com/
+- Apple screenshot specifications: https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications
+- Google Play Console preview asset requirements: https://support.google.com/googleplay/android-developer/answer/9866151?hl=en

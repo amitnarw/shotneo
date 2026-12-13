@@ -3,39 +3,159 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Theme before first paint: a saved choice wins, otherwise follow the OS.
+      // Chrome only — exported images never depend on this.
+      (function () {
+        var theme = "light";
+        try {
+          var saved = window.localStorage.getItem("shotneo.ui.theme");
+          if (saved === "light" || saved === "dark") {
+            theme = saved;
+          } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            theme = "dark";
+          }
+        } catch (e) {
+          /* storage blocked: fall through to the OS preference above */
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
+    <style>
+      /* Self-hosted fonts (public/fonts, latin subsets only — see styles.css
+         for the token roles). Declared here so text paints in the right face
+         without waiting for the bundled stylesheet. */
+      @font-face {
+        font-family: "Archivo";
+        font-style: normal;
+        font-weight: 100 900;
+        font-stretch: 62% 125%;
+        font-display: swap;
+        src: url("/fonts/archivo-variable-latin.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url("/fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url("/fonts/ibm-plex-mono-latin-600.woff2") format("woff2");
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+    </style>
+    <link rel="preload" href="/fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-mono-latin-500.woff2" as="font" type="font/woff2" crossorigin />
     <meta
       name="description"
-      content="Turn raw app screenshots into upload-ready App Store and Google Play images. Free, no account, everything rendered in your browser."
+      content="Make App Store and Google Play screenshots in your browser. Free, no account, and nothing is uploaded."
     />
-    <meta name="theme-color" content="#101016" />
+    <meta name="theme-color" content="#FFC700" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171410" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://shotneo.com/" />
-    <meta property="og:title" content="shotneo — store-ready screenshots" />
+    <meta property="og:title" content="shotneo: App Store and Google Play screenshots" />
     <meta
       property="og:description"
-      content="Turn raw app screenshots into upload-ready App Store and Google Play images. Free, no account, everything rendered in your browser."
+      content="Make App Store and Google Play screenshots in your browser. Free, no account, and nothing is uploaded."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://shotneo.com/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="shotneo — store-ready screenshots" />
-    <meta name="twitter:description" content="Turn raw app screenshots into upload-ready App Store and Google Play images." />
-    <meta property="og:image" content="/og.png" />
-    <meta name="twitter:image" content="/og.png" />
+    <meta name="twitter:title" content="shotneo: App Store and Google Play screenshots" />
+    <meta name="twitter:description" content="Make App Store and Google Play screenshots in your browser. Free, no account, and nothing is uploaded." />
+    <meta property="og:image" content="https://shotneo.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="shotneo. Store-ready screenshots for the App Store and Google Play. Everything renders in your browser. Nothing is uploaded." />
+    <meta name="twitter:image" content="https://shotneo.com/og.png" />
+    <meta name="twitter:image:alt" content="shotneo. Store-ready screenshots for the App Store and Google Play. Everything renders in your browser. Nothing is uploaded." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <title>shotneo — App Store &amp; Google Play Screenshot Generator</title>
+    <title>shotneo: App Store and Google Play screenshots</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://shotneo.com/#website",
+            "url": "https://shotneo.com/",
+            "name": "shotneo",
+            "description": "Make App Store and Google Play screenshots in your browser. Free, no account, and nothing is uploaded.",
+            "publisher": { "@id": "https://shotneo.com/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://shotneo.com/#organization",
+            "name": "shotneo",
+            "url": "https://shotneo.com/",
+            "logo": "https://shotneo.com/favicon.svg"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://shotneo.com/#app",
+            "name": "shotneo",
+            "url": "https://shotneo.com/",
+            "description": "Make App Store and Google Play screenshots in your browser. Free, no account, and nothing is uploaded.",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Web",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Exports iPhone screenshots at 1206×2622 or 1179×2556 pixels, the required size",
+              "Exports iPhone screenshots at 1320×2868 pixels, the optional large size",
+              "Exports Google Play phone screenshots at 1080×1920 pixels",
+              "Exports a Google Play feature graphic at 1024×500 pixels",
+              "Free to use, with no account, no watermark, and no export limit",
+              "Nothing is uploaded. Screenshots are made in your browser tab",
+              "Phone sizes in the builder. The checker also covers iPad and tablet sizes",
+              "Store specifications checked in December 2026"
+            ],
+            "publisher": { "@id": "https://shotneo.com/#organization" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <noscript>
       <div style="max-width:640px;margin:48px auto;font-family:system-ui,sans-serif;line-height:1.6;padding:0 20px">
-        <h1>shotneo — App Store &amp; Google Play screenshot generator</h1>
+        <h1>shotneo: App Store and Google Play screenshots</h1>
         <p>
-          Turn raw app screenshots into upload-ready App Store and Google Play images
-          (iPhone 1320×2868 / 1179×2556, Android 1080×1920, feature graphic 1024×500),
-          rendered entirely in your browser. Free, no account, nothing is uploaded.
+          Make App Store and Google Play screenshots from your phone screenshots, in your
+          browser (iPhone medium, required: 1206×2622 or 1179×2556; iPhone large, optional:
+          1320×2868; Android phone 1080×1920, feature graphic 1024×500).
+          Free, no account, nothing is uploaded.
         </p>
-        <p>Shotneo needs JavaScript to render in your browser — please enable it to build a set.</p>
+        <p>Shotneo needs JavaScript turned on to make your screenshots. Please turn it on, then reload this page.</p>
       </div>
     </noscript>
     <div id="root"></div>

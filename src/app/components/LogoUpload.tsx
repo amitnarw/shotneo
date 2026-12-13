@@ -77,7 +77,7 @@ export default function LogoUpload({ value, onChange }: LogoUploadProps) {
   return (
     <section className="panel" aria-label="Logo upload">
       <div className="row">
-        <h2 style={{ margin: 0, fontSize: 17, letterSpacing: "-0.01em" }}>Logo</h2>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Your logo</p>
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
           Shown top-left on every screenshot
         </span>

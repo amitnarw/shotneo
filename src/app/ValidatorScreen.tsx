@@ -170,39 +170,41 @@ export default function ValidatorScreen() {
 
       {items.length > 0 && (
         <section className="panel">
-          <table>
-            <thead>
-              <tr>
-                <th>File</th>
-                <th>Size</th>
-                <th>Aspect</th>
-                <th>Class</th>
-                <th>Alpha</th>
-                <th>Bytes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map(({ asset, name }, index) => {
-                const spec = findSize(store, asset.width, asset.height);
-                return (
-                  <tr key={`${name}-${index}`}>
-                    <td className="name">{name}</td>
-                    <td>
-                      {asset.width}×{asset.height}
-                    </td>
-                    <td>{formatAspect(asset.width, asset.height)}</td>
-                    <td>{spec ? spec.deviceClass : <span className="warn">not accepted</span>}</td>
-                    <td>{asset.hasAlpha ? <span className="warn">yes</span> : "no"}</td>
-                    <td>{formatBytes(asset.bytes)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="validator-scroll" style={{ overflowX: "auto", maxWidth: "100%" }}>
+            <table style={{ minWidth: 560 }}>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Size</th>
+                  <th>Aspect</th>
+                  <th>Class</th>
+                  <th>Alpha</th>
+                  <th>Bytes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map(({ asset, name }, index) => {
+                  const spec = findSize(store, asset.width, asset.height);
+                  return (
+                    <tr key={`${name}-${index}`}>
+                      <td className="name">{name}</td>
+                      <td>
+                        {asset.width}×{asset.height}
+                      </td>
+                      <td>{formatAspect(asset.width, asset.height)}</td>
+                      <td>{spec ? spec.deviceClass : <span className="warn">not accepted</span>}</td>
+                      <td>{asset.hasAlpha ? <span className="warn">yes</span> : "no"}</td>
+                      <td>{formatBytes(asset.bytes)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <p className="muted small">
-            Rendering targets for this store:{" "}
+            Sizes for this store:{" "}
             {store === "apple"
-              ? "1320×2868, 1179×2556, 2064×2752, Duo 1398×2034 / 2007×2853"
+              ? "1206×2622 or 1179×2556 (required), 1320×2868 (large), iPad 2064×2752, Duo 1398×2034 / 2007×2853"
               : "1080×1920, 1024×500 feature graphic, 2560×1600 tablet"}
             .
           </p>

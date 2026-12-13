@@ -13,32 +13,32 @@ describe("landing screen", () => {
 
   it("renders the hero", () => {
     expect(html).toContain("shotneo");
-    expect(html).toMatch(/store-ready/i);
-    expect(html).toMatch(/Turn raw app screenshots/i);
+    expect(html).toMatch(/Make App Store screenshots in one ZIP\./);
+    expect(html).toMatch(/sizes the stores ask for/i);
   });
 
   it("describes upload → review → download with no signup language", () => {
-    expect(html).toMatch(/Upload/i);
-    expect(html).toMatch(/Review/i);
-    expect(html).toMatch(/Download/i);
+    expect(html).toMatch(/Add screenshots/i);
+    expect(html).toMatch(/Pick a look/i);
+    expect(html).toMatch(/Download the ZIP/i);
     expect(html).not.toMatch(/signup/i);
     expect(html).not.toMatch(/sign ?in/i);
     expect(html).not.toMatch(/create an account/i);
   });
 
   it("says nothing leaves the device", () => {
-    expect(html).toMatch(/Nothing leaves your device/i);
+    expect(html).toMatch(/screenshots stay in this tab/i);
     expect(html).toMatch(/never leave it/i);
   });
 
-  it("links Build a set to #/build", () => {
-    expect(html).toContain("Build a set");
+  it("links the primary CTA to #/build", () => {
+    expect(html).toContain("Make a set");
     expect(html).toContain('href="#/build"');
   });
 
   it("links the standalone validator to #/validate", () => {
     expect(html).toContain('href="#/validate"');
-    expect(html).toMatch(/Check my sizes/i);
+    expect(html).toMatch(/Check sizes/i);
   });
 
   it("lists real templates", () => {
@@ -55,7 +55,11 @@ describe("landing screen", () => {
   });
 
   it("names the exact export sizes and answers common questions", () => {
+    // Required medium is led by 1206×2622; 1320×2868 is the optional large class.
+    expect(html).toContain("1206×2622");
     expect(html).toContain("1320×2868");
+    expect(html).toMatch(/iPhone medium · required/);
+    expect(html).toMatch(/iPhone large · optional/);
     expect(html).toContain("1080×1920");
     expect(html).toMatch(/Which sizes do I get\?/);
     expect(html).toMatch(/Are my screenshots uploaded anywhere\?/);

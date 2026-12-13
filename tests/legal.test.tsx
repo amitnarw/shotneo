@@ -20,7 +20,7 @@ describe("privacy page", () => {
   it("describes the one network call and its payload", () => {
     expect(html).toContain("/ai/copy");
     expect(html).toMatch(/screen summaries/i);
-    expect(html).toMatch(/does not contain images/i);
+    expect(html).toMatch(/never contains images/i);
     expect(html).toMatch(/file names/i);
     expect(html).toMatch(/only if you typed it/i);
   });
@@ -40,13 +40,13 @@ describe("device frames page", () => {
   const html = renderToStaticMarkup(<DeviceFramesPage onBack={() => {}} />);
 
   it("explains the generic shells", () => {
-    expect(html).toMatch(/generic vector shape/i);
-    expect(html).toMatch(/None of it is Apple marketing artwork/i);
+    expect(html).toMatch(/simple shape drawn in code/i);
+    expect(html).toMatch(/None of it is Apple artwork/i);
   });
 
   it("explains the Play exception", () => {
-    expect(html).toMatch(/Play is frameless/i);
-    expect(html).toMatch(/flat, hard-edged crops/i);
+    expect(html).toMatch(/Play has no frame/i);
+    expect(html).toMatch(/flat crops with no device shell/i);
   });
 
   it("disclaims affiliation", () => {

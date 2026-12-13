@@ -88,7 +88,7 @@ ctx.font = "600 24px 'Inter', sans-serif";
 const lines = [
   "Store-ready screenshots",
   "for the App Store and Google Play.",
-  "Everything renders in your browser — nothing is uploaded.",
+  "Everything renders in your browser. Nothing is uploaded.",
 ];
 let y = 374;
 for (const line of lines) {
@@ -138,11 +138,11 @@ ctx.fillText("Your app", sx + 34, sy + 96);
 
 // Big metric.
 ctx.fillStyle = "#f3f3f0";
-ctx.font = "800 40px 'Inter', sans-serif";
-ctx.fillText("+38%", sx + 34, sy + 170);
+ctx.font = "800 34px 'Inter', sans-serif";
+ctx.fillText("Completion", sx + 34, sy + 170);
 ctx.fillStyle = "#a6a6b0";
 ctx.font = "16px 'Inter', sans-serif";
-ctx.fillText("completion versus last month", sx + 34, sy + 206);
+ctx.fillText("over the last eight weeks", sx + 34, sy + 206);
 
 // Rows.
 let ry = sy + 240;

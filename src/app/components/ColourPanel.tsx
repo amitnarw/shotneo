@@ -47,7 +47,7 @@ export default function ColourPanel({
   return (
     <section className="panel" aria-label="Colour">
       <div className="panel-heading">
-        <h2>Colour</h2>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Colour</p>
         <span className="muted small">Adapt or manual</span>
       </div>
 

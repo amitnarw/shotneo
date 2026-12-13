@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { analyzeScreens } from "../core/analyze";
 import { usableScreens } from "../core/analyze/rank";
@@ -48,6 +47,17 @@ import MediaPanel from "./components/MediaPanel";
 import IconPicker from "./components/IconPicker";
 import AdSlot from "./components/AdSlot";
 import { adsEnabled } from "./ads";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CircleCheck,
+  Download,
+  FolderOpen,
+  Save,
+  Upload,
+  X,
+} from "lucide-react";
 
 interface Screen {
   id: string;
@@ -72,37 +82,59 @@ interface PendingExport {
   validation: SetValidation;
   assetCount: number;
   hasFeature: boolean;
+  folders: string[];
 }
 
 /**
  * Export targets. `section` is the console section name, copied verbatim into the
- * ZIP's README so the folder-to-slot mapping cannot be misread.
+ * ZIP's README so the folder-to-slot mapping cannot be misread. Apple dropped
+ * inch labels: the required slot is the Dynamic Island medium class (1179×2556
+ * or 1206×2622, spec apple.iphone.di-medium.1206 / .1179) and the large class
+ * (1320×2868) is optional-but-accepted — so the default Apple ZIP carries the
+ * 1206 required folder and the 1320 large folder, with 1179 as an opt-in pill.
+ * 1320 is never described as required anywhere in copy or README.
  */
-type Target = RenderTarget & { section: string };
+type Target = RenderTarget & { section: string; short: string; slot: string };
 
 const TARGETS: Record<Store, Target[]> = {
   apple: [
     {
+      id: "iphone-medium-1206",
+      label: "iPhone medium · required — 1206×2622",
+      short: "iPhone medium",
+      slot: "Required",
+      width: 1206,
+      height: 2622,
+      profile: "ios",
+      section: "iPhone medium (required class)",
+    },
+    {
       id: "iphone-6.9",
-      label: 'iPhone 6.9" — 1320×2868',
+      label: "iPhone large · optional — 1320×2868",
+      short: "iPhone large",
+      slot: "Large",
       width: 1320,
       height: 2868,
       profile: "ios",
-      section: 'iPhone 6.9" Display',
+      section: "iPhone large",
     },
     {
       id: "iphone-6.1",
-      label: 'iPhone 6.1" — 1179×2556',
+      label: "iPhone medium (alt) — 1179×2556",
+      short: "iPhone medium",
+      slot: "Optional",
       width: 1179,
       height: 2556,
       profile: "ios",
-      section: 'iPhone 6.1" Display',
+      section: "iPhone medium (required class)",
     },
   ],
   play: [
     {
       id: "play-phone",
       label: "Play phone — 1080×1920",
+      short: "Play phone",
+      slot: "Phone",
       width: 1080,
       height: 1920,
       profile: "play",
@@ -111,28 +143,27 @@ const TARGETS: Record<Store, Target[]> = {
   ],
 };
 
-const DEFAULT_APP_NAME = "Your app";
-
-/** Panel identity shown on every artboard badge, in tile and stage. */
-const PANEL_BADGES: Record<PanelType, string> = {
-  app: "APP",
-  statement: "STATEMENT",
-  feature: "FEATURE",
-  stat: "STAT",
-  proof: "PROOF",
-  compare: "COMPARE",
-  cta: "CTA",
+/** Pre-checked sizes per store. Apple defaults to 1206 (required) + 1320 (large). */
+const DEFAULT_SIZE_IDS: Record<Store, string[]> = {
+  apple: ["iphone-medium-1206", "iphone-6.9"],
+  play: ["play-phone"],
 };
 
-/** Plain-language help for each badge (shown as the badge tooltip). */
-const PANEL_BADGE_HELP: Record<PanelType, string> = {
-  app: "Your app screen with a headline",
-  statement: "Big text slide, no screenshot",
-  feature: "One feature, with an icon",
-  stat: "A number you type (never invented for you)",
-  proof: "A quote or review you type",
-  compare: "Before / after screenshots",
-  cta: "Closing slide with your call to action",
+function defaultSizeIds(store: Store): string[] {
+  return [...DEFAULT_SIZE_IDS[store]];
+}
+
+const DEFAULT_APP_NAME = "Your app";
+
+/** Panel type names as shown in the editor. */
+const PANEL_BADGES: Record<PanelType, string> = {
+  app: "App",
+  statement: "Statement",
+  feature: "Feature",
+  stat: "Stat",
+  proof: "Proof",
+  compare: "Compare",
+  cta: "CTA",
 };
 
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
@@ -176,8 +207,29 @@ const MAX_SCREENS = 8;
 /** Used before any screenshot exists, so the gallery still has an order. */
 const FALLBACK_PALETTE = ["#7c6cf0", "#101016", "#f3f3f0"];
 
-function targetIds(store: Store): string[] {
-  return TARGETS[store].map((t) => t.id);
+/** Full state snapshot behind the 10-second Undo toast (remove / panel /
+ *  shuffle / store-switch). Screens are canvas references, so restoring the
+ *  arrays restores the exact set without re-decoding anything. */
+interface BuilderSnapshot {
+  screens: Screen[];
+  overrides: Record<number, string>;
+  panelEdits: Record<number, Record<string, string>>;
+  panelTypes: PanelType[];
+  store: Store;
+  sizeIds: string[];
+  seed: number;
+}
+
+interface UndoOffer {
+  label: string;
+  snap: BuilderSnapshot;
+}
+
+interface LastExport {
+  filename: string;
+  folders: string[];
+  count: number;
+  hasFeature: boolean;
 }
 
 /** Decode an embedded screenshot into a canvas the renderer can draw. */
@@ -214,6 +266,15 @@ export default function SetBuilder() {
 
   const [store, setStore] = useState<Store>("apple");
   const [tone, setTone] = useState<Tone>(savedTaste?.tone ?? "bold");
+  /** Step 2 completes when a template is picked, not when screenshots land.
+   *  Peeked here because the templateId initializer below consumes the key. */
+  const [lookPicked, setLookPicked] = useState(() => {
+    try {
+      return Boolean(window.localStorage.getItem("shotneo.template.preselect"));
+    } catch {
+      return false;
+    }
+  });
   const [templateId, setTemplateId] = useState(() => {
     // A template tile on the landing page preselects itself here exactly once.
     try {
@@ -252,16 +313,34 @@ export default function SetBuilder() {
   /** Palette captured in a project; the same screens can yield a different one after reordering. */
   const [restoredPalette, setRestoredPalette] = useState<string[] | null>(null);
   const [seed, setSeed] = useState(7);
-  const [sizeIds, setSizeIds] = useState<string[]>(targetIds("apple"));
+  const [sizeIds, setSizeIds] = useState<string[]>(() => defaultSizeIds("apple"));
+  /** Drag feedback on the dropzone/stage, plus the inline upload error. */
+  const [dragOver, setDragOver] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
+  /** 10-second undo for destructive actions; the timer lives in a ref. */
+  const [undo, setUndo] = useState<UndoOffer | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Set when a ZIP actually downloads: drives the success panel + stepper. */
+  const [lastExport, setLastExport] = useState<LastExport | null>(null);
+  /** First-preview reveal runs once per set (200ms), never on every re-render. */
+  const [previewSeen, setPreviewSeen] = useState(false);
+  /** Template strip shows the taste-sorted top 5 until expanded in place. */
+  const [allTemplates, setAllTemplates] = useState(false);
+  /** The "More design options" disclosure starts closed on every load. */
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  /** Undo restores panelTypes explicitly; this stops the length effect
+   *  from immediately resetting them to the default structure. */
+  const skipPanelReset = useRef(false);
+  /** The taste-default template: the only thumb badged "Recommended". */
+  const defaultTemplateId = useMemo(
+    () => bestTemplate(savedTaste, TEMPLATES)?.id ?? "minimal-01",
+    [savedTaste],
+  );
   const [previews, setPreviews] = useState<Preview[]>([]);
   /** Selected panel in the preview stage; grid mode is the default. */
   const [selectedSlot, setSelectedSlot] = useState(1);
   const [tileMode, setTileMode] = useState<TileMode>(savedTileMode);
   const [sections, setSections] = useState<SectionState>(savedSections);
-  /** Below 900px the rail collapses behind an Edit disclosure so the stage stays visible. */
-  const [railOpen, setRailOpen] = useState(
-    () => typeof window === "undefined" || !window.matchMedia("(max-width: 899px)").matches,
-  );
   const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -327,6 +406,14 @@ export default function SetBuilder() {
     );
     return [...base, ...TEMPLATES.filter((template) => MEDIA_TEMPLATE_IDS.has(template.id))];
   }, [palette, taste]);
+
+  /** Top 5 for the strip, with the selected template always kept in it. */
+  const stripTemplates = useMemo(() => {
+    const top = gallery.slice(0, 5);
+    if (top.some((t) => t.id === templateId)) return top;
+    const selected = gallery.find((t) => t.id === templateId);
+    return selected ? [...top.slice(0, 4), selected] : top;
+  }, [gallery, templateId]);
 
   /** Decode each media asset once per project, not once per render. */
   useEffect(() => {
@@ -408,6 +495,11 @@ export default function SetBuilder() {
   // one app panel per screen plus a CTA, clamped to a minimum of three panels.
   useEffect(() => {
     const n = orderedScreens.length;
+    if (skipPanelReset.current) {
+      // Undo just restored an explicit panel structure; keep it.
+      skipPanelReset.current = false;
+      return;
+    }
     if (n === 0) {
       setPanelTypes([]);
       return;
@@ -448,9 +540,11 @@ export default function SetBuilder() {
         ? aiContent.spec
         : libraryContent;
 
-  // A pending archive is only valid for the inputs that produced it.
+  // A pending archive (and its success panel) is only valid for the inputs
+  // that produced it.
   useEffect(() => {
     setPendingExport(null);
+    setLastExport(null);
   }, [contentKey, store, templateId, sizeIds]);
 
   /** Content with any user edits applied. Everything downstream renders this. */
@@ -595,14 +689,27 @@ export default function SetBuilder() {
     [],
   );
 
-  // Crossing the 900px breakpoint must reveal the rail: on desktop its summary
-  // is hidden, so a rail left closed by the mobile disclosure would be unusable.
+  // "See it with sample screenshots" on the landing page sets this key once;
+  // consume it here and load the samples, exactly like the template preselect.
   useEffect(() => {
-    const narrow = window.matchMedia("(max-width: 899px)");
-    const sync = () => setRailOpen(!narrow.matches);
-    narrow.addEventListener("change", sync);
-    return () => narrow.removeEventListener("change", sync);
+    try {
+      if (window.localStorage.getItem("shotneo.ui.samples") === "1") {
+        window.localStorage.removeItem("shotneo.ui.samples");
+        useSample();
+      }
+    } catch {
+      /* storage blocked: builder opens empty */
+    }
+    // One-shot on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // First-preview reveal: fire the 200ms animation the first time previews
+  // exist for a set, and re-arm when the set is cleared.
+  useEffect(() => {
+    if (previews.length > 0 && !previewSeen) setPreviewSeen(true);
+    if (screens.length === 0 && previewSeen) setPreviewSeen(false);
+  }, [previews.length, screens.length, previewSeen]);
 
   // A blocked storage api must not break the builder; neither should a stale
   // selection pointing at a panel that no longer exists.
@@ -639,22 +746,105 @@ export default function SetBuilder() {
     setRestored(null);
   }
 
-  function resetEdits(nextStore: Store) {
+  /** Capture everything an Undo might need to restore. */
+  function snapshotNow(): BuilderSnapshot {
+    return {
+      screens,
+      overrides,
+      panelEdits,
+      panelTypes,
+      store,
+      sizeIds,
+      seed,
+    };
+  }
+
+  /** Offer a 10-second Undo for the action that just happened. */
+  function offerUndo(label: string, snap: BuilderSnapshot) {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndo({ label, snap });
+    undoTimer.current = setTimeout(() => setUndo(null), 10_000);
+  }
+
+  function applyUndo() {
+    const offer = undo;
+    if (!offer) return;
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    if (offer.snap.screens.length !== screens.length) skipPanelReset.current = true;
+    setScreens(offer.snap.screens);
+    setOverrides(offer.snap.overrides);
+    setPanelEdits(offer.snap.panelEdits);
+    setPanelTypes(offer.snap.panelTypes);
+    setStore(offer.snap.store);
+    setSizeIds(offer.snap.sizeIds);
+    setSeed(offer.snap.seed);
+    setUndo(null);
+    setNotice("Restored. Nothing was lost.");
+  }
+
+  /**
+   * Switching store remaps sizes only. Screenshots, the chosen template and
+   * every edited headline survive; the store-switch itself is undoable.
+   */
+  function changeStore(next: Store) {
+    if (next === store) return;
+    offerUndo("Store switched", snapshotNow());
+    setStore(next);
+    setSizeIds(defaultSizeIds(next));
+    setNotice(
+      `Switched to ${next === "apple" ? "App Store" : "Google Play"} sizes. ` +
+        "Your screenshots, template, and headlines stayed the same.",
+    );
+  }
+
+  /** Drag feedback must be visible, not just preventDefault: highlight +
+   *  expand the dropzone while files are over it (empty state and stage). */
+  function onStageDragEnter(e: { preventDefault(): void }) {
+    e.preventDefault();
+    setDragOver(true);
+  }
+
+  function onStageDragOver(e: { preventDefault(): void; dataTransfer: { dropEffect: string } }) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    setDragOver(true);
+  }
+
+  function onStageDragLeave(e: { currentTarget: HTMLElement; relatedTarget: EventTarget | null }) {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
+  }
+
+  function onStageDrop(e: { preventDefault(): void; dataTransfer: { files: FileList } }) {
+    e.preventDefault();
+    setDragOver(false);
+    void addFiles(e.dataTransfer.files);
+  }
+
+  /** "Make another set" after a successful download. */
+  function resetSet() {
+    setScreens([]);
     setOverrides({});
     setPanelEdits({});
-    setSizeIds(targetIds(nextStore));
-    clearAuthored();
+    setPanelTypes([]);
+    setSelectedSlot(1);
+    setLastExport(null);
+    setDropError(null);
+    setError(null);
+    setNotice(null);
     setLockedOrder(null);
+    setRestoredPalette(null);
+    clearAuthored();
   }
 
   async function addFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
     setError(null);
+    setDropError(null);
     const remaining = MAX_SCREENS - screens.length;
     if (files.length > remaining) {
       setNotice(
-        `Only the first ${remaining} screenshot${remaining === 1 ? "" : "s"} were kept — ` +
-          `Shotneo accepts up to ${MAX_SCREENS} screens per set. Remove some to add others.`,
+        `Only the first ${remaining} screenshot${remaining === 1 ? "" : "s"} fit. ` +
+          `shotneo takes up to ${MAX_SCREENS} screens in a set. Remove one and try again.`,
       );
     }
     try {
@@ -692,11 +882,16 @@ export default function SetBuilder() {
       setRestoredPalette(null);
       clearAuthored();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      // Shown right at the dropzone, with what to try instead.
+      const message = e instanceof Error ? e.message : String(e);
+      setDropError("That file can't be read. Try a PNG, JPG or WebP.");
+      setError(message);
     }
   }
 
   function useSample() {
+    setDropError(null);
+    setLastExport(null);
     if (appName === DEFAULT_APP_NAME) setAppName("Sample app");
     const canvases = sampleScreens();
     setScreens(
@@ -714,6 +909,7 @@ export default function SetBuilder() {
   }
 
   function removeScreen(id: string) {
+    offerUndo("Screenshot removed", snapshotNow());
     setScreens((prev) => prev.filter((s) => s.id !== id));
     setOverrides({});
     setRestoredPalette(null);
@@ -727,6 +923,7 @@ export default function SetBuilder() {
   }
 
   function shuffleCopy() {
+    offerUndo("Headlines shuffled", snapshotNow());
     setSeed((s) => s + 1);
     setOverrides({});
     setPanelEdits({});
@@ -815,6 +1012,7 @@ export default function SetBuilder() {
   }
 
   function removePanel(slot: number) {
+    if (panelTypes.length > 3) offerUndo("Panel removed", snapshotNow());
     setPanelTypes((prev) => {
       if (prev.length <= 3) return prev;
       return prev.filter((_, i) => i + 1 !== slot);
@@ -1011,7 +1209,7 @@ export default function SetBuilder() {
       const keptSizes = doc.sizes
         .map((size) => size.id)
         .filter((id) => TARGETS[doc.store].some((target) => target.id === id));
-      setSizeIds(keptSizes.length > 0 ? keptSizes : targetIds(doc.store));
+      setSizeIds(keptSizes.length > 0 ? keptSizes : defaultSizeIds(doc.store));
       setOverrides({});
       setTaste(doc.taste);
       if (doc.taste) saveTaste(doc.taste);
@@ -1042,6 +1240,7 @@ export default function SetBuilder() {
       return;
     }
 
+    setLookPicked(true);
     setExporting(true);
     setNotice(null);
     setError(null);
@@ -1132,6 +1331,11 @@ export default function SetBuilder() {
         ...(featureMeta ? { featureGraphic: featureMeta } : {}),
       });
 
+      const folders = [
+        ...chosen.map((t) => `${store}/${t.width}x${t.height}`),
+        ...(featureGraphic ? ["play/feature-graphic.png"] : []),
+      ];
+
       if (needsAcknowledgement(validation)) {
         setPendingExport({
           zip,
@@ -1139,11 +1343,18 @@ export default function SetBuilder() {
           validation,
           assetCount: assets.length,
           hasFeature: Boolean(featureGraphic),
+          folders,
         });
         return;
       }
 
       saveBlob(zip, filename);
+      setLastExport({
+        filename,
+        folders,
+        count: assets.length,
+        hasFeature: Boolean(featureGraphic),
+      });
       setNotice(
         `Exported ${assets.length} screenshots${featureGraphic ? " plus the 1024×500 feature graphic" : ""}. Every file is the exact size the ${store === "apple" ? "App Store" : "Play"} Console accepts, and README.txt says where each one goes.`,
       );
@@ -1162,6 +1373,12 @@ export default function SetBuilder() {
     saveBlob(pending.zip, pending.filename);
     const problems = errorCount(pending.validation);
     setPendingExport(null);
+    setLastExport({
+      filename: pending.filename,
+      folders: pending.folders,
+      count: pending.assetCount,
+      hasFeature: pending.hasFeature,
+    });
     setNotice(
       `Exported anyway: ${pending.assetCount} screenshot${pending.assetCount === 1 ? "" : "s"}${pending.hasFeature ? " plus the feature graphic" : ""}, with ${problems} known problem${problems === 1 ? "" : "s"}. Check them before uploading.`,
     );
@@ -1192,6 +1409,7 @@ export default function SetBuilder() {
     const saved = saveTaste(vector);
     const best = bestTemplate(vector, TEMPLATES);
     if (best) setTemplateId(best.id);
+    setLookPicked(true);
     setTone(vector.tone);
     setOverrides({});
     clearAuthored();
@@ -1213,57 +1431,527 @@ export default function SetBuilder() {
     ? `${selectedPanel.type.charAt(0).toUpperCase()}${selectedPanel.type.slice(1)}`
     : "Panel";
 
-  function onTilesKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const target = event.target as HTMLElement;
-    if (target.closest("input, textarea, select")) return;
-    if (previews.length === 0) return;
-    event.preventDefault();
-    const current = previews.findIndex((p) => p.slot === selectedSlot);
-    const step = event.key === "ArrowRight" ? 1 : -1;
-    const next = previews[(Math.max(0, current) + step + previews.length) % previews.length];
-    if (next) setSelectedSlot(next.slot);
+  const statusText =
+    screens.length === 0
+      ? "No screenshots yet. Add a few to start."
+      : `${screens.length} screenshot${screens.length === 1 ? "" : "s"} · ` +
+        `${renderContent.slots.length} panels × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ` +
+        `${totalAssets} PNG${totalAssets === 1 ? "" : "s"} · Ready`;
+
+  const downloadLabel = exporting
+    ? `Rendering ${progress.done}/${progress.total}…`
+    : pendingExport
+      ? "Waiting for your OK"
+      : screens.length === 0
+        ? "Download ZIP"
+        : `Download ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}`;
+
+  const downloadNote =
+    screens.length === 0
+      ? "Add a screenshot first. Nothing leaves this tab."
+      : `Right sizes. No transparent pixels. README lists folders.${store === "play" ? " Feature graphic included." : ""}`;
+
+  /** One template thumb for the strip and the expanded gallery. Selection is
+   *  never colour alone: check chip + ink outline + bold name together. */
+  function renderTemplateThumb(t: (typeof gallery)[number]) {
+    const selected = t.id === templateId;
+    return (
+      <button
+        key={t.id}
+        type="button"
+        className={`tpl${selected ? " selected" : ""}`}
+        aria-pressed={selected}
+        aria-label={`${t.name} template${selected ? ", selected" : ""}`}
+        title={`${t.name} — ${t.family}`}
+        onClick={() => {
+          setTemplateId(t.id);
+          setLookPicked(true);
+        }}
+      >
+        <img src={`/landing/${t.id}.png`} width={330} height={717} alt="" loading="lazy" decoding="async" />
+        <span className="tpl-name">
+          {selected && (
+            <span className="tpl-check" aria-hidden="true">
+              <Check size={11} strokeWidth={3.5} />
+            </span>
+          )}
+          {t.name}
+          {t.id === defaultTemplateId && <span className="tpl-rec">Recommended</span>}
+        </span>
+      </button>
+    );
   }
 
   return (
     <>
     <div className="studio-body render-grid">
-      <section className="panel controls" aria-label="Build controls">
+      <section className="studio-stage" data-mode={tileMode} id="studio-stage" tabIndex={-1}>
+        <ol className="stepper" aria-label="Progress">
+          <li
+            className={screens.length > 0 ? "done" : "current"}
+            {...(screens.length === 0 ? { "aria-current": "step" as const } : {})}
+          >
+            <span className="step-n" aria-hidden="true">
+              {screens.length > 0 ? <Check size={13} strokeWidth={3} /> : "1"}
+            </span>
+            Add screenshots
+            {screens.length > 0 && <span className="sr-only"> (completed)</span>}
+          </li>
+          <li
+            className={lookPicked || exporting || lastExport ? "done" : screens.length > 0 ? "current" : ""}
+            {...(screens.length > 0 && !lookPicked && !exporting && !lastExport
+              ? { "aria-current": "step" as const }
+              : {})}
+          >
+            <span className="step-n" aria-hidden="true">
+              {lookPicked || exporting || lastExport ? <Check size={13} strokeWidth={3} /> : "2"}
+            </span>
+            Pick a look
+            {(lookPicked || exporting || lastExport) && <span className="sr-only"> (completed)</span>}
+          </li>
+          <li
+            className={lastExport ? "done" : lookPicked || exporting ? "current" : ""}
+            {...(lookPicked && !lastExport ? { "aria-current": "step" as const } : {})}
+          >
+            <span className="step-n" aria-hidden="true">
+              {lastExport ? <Check size={13} strokeWidth={3} /> : "3"}
+            </span>
+            Download
+            {lastExport && <span className="sr-only"> (completed)</span>}
+          </li>
+        </ol>
+        <p className="status-line" role="status" aria-live="polite">
+          {statusText}
+        </p>
+
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && <p className="notice">{notice}</p>}
+        {aiNote && <p className="muted small">{aiNote}</p>}
+        {/* Always-mounted polite region: notices, success and undo offers are
+            announced here. The Undo button itself lives outside it. */}
+        <p className="sr-only" role="status" aria-live="polite">
+          {notice ?? ""}
+          {lastExport ? ` ZIP downloaded. ${lastExport.filename}` : ""}
+          {undo ? ` ${undo.label}. Undo is available.` : ""}
+        </p>
+        {pendingExport && (
+          <ValidationPanel
+            validation={pendingExport.validation}
+            fileName={pendingExport.filename}
+            onExportAnyway={confirmExport}
+            onBack={cancelExport}
+          />
+        )}
+
+        <div className="builder-groups">
+          <fieldset className="pill-fieldset">
+            <legend>Store</legend>
+            <div className="seg-pills">
+              <label className="seg-pill">
+                <input
+                  type="radio"
+                  name="builder-store"
+                  checked={store === "apple"}
+                  onChange={() => changeStore("apple")}
+                />
+                <span className="seg-pill-body">
+                  <span className="pill-check" aria-hidden="true">
+                    <Check size={14} strokeWidth={3} />
+                  </span>
+                  App Store
+                </span>
+              </label>
+              <label className="seg-pill">
+                <input
+                  type="radio"
+                  name="builder-store"
+                  checked={store === "play"}
+                  onChange={() => changeStore("play")}
+                />
+                <span className="seg-pill-body">
+                  <span className="pill-check" aria-hidden="true">
+                    <Check size={14} strokeWidth={3} />
+                  </span>
+                  Google Play
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          {screens.length === 0 ? (
+            <div
+              className={`dropzone-stage${dragOver ? " over" : ""}`}
+              onDragEnter={onStageDragEnter}
+              onDragOver={onStageDragOver}
+              onDragLeave={onStageDragLeave}
+              onDrop={onStageDrop}
+            >
+              <span className="crop-corner tl" aria-hidden="true" />
+              <span className="crop-corner tr" aria-hidden="true" />
+              <span className="crop-corner bl" aria-hidden="true" />
+              <span className="crop-corner br" aria-hidden="true" />
+              <h2>Drop your screenshots here</h2>
+              <p className="muted" style={{ margin: "0 auto", maxWidth: "46ch" }}>
+                We'll put each one in a template at the size Apple or Google asks for, and
+                give you one ZIP file.
+              </p>
+              <div className="drop-actions">
+                <label className="file primary-file">
+                  <Upload size={18} aria-hidden="true" />
+                  Add screenshots
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    onChange={(e) => void addFiles(e.target.files)}
+                  />
+                </label>
+                <button type="button" className="sample-link" onClick={useSample}>
+                  See it with sample screenshots
+                </button>
+              </div>
+              <p className="drop-privacy">
+                Nothing is uploaded and you don't need an account.
+              </p>
+              <p className="drop-hint">PNG, JPG or WebP · up to 8 screens · phone screenshots only</p>
+              {dropError && (
+                <p className="error drop-error" role="alert">
+                  {dropError}
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+            <div className="stage-toolbar">
+              <div className="stage-heading">
+                <p className="stage-kicker">
+                  <span className="mono-chip">Slot {selectedSlot}</span>
+                  <span className="muted small">{selectedTypeLabel}</span>
+                </p>
+                <h2 className="stage-title">
+                  {selectedPanel?.headline ?? "Your screenshots, made store-ready"}
+                </h2>
+              </div>
+              <div className="row">
+                <label className="file">
+                  <Upload size={16} aria-hidden="true" />
+                  Add screenshots
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    onChange={(e) => void addFiles(e.target.files)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="stage-mode"
+                  aria-pressed={tileMode === "strip"}
+                  title={
+                    tileMode === "grid"
+                      ? "Show a compact filmstrip of every panel"
+                      : "Show every preview as a card"
+                  }
+                  onClick={() => setTileMode((mode) => (mode === "grid" ? "strip" : "grid"))}
+                >
+                  {tileMode === "grid" ? "Strip view" : "Grid view"}
+                </button>
+              </div>
+            </div>
+
+            <div className="stage-inspector-row">
+              <div className="stage-descriptor">
+                <p>
+                  {selectedRead?.descriptors.summary ??
+                    (selectedPanel
+                      ? selectedPanel.type === "app"
+                        ? "App panel. Preview from your screenshot."
+                        : "Type panel, no screenshot."
+                      : "Add screenshots to build a set.")}
+                </p>
+                {selectedRead?.reasons[0] && <p className="muted small">{selectedRead.reasons[0]}</p>}
+              </div>
+              {selectedPanel && (
+                <label className="field stage-edit">
+                  <span>Headline for slot {selectedSlot}</span>
+                  <input
+                    className={selectedLint?.ok ? "" : "invalid"}
+                    value={selectedPanel.headline}
+                    maxLength={60}
+                    aria-label={`Headline for slot ${selectedSlot}`}
+                    onChange={(e) => setHeadlineEdit(selectedSlot, e.target.value)}
+                  />
+                </label>
+              )}
+              {selectedLint?.violations[0] && (
+                <p
+                  className={
+                    selectedLint.violations[0].severity === "error" ? "error small" : "muted small"
+                  }
+                >
+                  {selectedLint.violations[0].message}
+                </p>
+              )}
+            </div>
+
+            <div
+              className={`stage-main${previewSeen ? " reveal" : ""}${dragOver ? " over" : ""}`}
+              onDragEnter={onStageDragEnter}
+              onDragOver={onStageDragOver}
+              onDragLeave={onStageDragLeave}
+              onDrop={onStageDrop}
+            >
+              {selectedPreview ? (
+                <img
+                  className="stage-preview"
+                  src={selectedPreview.url}
+                  width={selectedPreview.width}
+                  height={selectedPreview.height}
+                  alt={`Selected preview, slot ${selectedSlot}: ${selectedPanel?.headline ?? ""}`}
+                />
+              ) : (
+                <div className="stage-preview stage-placeholder muted small">
+                  Preparing preview…
+                </div>
+              )}
+            </div>
+            </>
+          )}
+
+          <fieldset className="pill-fieldset">
+            <legend>Pick a look</legend>
+            {allTemplates ? (
+              <div className="tpl-grid">{gallery.map(renderTemplateThumb)}</div>
+            ) : (
+              <div className="tpl-strip">{stripTemplates.map(renderTemplateThumb)}</div>
+            )}
+            <button
+              type="button"
+              className={`sample-link tpl-toggle${allTemplates ? " open" : ""}`}
+              aria-expanded={allTemplates}
+              onClick={() => setAllTemplates((v) => !v)}
+            >
+              {allTemplates ? "Show recommended only" : "See all templates"}
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          </fieldset>
+
+          <fieldset className="pill-fieldset">
+            <legend>Sizes</legend>
+            <div className="seg-pills">
+              {TARGETS[store].map((target) => (
+                <label key={target.id} className="seg-pill">
+                  <input
+                    type="checkbox"
+                    checked={sizeIds.includes(target.id)}
+                    onChange={() => toggleSize(target.id)}
+                  />
+                  <span className="seg-pill-body">
+                    <span className="pill-check" aria-hidden="true">
+                      <Check size={14} strokeWidth={3} />
+                    </span>
+                    {target.short}
+                    <span className="pill-px">
+                      {target.width}×{target.height}
+                    </span>
+                    <span className="pill-slot">{target.slot}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {store === "play" && (
+              <p className="muted small" style={{ marginTop: 8 }}>
+                Includes the 1024×500 feature graphic.
+              </p>
+            )}
+            {screens.length > 0 && sizeIds.length === 0 && (
+              <p className="error small" style={{ marginTop: 8 }}>
+                Pick at least one size to download.
+              </p>
+            )}
+          </fieldset>
+        </div>
+
+        <div className="download-bar">
+          <p className="download-note">{downloadNote}</p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => void download()}
+            disabled={screens.length === 0 || exporting || pendingExport !== null}
+          >
+            <Download size={18} aria-hidden="true" />
+            {downloadLabel}
+          </button>
+        </div>
+
+        {lastExport && (
+          <div className="success-panel">
+            <h3>
+              <CircleCheck size={20} aria-hidden="true" />
+              ZIP downloaded
+            </h3>
+            <p className="zip-name">{lastExport.filename}</p>
+            <ul>
+              <li className="check-line">
+                <Check size={14} strokeWidth={3} aria-hidden="true" />
+                No alpha channel
+              </li>
+              <li className="check-line">
+                <Check size={14} strokeWidth={3} aria-hidden="true" />
+                Exact pixels
+              </li>
+              <li className="check-line">
+                <Check size={14} strokeWidth={3} aria-hidden="true" />
+                README maps every folder
+              </li>
+            </ul>
+            <p className="folder-list">{lastExport.folders.join(" · ")}</p>
+            <p className="muted small">
+              Upload each folder to the matching slot in{" "}
+              {store === "apple" ? "App Store Connect" : "Play Console"}.
+            </p>
+            <div className="row">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => void download()}
+                disabled={exporting || pendingExport !== null}
+              >
+                <Download size={16} aria-hidden="true" />
+                Download again
+              </button>
+              <button type="button" onClick={resetSet}>
+                New set
+              </button>
+            </div>
+          </div>
+        )}
+
+        {screens.length > 0 && (
+          <>
+            {setLint.violations.length > 0 && (
+              <div className="panel bad">
+                <strong>Copy needs attention</strong>
+                <ul>
+                  {setLint.violations.map((v, i) => (
+                    <li key={i} className={v.severity}>
+                      {v.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="tiles" data-mode={tileMode} role="group" aria-label="Panel previews">
+              {previews.map((preview) => {
+                const slot = renderContent.slots.find((s) => s.slot === preview.slot);
+                const headline = slot?.headline ?? "";
+                const lint = lintCopy(headline, profile);
+                const selected = selectedSlot === preview.slot;
+                return (
+                  <div key={preview.slot} className={`tile${selected ? " selected" : ""}`}>
+                    <div className="tile-head">
+                      <span className="mono-chip">{String(preview.slot).padStart(2, "0")}</span>
+                      {slot?.type === "app" && slot.screenId && (
+                        <button
+                          type="button"
+                          className="tile-remove"
+                          aria-label={`Remove screenshot for panel ${preview.slot}`}
+                          onClick={() => {
+                            if (slot.type === "app" && slot.screenId) {
+                              removeScreen(slot.screenId);
+                            }
+                          }}
+                          title="Remove this screenshot"
+                        >
+                          <X size={16} aria-hidden="true" />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="tile-main"
+                      aria-pressed={selected}
+                      aria-label={`Panel ${preview.slot}: ${headline}`}
+                      onClick={() => setSelectedSlot(preview.slot)}
+                    >
+                      <img
+                        src={preview.url}
+                        width={preview.width}
+                        height={preview.height}
+                        alt={`Slot ${preview.slot}: ${headline}`}
+                      />
+                      <span className="tile-caption">
+                        <span className="tile-headline-text">{headline}</span>
+                        {slot?.subhead && <span className="muted small">{slot.subhead}</span>}
+                        {lint.violations[0] && (
+                          <span
+                            className={
+                              lint.violations[0].severity === "error" ? "error small" : "muted small"
+                            }
+                          >
+                            {lint.violations[0].message}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {rendering && <p className="muted small">Rendering previews…</p>}
+            {analyzing && <p className="muted small">Reading your screenshots…</p>}
+
+            {analysis.length > 0 && skipped.length > 0 && (
+              <div className="panel">
+                <strong>{skipped.length === 1 ? "One screenshot was left out" : `${skipped.length} screenshots were left out`}</strong>
+                <ul className="skipped">
+                  {skipped.map((a) => (
+                    <li key={a.id} className="muted small">
+                      <span>{screens.find((s) => s.id === a.id)?.name ?? "Screenshot"}:</span>{" "}
+                      {a.reasons[0] ?? "not used"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <AdSlot enabled={adsEnabled()} />
+          </>
+        )}
+      </section>
+
+      <section className="panel controls" aria-label="More settings">
         <details
-          className="rail-disclosure"
-          open={railOpen}
-          onToggle={(event) => setRailOpen(event.currentTarget.open)}
+          className="more-options"
+          open={optionsOpen}
+          onToggle={(event) => setOptionsOpen(event.currentTarget.open)}
         >
           <summary>
-            <span>Edit controls</span>
-            <span className="muted small">Store, style, panels and export</span>
+            <h2 className="sr-only">More settings</h2>
+            <span aria-hidden="true">More settings</span>
+            <span className="muted small">Brand, style, panels and export details</span>
+            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
           </summary>
-          <div className="rail-disclosure-body">
+          <div className="rail-disclosure-body more-options-body">
         <details
           className="section"
           open={sections.set}
           onToggle={(event) => toggleSection("set", event.currentTarget.open)}
         >
           <summary>
-            <span>Set</span>
-            <span className="muted small">Store, copy and screens</span>
+            <h3 className="sr-only">Set</h3>
+            <span aria-hidden="true">Set</span>
+            <span className="muted small">Copy and brand</span>
+            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
           </summary>
           <div className="section-body">
-            <label className="field">
-              <span>Store</span>
-              <select
-                value={store}
-                onChange={(e) => {
-                  const next = e.target.value as Store;
-                  setStore(next);
-                  resetEdits(next);
-                }}
-              >
-                <option value="apple">App Store (iOS)</option>
-                <option value="play">Google Play</option>
-              </select>
-            </label>
-
             <label className="field">
               <span>App name</span>
               <input
@@ -1283,32 +1971,6 @@ export default function SetBuilder() {
 
             <LogoUpload value={logo} onChange={setLogo} />
 
-            <div className="field">
-              <span>Template — tap a look, or pick from the list</span>
-              <div className="template-gallery" role="group" aria-label="Template gallery">
-                {gallery.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`template-thumb${t.id === templateId ? " selected" : ""}`}
-                    aria-pressed={t.id === templateId}
-                    title={`${t.name} — ${t.family}`}
-                    onClick={() => setTemplateId(t.id)}
-                  >
-                    <img src={`/landing/${t.id}.png`} alt="" loading="lazy" decoding="async" />
-                    <span>{t.name}</span>
-                  </button>
-                ))}
-              </div>
-              <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-                {gallery.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} - {t.family}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <label className="field">
               <span>Copy tone</span>
               <select
@@ -1321,26 +1983,11 @@ export default function SetBuilder() {
               >
                 {TONES.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {t.charAt(0).toUpperCase() + t.slice(1)}
                   </option>
                 ))}
               </select>
             </label>
-
-            <div className="row">
-              <label className="file">
-                {screens.length > 0 ? "Add screenshots" : "Upload screenshots"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  onChange={(e) => void addFiles(e.target.files)}
-                />
-              </label>
-              <button type="button" onClick={useSample}>
-                Try a sample
-              </button>
-            </div>
 
             <button
               type="button"
@@ -1378,8 +2025,10 @@ export default function SetBuilder() {
           onToggle={(event) => toggleSection("style", event.currentTarget.open)}
         >
           <summary>
-            <span>Style</span>
+            <h3 className="sr-only">Style</h3>
+            <span aria-hidden="true">Style</span>
             <span className="muted small">Media, type and colour</span>
+            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
           </summary>
           <div className="section-body">
             {selectedPanel && (
@@ -1409,8 +2058,10 @@ export default function SetBuilder() {
           onToggle={(event) => toggleSection("panels", event.currentTarget.open)}
         >
           <summary>
-            <span>Panels</span>
+            <h3 className="sr-only">Panels</h3>
+            <span aria-hidden="true">Panels</span>
             <span className="muted small">Order and copy</span>
+            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
           </summary>
           <div className="section-body">
             <fieldset className="field">
@@ -1434,7 +2085,7 @@ export default function SetBuilder() {
                     {["app", "statement", "feature", "stat", "proof", "compare", "cta"].map(
                       (t) => (
                         <option key={t} value={t}>
-                          {t}
+                          {PANEL_BADGES[t as PanelType]}
                         </option>
                       ),
                     )}
@@ -1454,7 +2105,7 @@ export default function SetBuilder() {
                     onClick={() => movePanel(panel.slot, -1)}
                     disabled={panel.slot === 1}
                   >
-                    ↑
+                    <ChevronUp size={16} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -1464,7 +2115,7 @@ export default function SetBuilder() {
                     onClick={() => movePanel(panel.slot, 1)}
                     disabled={panel.slot === renderContent.slots.length}
                   >
-                    ↓
+                    <ChevronDown size={16} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -1474,7 +2125,7 @@ export default function SetBuilder() {
                     onClick={() => removePanel(panel.slot)}
                     disabled={renderContent.slots.length <= 3}
                   >
-                    ×
+                    <X size={16} aria-hidden="true" />
                   </button>
                   {(panel.type === "stat" ||
                     panel.type === "proof" ||
@@ -1580,23 +2231,12 @@ export default function SetBuilder() {
           onToggle={(event) => toggleSection("export", event.currentTarget.open)}
         >
           <summary>
-            <span>Export</span>
+            <h3 className="sr-only">Export</h3>
+            <span aria-hidden="true">Export</span>
             <span className="muted small">Sizes and totals</span>
+            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
           </summary>
           <div className="section-body">
-            <fieldset className="field">
-              <legend>Export sizes</legend>
-              {TARGETS[store].map((target) => (
-                <label key={target.id} className="check">
-                  <input
-                    type="checkbox"
-                    checked={sizeIds.includes(target.id)}
-                    onChange={() => toggleSize(target.id)}
-                  />
-                  {target.label}
-                </label>
-              ))}
-            </fieldset>
             <p className="muted small">
               {screens.length === 0
                 ? "Add screenshots to see the asset count."
@@ -1608,277 +2248,16 @@ export default function SetBuilder() {
         </details>
       </section>
 
-      <section className="studio-stage" data-mode={tileMode}>
-        {screens.length > 0 && (
-          <>
-            <div className="stage-toolbar">
-              <div className="stage-heading">
-                <p className="stage-kicker">
-                  <span
-                    className={`badge${
-                      selectedPanel?.type === "app" || selectedPanel?.type === "cta"
-                        ? " badge-accent"
-                        : ""
-                    }`}
-                  >
-                    {selectedPanel ? PANEL_BADGES[selectedPanel.type] : "Panel"}
-                  </span>
-                  <span className="muted small"> · Slot {selectedSlot} · {selectedTypeLabel}</span>
-                </p>
-                <h2 className="stage-title">
-                  {selectedPanel?.headline ?? "Your screenshots, made store-ready"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="stage-mode"
-                aria-pressed={tileMode === "strip"}
-                title={
-                  tileMode === "grid"
-                    ? "Show a compact filmstrip of every panel"
-                    : "Show every preview as a card"
-                }
-                onClick={() => setTileMode((mode) => (mode === "grid" ? "strip" : "grid"))}
-              >
-                {tileMode === "grid" ? "Strip view" : "Grid view"}
-              </button>
-            </div>
-
-            <div className="stage-main">
-              {selectedPreview ? (
-                <img
-                  className="stage-preview"
-                  src={selectedPreview.url}
-                  width={selectedPreview.width}
-                  height={selectedPreview.height}
-                  alt={`Selected preview, slot ${selectedSlot}: ${selectedPanel?.headline ?? ""}`}
-                />
-              ) : (
-                <div className="stage-preview stage-placeholder muted small">
-                  Preparing preview…
-                </div>
-              )}
-              <div className="stage-inspector">
-                <p className="stage-descriptor">
-                  {selectedRead?.descriptors.summary ??
-                    (selectedPanel
-                      ? selectedPanel.type === "app"
-                        ? "App panel — preview from your screenshot."
-                        : "Type panel — no screenshot"
-                      : "Add screenshots to build a set.")}
-                </p>
-                {selectedRead?.reasons[0] && <p className="muted small">{selectedRead.reasons[0]}</p>}
-                {selectedPanel && (
-                  <label className="field stage-edit">
-                    <span>Headline for slot {selectedSlot}</span>
-                    <input
-                      className={selectedLint?.ok ? "" : "invalid"}
-                      value={selectedPanel.headline}
-                      maxLength={60}
-                      aria-label={`Headline for slot ${selectedSlot}`}
-                      onChange={(e) => setHeadlineEdit(selectedSlot, e.target.value)}
-                    />
-                  </label>
-                )}
-                {selectedLint?.violations[0] && (
-                  <p
-                    className={
-                      selectedLint.violations[0].severity === "error" ? "error small" : "muted small"
-                    }
-                  >
-                    {selectedLint.violations[0].message}
-                  </p>
-                )}
-              </div>
-            </div>
-          </>
-        )}
-
-        {error && <p className="error">{error}</p>}
-        {notice && <p className="notice">{notice}</p>}
-        {aiNote && <p className="muted small">{aiNote}</p>}
-        {pendingExport && (
-          <ValidationPanel
-            validation={pendingExport.validation}
-            fileName={pendingExport.filename}
-            onExportAnyway={confirmExport}
-            onBack={cancelExport}
-          />
-        )}
-
-        {screens.length === 0 ? (
-          <div
-            className="panel empty"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              void addFiles(e.dataTransfer.files);
-            }}
-          >
-            <h2>Your screenshots, made store-ready</h2>
-            <p className="muted">
-              1 · Upload your raw screenshots (or drop them right here) — 2 · pick a look
-              and check the headlines — 3 · download the ZIP at the exact store sizes.
-              Colours come from your app. Everything runs on this device.
-            </p>
-            <div className="row">
-              <label className="file primary-file">
-                Upload screenshots
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  onChange={(e) => void addFiles(e.target.files)}
-                />
-              </label>
-              <button type="button" onClick={useSample}>
-                See it with sample screens
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {setLint.violations.length > 0 && (
-              <div className="panel bad">
-                <strong>Copy needs attention</strong>
-                <ul>
-                  {setLint.violations.map((v, i) => (
-                    <li key={i} className={v.severity}>
-                      {v.message}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <p className="muted small studio-steps">
-              1 Uploaded ✓ · 2 Review &amp; style · 3 Download ZIP
-            </p>
-            <div
-              className="tiles"
-              data-mode={tileMode}
-              role="tablist"
-              aria-label="Panel previews"
-              onKeyDown={onTilesKeyDown}
-            >
-              {previews.map((preview) => {
-                const slot = renderContent.slots.find((s) => s.slot === preview.slot);
-                const headline = slot?.headline ?? "";
-                const lint = lintCopy(headline, profile);
-                const read =
-                  slot && slot.type === "app" ? byId.get(slot.screenId ?? "") : undefined;
-                const type = slot?.type ?? "app";
-                const selected = selectedSlot === preview.slot;
-                return (
-                  <article
-                    key={preview.slot}
-                    className={`tile${selected ? " selected" : ""}`}
-                    role="tab"
-                    aria-selected={selected}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => setSelectedSlot(preview.slot)}
-                  >
-                    <div className="tile-head">
-                      <span
-                        className={`badge${type === "app" || type === "cta" ? " badge-accent" : ""}`}
-                        title={PANEL_BADGE_HELP[type]}
-                      >
-                        {PANEL_BADGES[type]}
-                      </span>
-                      <span className="muted small tile-summary">
-                        Slot {preview.slot} ·{" "}
-                        {read?.descriptors.summary ?? "Type panel — no screenshot"}
-                      </span>
-                      {slot?.type === "app" && slot.screenId && (
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            if (slot.type === "app" && slot.screenId) {
-                              removeScreen(slot.screenId);
-                            }
-                          }}
-                          title="Remove this screenshot"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <img
-                      src={preview.url}
-                      width={preview.width}
-                      height={preview.height}
-                      alt={`Slot ${preview.slot}: ${headline}`}
-                    />
-                    <input
-                      className={`tile-headline${lint.ok ? "" : " invalid"}`}
-                      value={headline}
-                      maxLength={60}
-                      aria-label={`Headline for slot ${preview.slot}`}
-                      onChange={(e) =>
-                        setOverrides((prev) => ({ ...prev, [preview.slot]: e.target.value }))
-                      }
-                    />
-                    <div className="tile-caption">
-                      {slot?.subhead && <p className="muted small">{slot.subhead}</p>}
-                      {lint.violations[0] && (
-                        <p
-                          className={
-                            lint.violations[0].severity === "error" ? "error small" : "muted small"
-                          }
-                        >
-                          {lint.violations[0].message}
-                        </p>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {rendering && <p className="muted small">Rendering previews…</p>}
-            {analyzing && <p className="muted small">Reading your screenshots…</p>}
-
-            {analysis.length > 0 && skipped.length > 0 && (
-              <div className="panel">
-                <strong>{skipped.length === 1 ? "One screenshot was left out" : `${skipped.length} screenshots were left out`}</strong>
-                <ul className="skipped">
-                  {skipped.map((a) => (
-                    <li key={a.id} className="muted small">
-                      <span>{screens.find((s) => s.id === a.id)?.name ?? "Screenshot"}:</span>{" "}
-                      {a.reasons[0] ?? "not used"}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <AdSlot enabled={adsEnabled()} />
-          </>
-        )}
-      </section>
     </div>
 
-      <div className="actionbar">
-        <p className="muted small">
-          {screens.length === 0
-            ? "Add 3–8 screenshots. They are used only here, in your browser."
-            : `${orderedScreens.length} screenshot${orderedScreens.length === 1 ? "" : "s"} × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}${store === "play" ? " (includes the feature graphic)" : ""}.`}{" "}
-          Nothing is uploaded.
-        </p>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => void download()}
-          disabled={screens.length === 0 || exporting || pendingExport !== null}
-        >
-          {exporting
-            ? `Rendering ${progress.done}/${progress.total}…`
-            : pendingExport
-              ? "Waiting for your OK"
-              : `Download ${totalAssets || ""} PNG${totalAssets === 1 ? "" : "s"}`}
-        </button>
-      </div>
+      {undo && (
+        <div className="undo-toast">
+          <span>{undo.label}.</span>
+          <button type="button" onClick={applyUndo}>
+            Undo
+          </button>
+        </div>
+      )}
 
       {headerTarget
         ? createPortal(
@@ -1890,12 +2269,14 @@ export default function SetBuilder() {
                 disabled={screens.length === 0 || projectBusy}
                 title="Saves the screenshots, headlines, look and taste as one JSON file. Nothing is uploaded."
               >
+                <Save size={16} aria-hidden="true" />
                 Save project
               </button>
               <label
                 className="file header-action"
                 title="Open a shotneo-project.json saved earlier"
               >
+                <FolderOpen size={16} aria-hidden="true" />
                 Open project
                 <input
                   type="file"

@@ -115,11 +115,11 @@ function fakeScreenshot(): Drawable {
 }
 
 const FEATURED_HEADLINES: Record<string, [string, string]> = {
-  "minimal-01": ["Your next update", "Habits that actually stick."],
-  "editorial-01": ["The big redesign", "Faster, simpler, everything in its place."],
-  "bold-01": ["Launch week", "Meet the new version of your app."],
-  "bubble-01": ["Level up", "New badges, new streaks, new you."],
-  "signal-01": ["Insights", "+38% completion versus last month."],
+  "minimal-01": ["Your next update", "Habits you tick off daily."],
+  "editorial-01": ["The big redesign", "Your habits in one list."],
+  "bold-01": ["Launch week", "This version has a simpler home screen."],
+  "bubble-01": ["Badges and streaks", "Badges for habits you keep up."],
+  "signal-01": ["Insights", "Completion over the last eight weeks."],
 };
 
 const OUT = join("public", "landing");

@@ -96,7 +96,7 @@ export default function TypePanel({
   return (
     <section className="panel" aria-label="Typography">
       <div className="panel-heading">
-        <h2>Typography</h2>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Typography</p>
         <span className="muted small">Font pairing &amp; style</span>
       </div>
 

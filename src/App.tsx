@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
+import { THEME_KEY } from "./app/LandingScreen";
 import SetBuilder from "./app/SetBuilder";
 import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
@@ -28,6 +30,46 @@ function routeFromHash(): Route {
   return "landing";
 }
 
+/** Theme switch for the builder header and the small mastheads. The landing
+ *  page carries its own copy in its nav; both write the same storage key and
+ *  the same data-theme attribute the pre-paint script in index.html reads. */
+function ThemeToggle() {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof document === "undefined" || typeof window === "undefined") return "light";
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "dark" || attr === "light") return attr;
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY);
+      if (saved === "dark" || saved === "light") return saved;
+    } catch {
+      /* storage blocked: follow the OS below */
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+
+  function flip() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* theme lasts for this tab only */
+    }
+  }
+
+  return (
+    <button type="button" className="theme-toggle" aria-pressed={theme === "dark"} onClick={flip}>
+      {theme === "dark" ? (
+        <Sun size={16} aria-hidden="true" />
+      ) : (
+        <Moon size={16} aria-hidden="true" />
+      )}
+      Dark theme
+    </button>
+  );
+}
+
 function MastheadNav({ route, go }: { route: Route; go: (next: Route) => void }) {
   return (
     <nav>
@@ -36,7 +78,7 @@ function MastheadNav({ route, go }: { route: Route; go: (next: Route) => void })
         className={route === "build" ? "active" : ""}
         onClick={() => go("build")}
       >
-        Build a set
+        Make a set
       </button>
       <button
         type="button"
@@ -55,20 +97,39 @@ export default function App() {
   // No router dependency: the hash is the route. It makes /#/validate and the legal
   // pages linkable, and the back button behaves.
   useEffect(() => {
-    const sync = () => setRoute(routeFromHash());
+    const sync = () => {
+      const next = routeFromHash();
+      setRoute((current) => {
+        if (next !== current) window.scrollTo(0, 0);
+        return next;
+      });
+    };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
   function go(next: Route) {
     setRoute(next);
+    window.scrollTo(0, 0);
     if (window.location.hash !== HASHES[next]) {
       window.history.replaceState(null, "", HASHES[next]);
     }
   }
 
+  // The skip link moves focus instead of changing the hash: the hash is the
+  // router here, so a plain anchor would navigate away from the builder.
+  function skipToContent(event: { preventDefault(): void }) {
+    event.preventDefault();
+    const target = document.getElementById(route === "build" ? "studio-stage" : "main");
+    target?.focus();
+    target?.scrollIntoView();
+  }
+
   return (
-    <main className={route === "build" ? "main-studio" : undefined}>
+    <main id="main" tabIndex={-1} className={route === "build" ? "main-studio" : undefined}>
+      <a className="skip-link" href="#main" onClick={skipToContent}>
+        Skip to content
+      </a>
       {route === "build" ? (
         // The build route owns the viewport: header / body / action bar. Other routes
         // keep the original document-flow layout.
@@ -76,11 +137,9 @@ export default function App() {
           <header className="masthead studio-header">
             <div>
               <h1>shotneo</h1>
-              <p className="muted">
-                Upload screenshots, get store-ready images. Everything runs in your browser.
-              </p>
             </div>
             <div id="studio-header-actions" className="studio-header-actions" />
+            <ThemeToggle />
             <MastheadNav route={route} go={go} />
           </header>
           <SetBuilder />
@@ -91,10 +150,9 @@ export default function App() {
             <header className="masthead">
               <div>
                 <h1>shotneo</h1>
-                <p className="muted">
-                  Upload screenshots, get store-ready images. Everything runs in your browser.
-                </p>
+                <p className="muted">App Store and Google Play screenshots, made in your browser.</p>
               </div>
+              <ThemeToggle />
               <MastheadNav route={route} go={go} />
             </header>
           )}
@@ -111,8 +169,7 @@ export default function App() {
       <AdSlot enabled={route !== "build" && adsEnabled()} />
 
       <footer className="muted small">
-        Store sizes verified December 2026 against App Store Connect and Play Console help.
-        Your screenshots are rendered in this tab and never uploaded.
+        Sizes checked December 2026. Your screenshots stay in this tab and never get uploaded.
         <span className="footer-links">
           <a href="#/privacy">Privacy</a>
           <a href="#/terms">Terms</a>

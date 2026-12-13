@@ -65,6 +65,60 @@ export default function TasteFlow({
   const [busy, setBusy] = useState(false);
 
   const committed = useRef<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<Element | null>(null);
+  // Escape closes via the latest onClose, not the prop captured on mount.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Dialog behaviour: focus in on open, keep Tab inside, Escape closes, and
+  // focus goes back to the button that opened it.
+  useEffect(() => {
+    openerRef.current = document.activeElement;
+    closeRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const root = dialogRef.current;
+      if (!root) return;
+      const focusable = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])",
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (focusable.length === 0) return;
+      const first = focusable[0] as HTMLElement;
+      const last = focusable[focusable.length - 1] as HTMLElement;
+      if (!root.contains(document.activeElement)) {
+        // Focus fell out (e.g. the focused card became disabled while busy):
+        // pull Tab back inside instead of letting it escape the dialog.
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (openerRef.current instanceof HTMLElement && openerRef.current.isConnected) {
+        openerRef.current.focus();
+      }
+    };
+    // Mount-only: the opener is captured once; onClose is read via onCloseRef.
+  }, []);
+
   const round = currentRound(session);
   const cards = round?.cards ?? [];
   const cardsKey = cards.map((c) => c.id).join("|");
@@ -141,6 +195,7 @@ export default function TasteFlow({
   return (
     <div className="taste-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="taste-dialog"
         role="dialog"
         aria-modal="true"
@@ -156,7 +211,17 @@ export default function TasteFlow({
                 : (round?.hint ?? "Pick the one that fits your app.")}
             </p>
           </div>
-          <button type="button" className="link" onClick={onClose} aria-label="Close">
+          <button
+            ref={closeRef}
+            type="button"
+            className="link"
+            onClick={onClose}
+            aria-label="Close"
+            // `.link` is a small text button (<44px); no existing utility class
+            // gives the Close button a 44px target, so set it inline here.
+            // TODO(styles): fold into `.taste-head .link` in styles.css.
+            style={{ minHeight: 44 }}
+          >
             Close
           </button>
         </header>

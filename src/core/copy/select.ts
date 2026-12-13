@@ -27,14 +27,14 @@ const TONE_ORDER: Tone[] = ["bold", "warm", "technical", "playful"];
 
 /** Last-resort phrases so an eight-slot set always resolves. */
 const SPARE: Phrase[] = [
-  { h: "Made for you" },
-  { h: "Everything in place" },
-  { h: "Fast where it counts" },
-  { h: "Ready when you are" },
-  { h: "A place for it all" },
-  { h: "Small app, big help" },
-  { h: "Quietly brilliant" },
-  { h: "Less tapping, more living" },
+  { h: "Habits for today, listed" },
+  { h: "Your week, habit by habit" },
+  { h: "One habit at a time" },
+  { h: "A plain habit list" },
+  { h: "Daily habits, kept simple" },
+  { h: "Your habits, ready today" },
+  { h: "Start today with one habit" },
+  { h: "Today habits, one by one" },
 ];
 
 export function firstWord(headline: string): string {

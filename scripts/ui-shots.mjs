@@ -18,6 +18,15 @@ const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const PORT = 9333;
 const URL = process.env.APP_URL ?? "http://localhost:5173/";
 const TEMPLATES = ["minimal-01", "bold-01", "editorial-01", "dark-01"];
+// Template ids are file names; the builder labels each `.tpl` button
+// `${name} template` (SetBuilder renderTemplateThumb), so match on that
+// aria-label first and fall back to the thumbnail src (`/landing/<id>.png`).
+const TEMPLATE_NAMES = {
+  "minimal-01": "Air",
+  "bold-01": "Pulse",
+  "editorial-01": "Masthead",
+  "dark-01": "Afterglow",
+};
 // Landing page at two viewports: desktop and a small phone (iPhone 15-ish).
 const LANDING_VIEWS = [
   { width: 1440, height: 1280, name: "landing-1440" },
@@ -194,15 +203,42 @@ try {
       awaitPromise: true,
       returnByValue: true,
       expression: `(async () => {
-        const select = document.querySelectorAll("select")[1];
-        if (!select) return "no template select";
-        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
-        setter.call(select, ${JSON.stringify(template)});
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-        return "switched";
+        const id = ${JSON.stringify(template)};
+        const name = ${JSON.stringify(TEMPLATE_NAMES[template] ?? template)};
+        const findTpl = () => {
+          const buttons = [...document.querySelectorAll("button.tpl")];
+          return (
+            buttons.find((b) => (b.getAttribute("aria-label") || "").startsWith(name + " template")) ??
+            buttons.find((b) => (b.textContent || "").includes(name)) ??
+            buttons.find((b) => b.querySelector('img[src*="' + id + '.png"]'))
+          );
+        };
+        let button = findTpl();
+        if (!button) {
+          // The strip only shows the top 5 (plus the selected one); a template
+          // outside it is in the expanded gallery behind "See all templates".
+          const toggle = [...document.querySelectorAll("button")].find(
+            (b) => /see all templates/i.test(b.textContent || "") && b.getAttribute("aria-expanded") !== "true",
+          );
+          toggle?.click();
+          const start = performance.now();
+          while (!button && performance.now() - start < 3000) {
+            await new Promise((r) => setTimeout(r, 100));
+            button = findTpl();
+          }
+        }
+        if (!button) {
+          const available = [...document.querySelectorAll("button.tpl")]
+            .map((b) => b.getAttribute("aria-label") || (b.textContent || "").trim())
+            .join(" | ");
+          return "no tpl button for " + id + ": " + available;
+        }
+        button.click();
+        return "switched:" + (button.getAttribute("aria-label") || name);
       })()`,
     });
-    if (result.result?.value !== "switched") throw new Error(String(result.result?.value));
+    const switchedLabel = String(result.result?.value ?? "");
+    if (!switchedLabel.startsWith("switched")) throw new Error(switchedLabel || String(result.result?.value));
 
     const settle = await cdp.send("Runtime.evaluate", {
       awaitPromise: true,
@@ -221,10 +257,25 @@ try {
     });
     previous = String(srcs.result?.value ?? "");
 
+    const selected = await cdp.send("Runtime.evaluate", {
+      returnByValue: true,
+      expression: `document.querySelector("button.tpl.selected")?.getAttribute("aria-label") ?? ""`,
+    });
+    const selectedLabel = String(selected.result?.value ?? "");
+
+    // The studio stage now fills the first viewport and the template strip
+    // sits below it, so bring the selected thumb into frame or every
+    // template shot looks identical (slot 1 is a template-free statement).
+    await cdp.send("Runtime.evaluate", {
+      returnByValue: true,
+      expression: `document.querySelector("button.tpl.selected")?.scrollIntoView({ block: "center" }) ?? ""`,
+    });
+    await sleep(500);
+
     const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
     const file = `out/ui-${template}.png`;
     writeFileSync(file, Buffer.from(shot.data, "base64"));
-    console.log(`wrote ${file}`);
+    console.log(`wrote ${file} (clicked: ${switchedLabel}, selected: ${selectedLabel || "none"})`);
   }
 
   // ---------------------------------------------- builder: both themes/modes
