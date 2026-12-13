@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
+import { LEGACY_PROJECT_KIND, PROJECT_KIND, PROJECT_VERSION } from "../schema/project";
 import type { ProjectDocument } from "../schema/project";
 import type { Tone } from "../schema/content";
 import { DEFAULT_COLOUR_STYLE, DEFAULT_TYPE_STYLE } from "../schema/style";
@@ -275,8 +275,11 @@ const contentSchema = z.object({
 // v2 schema — adds panel types, style and colour. No background or logo.
 // ---------------------------------------------------------------------------
 
+/** Current projects plus pre-rename (shotwright-era) files, normalized on parse. */
+const projectKindSchema = z.union([z.literal(PROJECT_KIND), z.literal(LEGACY_PROJECT_KIND)]);
+
 const v2DocumentSchema = z.object({
-  kind: z.literal(PROJECT_KIND),
+  kind: projectKindSchema,
   version: z.literal(2),
   appName: z.string().min(1).max(60),
   store: z.enum(["apple", "play"]),
@@ -362,7 +365,7 @@ const v1ContentSchema = z.object({
 });
 
 const v1DocumentSchema = z.object({
-  kind: z.literal(PROJECT_KIND),
+  kind: projectKindSchema,
   version: z.literal(1),
   appName: z.string().min(1).max(60),
   store: z.enum(["apple", "play"]),
@@ -434,7 +437,8 @@ export function parseProject(text: string): ParseProjectResult {
     return { ok: false, error: "That file is not JSON. Choose a shotneo-project.json file." };
   }
 
-  if (readKind(raw) !== PROJECT_KIND) {
+  const kind = readKind(raw);
+  if (kind !== PROJECT_KIND && kind !== LEGACY_PROJECT_KIND) {
     return {
       ok: false,
       error: "That is not a shotneo project file. Choose a .json saved with Save project.",
@@ -532,7 +536,8 @@ export function parseProject(text: string): ParseProjectResult {
     }
   }
 
-  return { ok: true, doc };
+  // Normalize pre-rename files to the current kind so the next save is a shotneo file.
+  return { ok: true, doc: { ...doc, kind: PROJECT_KIND } };
 }
 
 export function migrateV1toV2(doc: V1ProjectDocument): V2ProjectDocument {
@@ -627,6 +632,7 @@ export function migrateV4toV5(doc: V4ProjectDocument): V5ProjectDocument {
 export function migrateV5toV6(doc: V5ProjectDocument): ProjectDocument {
   return {
     ...doc,
+    kind: PROJECT_KIND,
     version: PROJECT_VERSION,
     style: (doc.style as ProjectDocument["style"]) ?? null,
     colour: (doc.colour as ProjectDocument["colour"]) ?? null,

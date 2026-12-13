@@ -103,7 +103,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-taste-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-taste-${Date.now()}`)}`,
   `--window-size=${VIEW.width},${VIEW.height}`,
   "about:blank",
 ]);
@@ -231,7 +231,7 @@ try {
       const button = [...document.querySelectorAll(".taste-dialog button")].find((b) => /use this look/i.test(b.textContent || ""));
       button.click();
       await new Promise((r) => setTimeout(r, 800));
-      const stored = localStorage.getItem("shotwright.taste");
+      const stored = localStorage.getItem("shotneo.taste");
       const select = document.querySelectorAll("select")[1];
       return {
         closed: !document.querySelector(".taste-dialog"),
@@ -254,7 +254,7 @@ try {
       const select = document.querySelectorAll("select")[1];
       return {
         firstOption: select?.options[0]?.textContent ?? "",
-        stored: !!localStorage.getItem("shotwright.taste"),
+        stored: !!localStorage.getItem("shotneo.taste"),
       };
     })()`,
   );

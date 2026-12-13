@@ -12,7 +12,7 @@
  *      headlines and tells the user how many slots changed.
  *
  * The endpoint is injected before boot through
- * `globalThis.__SHOTWRIGHT_COPILOT_URL__`, so the app code is not modified for the
+ * `globalThis.__SHOTNEO_COPILOT_URL__`, so the app code is not modified for the
  * test and a real deployment uses the same path.
  */
 import { spawn } from "node:child_process";
@@ -138,7 +138,7 @@ async function openPage({ injectEndpoint }) {
 
   if (injectEndpoint) {
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: `globalThis.__SHOTWRIGHT_COPILOT_URL__ = ${JSON.stringify(
+      source: `globalThis.__SHOTNEO_COPILOT_URL__ = ${JSON.stringify(
         `http://127.0.0.1:${FAKE_PORT}/ai/copy`,
       )};`,
     });
@@ -200,7 +200,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-copilot-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-copilot-${Date.now()}`)}`,
   "--window-size=1440,1280",
   "about:blank",
 ]);

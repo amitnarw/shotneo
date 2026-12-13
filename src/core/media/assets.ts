@@ -16,7 +16,7 @@ import { MEDIA_MAX_BYTES, MEDIA_MAX_EDGE, MEDIA_MAX_DATA_URL } from "../schema/m
 import type { MediaAsset, MediaKind } from "../schema/media";
 
 export const MEDIA_ACCEPTED = /^image\/(png|jpeg|webp)$/;
-export const MEDIA_RIGHTS_KEY = "shotwright.media.rights.v1";
+export const MEDIA_RIGHTS_KEY = "shotneo.media.rights.v1";
 
 export interface MediaFileInfo {
   name: string;

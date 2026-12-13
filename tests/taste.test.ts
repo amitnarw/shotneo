@@ -209,7 +209,7 @@ describe("taste persistence", () => {
     const vector: TasteVector = { ...DEFAULT_TASTE, styleFamily: "bold", tone: "playful", confidence: 0.75 };
     expect(saveTaste(vector, storage)).toBe(true);
     expect(loadTaste(storage)).toEqual(vector);
-    expect(TASTE_STORAGE_KEY).toBe("shotwright.taste");
+    expect(TASTE_STORAGE_KEY).toBe("shotneo.taste");
   });
 
   it("ignores an unknown version", () => {

@@ -6,7 +6,7 @@ import { verifyTurnstile } from "./turnstile";
 import type { Env, HandlerDeps, KVLike } from "./types";
 
 /**
- * Shotwright Copilot worker.
+ * Shotneo Copilot worker.
  *
  * One POST endpoint that turns descriptors into headlines. The contract with the
  * browser is unusual on purpose: **every** failure is `204 No Content`. Missing

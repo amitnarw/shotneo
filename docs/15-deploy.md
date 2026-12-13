@@ -1,7 +1,8 @@
 # Deploying shotneo
 
-> **Status (2026-12-13):** code is deploy-ready; the Cloudflare Pages project still needs
-> to be connected in the dashboard (repo → Pages → `shotneo.com`) and DNS pointed over.
+> **Status (2026-12-13):** code is deploy-ready via Wrangler CLI (`npm run deploy`);
+> remaining manual steps are `wrangler login`, creating the `shotneo` Pages project,
+> and attaching `shotneo.com` (see "Deploy via Wrangler CLI" below).
 > The AI Copilot worker is intentionally **not** deployed for the no-storage launch:
 > it needs KV (`COPY_CACHE`) + router secrets, and the UI disables the button when the
 > probe fails. Everything else works with zero configuration.
@@ -24,6 +25,28 @@ npm run build        # tsc --noEmit && vite build
 site root, so `public/og.png` is served at `/og.png`, `public/_headers` becomes
 the Pages headers file, and `robots.txt`/`sitemap.xml` sit at the root —
 matching the icon and `og:*` tags in `index.html`.
+
+## Deploy via Wrangler CLI (preferred)
+
+Wrangler is a pinned devDependency, so deploys are scriptable and repeatable:
+
+```sh
+npx wrangler login                       # once, browser OAuth (or set
+                                         # CLOUDFLARE_API_TOKEN in .env, see .env.example)
+npx wrangler pages project create shotneo   # once
+npm run deploy                           # build + wrangler pages deploy dist
+```
+
+Custom domain: if `shotneo.com` DNS is on Cloudflare, attach it with
+`npx wrangler pages domain add shotneo.com --project-name shotneo`.
+If DNS is at another registrar, add a CNAME `shotneo.com -> shotneo.pages.dev`
+(with apex flattening if offered) and then attach the domain the same way.
+Rollback: `npx wrangler pages deployment list --project-name shotneo`, then
+re-deploy any previous `dist/` build.
+
+There is intentionally no root `wrangler.toml` (it would collide with
+`worker/wrangler.toml` for the Copilot worker); the deploy script passes
+`--project-name shotneo` explicitly.
 
 ## Routing
 

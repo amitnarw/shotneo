@@ -4,15 +4,17 @@
  * These are programmatic abstract textures: noise fields, gradients, soft
  * blobs, iridescent swirls. NO text, NO logos, NO trademarks, NO faces.
  *
- * Each output is a ~120–200 KB WebP at 1320×2868 (shotwright design size).
+ * Each output is a ~120–200 KB WebP at 1320×2868 (shotneo design size).
  * Run:  node scripts/generate-art.mjs
  */
 
 import { writeFileSync, mkdirSync } from "fs";
+import { join } from "path";
+import { fileURLToPath } from "url";
 const canvasMod = await import("@napi-rs/canvas");
 const { Canvas } = canvasMod;
 
-const ROOT = "C:\\Users\\Narwal\\Desktop\\shotwright";
+const ROOT = join(fileURLToPath(new URL("..", import.meta.url)));
 const OUT = ROOT + "/src/assets/art";
 const W = 1320;
 const H = 2868;

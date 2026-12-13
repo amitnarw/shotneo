@@ -1,4 +1,4 @@
-# Shotwright Copilot worker
+# Shotneo Copilot worker
 
 One endpoint that turns screenshot descriptors into headlines. Optional by design:
 when it is down or unconfigured, the Studio still produces a complete set.

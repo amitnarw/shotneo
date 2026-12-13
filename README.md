@@ -21,7 +21,7 @@ data but not yet wired into the builder — see `docs/11-roadmap.md`.
 | ZIP export + manifest + README, project file | done |
 | Standalone validator | done |
 | AI Copilot worker | built, **disabled in prod** (no-storage launch) |
-| Deploy (Cloudflare Pages) | configured via `public/_headers`; connect repo in dashboard |
+| Deploy (Cloudflare Pages) | configured (`public/_headers`); deploy via `npm run deploy` (Wrangler CLI) |
 
 ## Run it
 
@@ -57,12 +57,14 @@ budget on every push/PR.
 4. **Client-side only, no server storage.** Screenshots never leave the tab.
    The optional Copilot worker (text descriptors only) is off for launch.
 
-Note: internal identifiers (`shotwright.*` localStorage keys, the
-`shotwright.project` file-format kind) intentionally keep their original names
-so existing saved projects and preferences keep working after the rename.
+Note: pre-rename project files (`shotwright.project` kind, saved before the
+Shotneo rename) still open — import accepts the legacy kind and normalizes it
+to `shotneo.project` on save. Local storage keys moved to `shotneo.*`, so
+calibration taste/UI prefs reset once after the rename.
 
 ## Deploy
 
-Cloudflare Pages: build command `npm run build`, publish directory `dist`,
-Node 20+. Security/cache headers ship in `public/_headers`; `robots.txt` and
-`sitemap.xml` are in `public/`. Full runbook: `docs/15-deploy.md`.
+Cloudflare Pages via Wrangler CLI: `npm run deploy` (build + `wrangler pages
+deploy dist --project-name shotneo`). Security/cache headers ship in
+`public/_headers`; `robots.txt` and `sitemap.xml` are in `public/`.
+Full runbook: `docs/15-deploy.md`.

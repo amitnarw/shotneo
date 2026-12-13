@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseProject, serializeProject } from "../src/core/project/io";
-import { PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
+import { LEGACY_PROJECT_KIND, PROJECT_KIND, PROJECT_VERSION } from "../src/core/schema/project";
 import type { AppPanel } from "../src/core/schema/content";
 import type { ProjectDocument } from "../src/core/schema/project";
 
@@ -107,6 +107,15 @@ describe("project rejection", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toMatch(/not JSON/i);
+  });
+
+  it("accepts a pre-rename (legacy kind) project and normalizes it", () => {
+    const legacy = { ...document(), kind: LEGACY_PROJECT_KIND };
+    const result = parseProject(JSON.stringify(legacy));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.doc.kind).toBe(PROJECT_KIND);
+    expect(result.doc.appName).toBe("Bloom");
   });
 
   it("rejects another product's JSON", () => {

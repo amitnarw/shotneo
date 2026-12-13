@@ -126,10 +126,10 @@ const PANEL_BADGES: Record<PanelType, string> = {
 
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
-const TILE_MODE_KEY = "shotwright.ui.tileMode";
+const TILE_MODE_KEY = "shotneo.ui.tileMode";
 /** Code-split: the 79-preset catalogue is only fetched when Style is opened. */
 const BackgroundPicker = lazy(() => import("./components/BackgroundPicker"));
-const SECTION_KEY = "shotwright.ui.sections";
+const SECTION_KEY = "shotneo.ui.sections";
 type TileMode = "grid" | "strip";
 type SectionName = "set" | "style" | "panels" | "export";
 type SectionState = Record<SectionName, boolean>;

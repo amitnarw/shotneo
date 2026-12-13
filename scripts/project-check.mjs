@@ -118,7 +118,7 @@ const importProject = (base64) => `(async () => {
   const binary = atob(${JSON.stringify(base64)});
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const file = new File([bytes], "shotwright-project.json", { type: "application/json" });
+  const file = new File([bytes], "shotneo-project.json", { type: "application/json" });
   const data = new DataTransfer();
   data.items.add(file);
   const input = [...document.querySelectorAll('input[type="file"]')].find((i) => (i.accept || "").includes("json"));
@@ -153,7 +153,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-project-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-project-${Date.now()}`)}`,
   "--window-size=1440,1280",
   "about:blank",
 ]);
@@ -238,7 +238,7 @@ try {
   assert(jsonName !== undefined, "a project JSON was downloaded");
   const projectText = readFileSync(join(DOWNLOAD_DIR, jsonName), "utf8");
   const project = JSON.parse(projectText);
-  assert(project.kind === "shotwright.project" && project.version === 6, "file carries kind and version 6");
+  assert(project.kind === "shotneo.project" && project.version === 6, "file carries kind and version 6");
   assert(project.background === null && project.logo === null, "background and logo default to null");
   assert(
     project.setFx && project.setFx.seamless === false && project.setFx.panoramaAssetId === null,

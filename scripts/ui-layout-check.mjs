@@ -249,7 +249,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-layout-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-layout-${Date.now()}`)}`,
   "--window-size=1440,900",
   "about:blank",
 ]);
@@ -408,7 +408,7 @@ try {
           return {
             count: all.length,
             open: all.filter((d) => d.open).map((d) => (d.querySelector("summary")?.textContent || "").trim()),
-            stored: localStorage.getItem("shotwright.ui.sections"),
+            stored: localStorage.getItem("shotneo.ui.sections"),
           };
         })()`,
       );

@@ -356,7 +356,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-perf-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-perf-${Date.now()}`)}`,
   "--window-size=1440,1280",
   "about:blank",
 ]);

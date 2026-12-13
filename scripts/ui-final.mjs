@@ -246,7 +246,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-final-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-final-${Date.now()}`)}`,
   "--window-size=1440,900",
   "about:blank",
 ]);
@@ -276,7 +276,7 @@ try {
       await sleep(2000);
       await evaluate(cdp, `(() => { localStorage.clear(); location.reload(); return "ok"; })()`);
       await sleep(2000);
-      await evaluate(cdp, `(() => { localStorage.setItem("shotwright.media.rights.v1", "accepted"); return "ok"; })()`);
+      await evaluate(cdp, `(() => { localStorage.setItem("shotneo.media.rights.v1", "accepted"); return "ok"; })()`);
 
       const sample = await evaluate(cdp, loadSample);
       if (sample !== "ready") throw new Error(`${view.name} ${theme}: ${sample}`);

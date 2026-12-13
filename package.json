@@ -20,7 +20,8 @@
     "check:project": "node scripts/project-check.mjs",
     "check:legal": "node scripts/legal-check.mjs",
     "check:perf": "node scripts/perf-check.mjs",
-    "perf:analyze": "tsx scripts/perf-analyze.ts"
+    "perf:analyze": "tsx scripts/perf-analyze.ts",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name shotneo"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.0",
@@ -38,6 +39,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.2",
     "vite": "^7.1.0",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.0",
+    "wrangler": "^4.173.1"
   }
 }

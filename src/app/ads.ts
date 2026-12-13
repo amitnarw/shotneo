@@ -20,7 +20,7 @@ export const SPONSOR: Sponsor | null = null;
 
 export function adsEnabled(): boolean {
   if (import.meta.env.DEV) {
-    const injected = (globalThis as { __SHOTWRIGHT_ADS__?: unknown }).__SHOTWRIGHT_ADS__;
+    const injected = (globalThis as { __SHOTNEO_ADS__?: unknown }).__SHOTNEO_ADS__;
     if (injected === true) return true;
   }
   return import.meta.env.VITE_ADS === "on";

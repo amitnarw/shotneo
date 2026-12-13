@@ -352,9 +352,9 @@ describe("cors", () => {
   it("answers preflight with the configured origin", async () => {
     const response = await handleRequest(
       new Request("https://worker.test/ai/copy", { method: "OPTIONS" }),
-      env({ ALLOWED_ORIGIN: "https://shotwright.test" }),
+      env({ ALLOWED_ORIGIN: "https://shotneo.test" }),
     );
     expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-origin")).toBe("https://shotwright.test");
+    expect(response.headers.get("access-control-allow-origin")).toBe("https://shotneo.test");
   });
 });

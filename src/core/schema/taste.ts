@@ -78,5 +78,5 @@ export interface TasteRound {
   cards: TasteCard[];
 }
 
-export const TASTE_STORAGE_KEY = "shotwright.taste";
+export const TASTE_STORAGE_KEY = "shotneo.taste";
 export const TASTE_STORAGE_VERSION = 1;

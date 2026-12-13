@@ -18,7 +18,9 @@ import type { MediaAsset, PanelMedia, SetFx } from "./media";
  */
 
 export const PROJECT_VERSION = 6;
-export const PROJECT_KIND = "shotwright.project";
+export const PROJECT_KIND = "shotneo.project";
+/** Pre-rename kind (shotwright era). Still accepted on import, normalized to PROJECT_KIND. */
+export const LEGACY_PROJECT_KIND = "shotwright.project";
 
 export interface ExportSize {
   id: string;

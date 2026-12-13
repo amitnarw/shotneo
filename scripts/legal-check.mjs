@@ -83,7 +83,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-legal-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-legal-${Date.now()}`)}`,
   "--window-size=1440,1400",
   "about:blank",
 ]);
@@ -98,7 +98,7 @@ try {
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: "globalThis.__SHOTWRIGHT_ADS__ = true;",
+    source: "globalThis.__SHOTNEO_ADS__ = true;",
   });
   // The tool now lives at #/build; "/" is the landing page.
   await cdp.send("Page.navigate", { url: URL + "#/build" });

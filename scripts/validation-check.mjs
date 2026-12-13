@@ -85,7 +85,7 @@ async function openPage({ downloadDir, fault }) {
 
   if (fault) {
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: `globalThis.__SHOTWRIGHT_FAULT__ = ${JSON.stringify(fault)};`,
+      source: `globalThis.__SHOTNEO_FAULT__ = ${JSON.stringify(fault)};`,
     });
   }
 
@@ -183,7 +183,7 @@ const chrome = spawn(CHROME, [
   "--no-first-run",
   "--no-default-browser-check",
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${join(tmpdir(), `shotwright-validation-${Date.now()}`)}`,
+  `--user-data-dir=${join(tmpdir(), `shotneo-validation-${Date.now()}`)}`,
   "--window-size=1440,1280",
   "about:blank",
 ]);
