@@ -1,7 +1,19 @@
 # 19 — Gate 3 design proposal (Agent F, 2026-12-13)
 
-Status: PROPOSAL ONLY. No code changes. Implementation (Wave 4) starts only
-after user picks direction at Gate 3. Deploy only after user local test.
+Status: **APPROVED 2026-12-13 with modifications** — user picked Direction C
+**with BOTH dark and light themes**, and approved the 1206×2622 default-export
+change (both folders). Implementation Wave 4 may proceed. Deploy only after
+user local test (hard rule).
+
+Dual-theme adaptation (tokens per scheme, chrome only — exported images unchanged):
+- Light: as proposed (yellow poster field, white bench).
+- Dark: warm near-black surfaces derived from ink (`#171410` family), paper-warm
+  text, yellow retained as the sizes-band signature + dark-hero headline colour,
+  accent fill stays `#C9005F` (white text) with brighter `#FF6FA5` for
+  text/borders/selection on dark. Toggle in landing nav + builder header,
+  persisted (`shotneo.ui.theme`), first visit follows `prefers-color-scheme`,
+  inline pre-paint script to avoid FOUC. Single light theme in the original
+  proposal is superseded by this dual-scheme token pair.
 
 Conversion definition (CRO skill): landing visitor → first successful ZIP
 export. No analytics exist — all conversion claims are hypotheses to verify
