@@ -47,9 +47,18 @@ describe("landing screen", () => {
     }
   });
 
-  it("renders on the server without canvas (placeholder tiles)", () => {
+  it("renders on the server with static pre-rendered template images", () => {
     expect(html).toContain("landing-tile");
+    expect(html).toContain("/landing/minimal-01.png");
+    expect(html).toContain("/landing/before.png");
     expect(html).not.toContain("data:");
+  });
+
+  it("names the exact export sizes and answers common questions", () => {
+    expect(html).toContain("1320×2868");
+    expect(html).toContain("1080×1920");
+    expect(html).toMatch(/Which sizes do I get\?/);
+    expect(html).toMatch(/Are my screenshots uploaded anywhere\?/);
   });
 });
 

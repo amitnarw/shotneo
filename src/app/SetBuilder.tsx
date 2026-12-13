@@ -124,6 +124,17 @@ const PANEL_BADGES: Record<PanelType, string> = {
   cta: "CTA",
 };
 
+/** Plain-language help for each badge (shown as the badge tooltip). */
+const PANEL_BADGE_HELP: Record<PanelType, string> = {
+  app: "Your app screen with a headline",
+  statement: "Big text slide, no screenshot",
+  feature: "One feature, with an icon",
+  stat: "A number you type (never invented for you)",
+  proof: "A quote or review you type",
+  compare: "Before / after screenshots",
+  cta: "Closing slide with your call to action",
+};
+
 const TONES: Tone[] = ["bold", "warm", "technical", "playful"];
 const PREVIEW_WIDTH = 420;
 const TILE_MODE_KEY = "shotneo.ui.tileMode";
@@ -203,9 +214,19 @@ export default function SetBuilder() {
 
   const [store, setStore] = useState<Store>("apple");
   const [tone, setTone] = useState<Tone>(savedTaste?.tone ?? "bold");
-  const [templateId, setTemplateId] = useState(
-    () => bestTemplate(savedTaste, TEMPLATES)?.id ?? "minimal-01",
-  );
+  const [templateId, setTemplateId] = useState(() => {
+    // A template tile on the landing page preselects itself here exactly once.
+    try {
+      const picked = window.localStorage.getItem("shotneo.template.preselect");
+      if (picked) {
+        window.localStorage.removeItem("shotneo.template.preselect");
+        if (TEMPLATES.some((t) => t.id === picked)) return picked;
+      }
+    } catch {
+      /* storage blocked: fall through to the taste default */
+    }
+    return bestTemplate(savedTaste, TEMPLATES)?.id ?? "minimal-01";
+  });
   const [taste, setTaste] = useState<TasteVector | null>(savedTaste);
   const [tuning, setTuning] = useState(false);
   const [appName, setAppName] = useState(DEFAULT_APP_NAME);
@@ -267,8 +288,14 @@ export default function SetBuilder() {
   const urlsRef = useRef<string[]>([]);
   const profile = store === "apple" ? "ios" : "play";
 
-  /** One probe per page load. A failure disables the button, never the builder. */
+  /** One probe per page load. A failure disables the button, never the builder.
+   *  Prod builds skip the probe (and hide the button): the no-storage launch
+   *  ships without a Copilot endpoint, so there is nothing to probe. */
   useEffect(() => {
+    if (!import.meta.env.DEV) {
+      setCopilot("unavailable");
+      return;
+    }
     let cancelled = false;
     void probeCopilot({ endpoint: copilotEndpoint() }).then((ready) => {
       if (!cancelled) setCopilot(ready ? "ready" : "unavailable");
@@ -1256,8 +1283,23 @@ export default function SetBuilder() {
 
             <LogoUpload value={logo} onChange={setLogo} />
 
-            <label className="field">
-              <span>Template</span>
+            <div className="field">
+              <span>Template — tap a look, or pick from the list</span>
+              <div className="template-gallery" role="group" aria-label="Template gallery">
+                {gallery.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`template-thumb${t.id === templateId ? " selected" : ""}`}
+                    aria-pressed={t.id === templateId}
+                    title={`${t.name} — ${t.family}`}
+                    onClick={() => setTemplateId(t.id)}
+                  >
+                    <img src={`/landing/${t.id}.png`} alt="" loading="lazy" decoding="async" />
+                    <span>{t.name}</span>
+                  </button>
+                ))}
+              </div>
               <select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
                 {gallery.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -1265,7 +1307,7 @@ export default function SetBuilder() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
 
             <label className="field">
               <span>Copy tone</span>
@@ -1317,14 +1359,16 @@ export default function SetBuilder() {
               Shuffle headlines
             </button>
 
-            <button
-              type="button"
-              onClick={() => void writeWithAi()}
-              disabled={screens.length === 0 || copilot !== "ready" || aiBusy || analyzing}
-              title={copilotTitle}
-            >
-              {aiBusy ? "Writing headlines..." : aiContent ? "Rewrite with AI" : "Write with AI"}
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => void writeWithAi()}
+                disabled={screens.length === 0 || copilot !== "ready" || aiBusy || analyzing}
+                title={copilotTitle}
+              >
+                {aiBusy ? "Writing headlines..." : aiContent ? "Rewrite with AI" : "Write with AI"}
+              </button>
+            )}
           </div>
         </details>
 
@@ -1663,15 +1707,34 @@ export default function SetBuilder() {
         )}
 
         {screens.length === 0 ? (
-          <div className="panel empty">
+          <div
+            className="panel empty"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              void addFiles(e.dataTransfer.files);
+            }}
+          >
             <h2>Your screenshots, made store-ready</h2>
             <p className="muted">
-              Upload raw screenshots and get correctly sized images with headlines that fit.
-              Colours are taken from your app. Everything runs on this device.
+              1 · Upload your raw screenshots (or drop them right here) — 2 · pick a look
+              and check the headlines — 3 · download the ZIP at the exact store sizes.
+              Colours come from your app. Everything runs on this device.
             </p>
-            <button type="button" className="primary" onClick={useSample}>
-              See it with sample screens
-            </button>
+            <div className="row">
+              <label className="file primary-file">
+                Upload screenshots
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  multiple
+                  onChange={(e) => void addFiles(e.target.files)}
+                />
+              </label>
+              <button type="button" onClick={useSample}>
+                See it with sample screens
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -1688,6 +1751,9 @@ export default function SetBuilder() {
               </div>
             )}
 
+            <p className="muted small studio-steps">
+              1 Uploaded ✓ · 2 Review &amp; style · 3 Download ZIP
+            </p>
             <div
               className="tiles"
               data-mode={tileMode}
@@ -1715,6 +1781,7 @@ export default function SetBuilder() {
                     <div className="tile-head">
                       <span
                         className={`badge${type === "app" || type === "cta" ? " badge-accent" : ""}`}
+                        title={PANEL_BADGE_HELP[type]}
                       >
                         {PANEL_BADGES[type]}
                       </span>

@@ -1,131 +1,99 @@
 /**
  * The landing page — shotneo's front door.
  *
- * No signup language, no network calls, nothing leaves the device. The template
- * strip renders real template outputs through the app's own renderer
- * (client-side only); everything else is static copy.
+ * Everything below is static: pre-rendered template images in /landing (made by
+ * scripts/make-landing-assets.ts), no canvas work and no network calls, so first
+ * paint is instant and the page reads correctly even before/without JavaScript
+ * doing anything clever. Clicking a template tile remembers the choice and the
+ * builder opens with it preselected.
  */
-
-import { useEffect, useState } from "react";
-import { renderOne, previewTarget } from "../core/render/set";
-import { getTemplate } from "../core/templates/registry";
-import { sampleScreens } from "./sample";
 
 interface LandingScreenProps {
   onBuild: () => void;
 }
 
-const PALETTE = ["#101016", "#7c6cf0", "#f3f3f0", "#1b1b22", "#8b8b96"];
-const SEED = 11;
-
-/** A small preview target: 340×~737 at iOS aspect. */
-const PREVIEW_TARGET = {
-  id: "preview",
-  label: "",
-  width: 1320,
-  height: 2868,
-  profile: "ios" as const,
-};
-
 interface FeaturedTemplate {
   id: string;
   name: string;
   family: string;
-  headline: string;
-  subhead: string;
 }
 
 const FEATURED: FeaturedTemplate[] = [
-  {
-    id: "minimal-01",
-    name: "Air",
-    family: "minimal",
-    headline: "Your next update",
-    subhead: "Habits that actually stick.",
-  },
-  {
-    id: "editorial-01",
-    name: "Editorial",
-    family: "editorial",
-    headline: "The big redesign",
-    subhead: "Faster, simpler, everything in its place.",
-  },
-  {
-    id: "bold-01",
-    name: "Bold",
-    family: "bold",
-    headline: "Launch week",
-    subhead: "Meet the new version of your app.",
-  },
-  {
-    id: "bubble-01",
-    name: "Bubble",
-    family: "playful",
-    headline: "Level up",
-    subhead: "New badges, new streaks, new you.",
-  },
-  {
-    id: "signal-01",
-    name: "Signal",
-    family: "dark",
-    headline: "Insights",
-    subhead: "+38% completion versus last month.",
-  },
+  { id: "minimal-01", name: "Air", family: "minimal" },
+  { id: "editorial-01", name: "Editorial", family: "editorial" },
+  { id: "bold-01", name: "Bold", family: "bold" },
+  { id: "bubble-01", name: "Bubble", family: "playful" },
+  { id: "signal-01", name: "Signal", family: "dark" },
+];
+
+const PRESELECT_KEY = "shotneo.template.preselect";
+
+const SIZES = ["iPhone 1320×2868", "iPhone 1179×2556", "Android 1080×1920", "Feature graphic 1024×500"];
+
+function preselectAndBuild(id: string, onBuild: () => void) {
+  try {
+    window.localStorage.setItem(PRESELECT_KEY, id);
+  } catch {
+    /* storage blocked: builder will use the taste default */
+  }
+  onBuild();
+}
+
+const FAQ: Array<[string, string]> = [
+  [
+    "Which sizes do I get?",
+    "iPhone 1320×2868 and 1179×2556 for the App Store, Android phone 1080×1920 plus the 1024×500 feature graphic for Google Play — exact pixels, no alpha channel, in one ZIP with a README that says which folder goes in which console slot. The size checker also validates the full current Apple table (landscape, every iPhone/iPad class, iPhone Duo) and Play's constraints.",
+  ],
+  [
+    "Is it really free?",
+    "Yes. There is no account needed, no watermark and no export limit. Rendering happens on your device, so there is no server cost to pass on to you.",
+  ],
+  [
+    "Are my screenshots uploaded anywhere?",
+    "No. Your images are decoded and rendered in this browser tab and never leave it. If you use the optional AI headline button in dev builds, only text summaries are sent — never images.",
+  ],
+  [
+    "Does it work for iPad, tablets or Mac?",
+    "The checker validates those sizes today. The builder currently exports iPhone and Android phone sets; iPad, tablet and desktop export profiles are next on the roadmap.",
+  ],
+  [
+    "How do I publish the result?",
+    "Download the ZIP, then upload each size folder into the matching slot in App Store Connect or Play Console — the README.txt inside the ZIP names the exact screen for every folder.",
+  ],
 ];
 
 export default function LandingScreen({ onBuild }: LandingScreenProps) {
-  const [previews, setPreviews] = useState<Record<string, string>>({});
-
-  // Render real template outputs, client-side, at thumbnail size. No network.
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    let urls: string[] = [];
-    const screenshot = sampleScreens()[0];
-    if (!screenshot) return undefined;
-    const target = previewTarget(PREVIEW_TARGET, 340);
-
-    (async () => {
-      const next: Record<string, string> = {};
-      for (const item of FEATURED) {
-        const template = getTemplate(item.id);
-        try {
-          const blob = await renderOne({
-            template,
-            headline: item.headline,
-            subhead: item.subhead,
-            screenshot,
-            target,
-            palette: PALETTE,
-            seed: SEED,
-            style: null,
-            colour: null,
-            captions: [],
-          });
-          const url = URL.createObjectURL(blob);
-          urls.push(url);
-          next[item.id] = url;
-        } catch {
-          // Leave the slot empty; the tile still shows the template name.
-        }
-      }
-      setPreviews(next);
-    })();
-
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, []);
-
   return (
     <section className="landing">
       <div className="landing-inner">
         <div className="landing-hero">
           <span className="badge">Free · no account · client-side</span>
           <h1>shotneo</h1>
+          <p className="landing-sub">App Store &amp; Google Play screenshot generator</p>
           <p className="landing-lede">
-            Turn raw app screenshots into upload-ready App Store and Google Play
-            images — entirely in your browser.
+            Turn raw app screenshots into upload-ready App Store and Google Play images —
+            entirely in your browser.
           </p>
+
+          <ul className="size-chips" aria-label="Export sizes">
+            {SIZES.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+
+          <figure className="landing-beforeafter">
+            <div className="landing-ba-item">
+              <img src="/landing/before.png" alt="A raw app screenshot before styling" loading="eager" />
+              <figcaption>Raw screenshot</figcaption>
+            </div>
+            <span className="landing-ba-arrow" aria-hidden="true">
+              →
+            </span>
+            <div className="landing-ba-item">
+              <img src="/landing/minimal-01.png" alt="The same screenshot styled as a store-ready listing image" loading="eager" />
+              <figcaption>Store-ready, exact pixels</figcaption>
+            </div>
+          </figure>
 
           <ol className="steps">
             <li>
@@ -169,33 +137,38 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
         <div className="landing-strip">
           <h2>Templates</h2>
           <p className="muted">
-            Pick a look; every output is rendered locally at the exact size the
-            store expects.
+            Pick a look — it opens in the builder preselected. Every output is rendered
+            locally at the exact size the store expects.
           </p>
           <div className="landing-tiles">
-            {FEATURED.map((item) => {
-              const src = previews[item.id];
-              return (
-                <a
-                  key={item.id}
-                  href="#/build"
-                  onClick={() => onBuild()}
-                  className={`landing-tile ${src ? "has-preview" : ""}`}
-                  title={item.name}
-                >
-                  {src ? (
-                    <img src={src} alt={`Preview of the ${item.name} template`} decoding="async" />
-                  ) : (
-                    <div className="landing-tile-placeholder">
-                      <span className="badge small">{item.family}</span>
-                      <strong>{item.name}</strong>
-                    </div>
-                  )}
-                  <span className="tile-name">{item.name}</span>
-                  <span className="tile-family muted small">{item.family}</span>
-                </a>
-              );
-            })}
+            {FEATURED.map((item) => (
+              <a
+                key={item.id}
+                href="#/build"
+                onClick={() => preselectAndBuild(item.id, onBuild)}
+                className="landing-tile has-preview"
+                title={`${item.name} — open in the builder`}
+              >
+                <img
+                  src={`/landing/${item.id}.png`}
+                  alt={`Preview of the ${item.name} template`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="tile-name">{item.name}</span>
+                <span className="tile-family muted small">{item.family}</span>
+              </a>
+            ))}
+          </div>
+
+          <div className="landing-faq">
+            <h2>Questions</h2>
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="landing-faq-item">
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
           </div>
         </div>
       </div>
