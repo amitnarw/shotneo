@@ -623,9 +623,16 @@ export default function SetBuilder() {
   async function addFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
     setError(null);
+    const remaining = MAX_SCREENS - screens.length;
+    if (files.length > remaining) {
+      setNotice(
+        `Only the first ${remaining} screenshot${remaining === 1 ? "" : "s"} were kept — ` +
+          `Shotneo accepts up to ${MAX_SCREENS} screens per set. Remove some to add others.`,
+      );
+    }
     try {
       const added: Screen[] = [];
-      for (const file of Array.from(files).slice(0, MAX_SCREENS)) {
+      for (const file of Array.from(files).slice(0, Math.max(0, remaining))) {
         const bitmap = await createImageBitmap(file);
         const canvas = document.createElement("canvas");
         canvas.width = bitmap.width;
@@ -914,7 +921,7 @@ export default function SetBuilder() {
       const { serializeProject } = await import("../core/project/io");
       saveBlob(
         new Blob([serializeProject(project)], { type: "application/json" }),
-        "shotwright-project.json",
+        "shotneo-project.json",
       );
       setNotice(
         `Saved a project with ${screenshots.length} screenshot${screenshots.length === 1 ? "" : "s"}, the ${project.template.name} look and your headlines. Open it later to continue.`,
@@ -1072,7 +1079,7 @@ export default function SetBuilder() {
       }
 
       const zip = await buildZip(assets, project, featureGraphic ? { featureGraphic } : {});
-      const filename = `shotwright-${store}-${templateId}.zip`;
+      const filename = `shotneo-${store}-${templateId}.zip`;
 
       // The check runs on metadata that matches the archive, not on assumptions.
       // A dev-only fault can mark one asset transparent so the gate is testable;
@@ -1283,7 +1290,7 @@ export default function SetBuilder() {
                 {screens.length > 0 ? "Add screenshots" : "Upload screenshots"}
                 <input
                   type="file"
-                  accept="image/png,image/jpeg"
+                  accept="image/png,image/jpeg,image/webp"
                   multiple
                   onChange={(e) => void addFiles(e.target.files)}
                 />
@@ -1820,7 +1827,7 @@ export default function SetBuilder() {
               </button>
               <label
                 className="file header-action"
-                title="Open a shotwright-project.json saved earlier"
+                title="Open a shotneo-project.json saved earlier"
               >
                 Open project
                 <input

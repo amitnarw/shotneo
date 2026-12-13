@@ -1,22 +1,27 @@
-# shotwright
+# shotneo
 
 Turn raw app screenshots into upload-ready App Store and Google Play screenshots.
-Free, no signup, and everything happens in your browser.
+Free, no signup, and everything happens in your browser — nothing is uploaded.
 
-> Working name. See `docs/13-open-questions.md`.
+Live at [shotneo.com](https://shotneo.com).
 
 ## Status
 
-| Milestone | State |
+Phone-portrait MVP: iPhone (1179×2556 + 1320×2868) and Android phone (1080×1920
++ 1024×500 feature graphic) exports. The validator (`#/validate`) checks against
+the full current Apple size table (portrait + landscape, all iPhone/iPad classes,
+Duo) and Google Play constraints. iPad/tablet/Mac/Watch exports are spec'd in
+data but not yet wired into the builder — see `docs/11-roadmap.md`.
+
+| Area | State |
 |---|---|
-| M0 Foundation | in progress |
-| T01 scaffold | done |
-| T02 store specs + validator | done (23 tests) |
-| T03 canvas surface + PNG alpha assertion | done |
-| T04 text engine (wrap, balance, fit) | done (13 tests) |
-| T05 device shells, backgrounds, themes | done |
-| T06 first template ("Air") rendering real PNGs | done |
-| T06b three more style families | done (4 templates, 63 tests) |
+| Renderer (exact pixels, alpha-free PNG) | done |
+| Analyzer (gates, palette, ranking) | done |
+| 22 templates, 79 backgrounds, 16 fonts, typed panels | done |
+| ZIP export + manifest + README, project file | done |
+| Standalone validator | done |
+| AI Copilot worker | built, **disabled in prod** (no-storage launch) |
+| Deploy (Cloudflare Pages) | configured via `public/_headers`; connect repo in dashboard |
 
 ## Run it
 
@@ -25,43 +30,39 @@ npm install
 npm run dev        # http://localhost:5173
 npm test
 npm run typecheck
-npx tsx scripts/render-demo.ts   # writes preview PNGs to out/
+npm run build      # -> dist/ (Cloudflare Pages publish directory)
 ```
 
-## What exists today
+CI (`.github/workflows/ci.yml`) runs typecheck, tests, build and the bundle
+budget on every push/PR.
 
-- `src/core/specs/` — Apple and Google Play screenshot specifications as data, plus a
-  validator that flags wrong sizes, transparency, aspect ratios, byte limits, screenshot
-  counts and caption area.
-- `src/core/render/` — the renderer: opaque canvas surface, PNG colour-type assertion,
-  fonts, word wrap with line balancing, binary-searched text fitting, vector device
-  shells, palette-derived themes, deterministic backgrounds.
-- `src/core/templates/` — templates as data + a render function. Four so far: `Air`
-  (minimal), `Pulse` (bold), `Masthead` (editorial serif), `Afterglow` (dark mesh).
-- `src/app/RenderPreview.tsx` — upload a screenshot, edit the headline, pick a size,
-  download the exact-pixel PNG. Colours are sampled from your own screenshot.
+## How it works
 
-## Dev scripts
-
-```bash
-npx tsx scripts/render-demo.ts   # renders every template with a fake app screen
-node scripts/ui-shots.mjs        # screenshots the running dev server per template
-```
-- `src/app/ValidatorScreen.tsx` — check an existing set before uploading it.
+- `src/core/specs/` — Apple and Google Play screenshot specifications as data,
+  plus a validator (size, alpha, aspect, bytes, counts, caption area).
+- `src/core/render/` — canvas renderer: opaque surface, PNG colour-type
+  assertion, word wrap + binary-searched text fitting, vector device shells,
+  deterministic seeded backgrounds.
+- `src/core/templates/` — 22 templates on a shared layout axis; typed panels
+  (statement/stat/proof/compare/CTA) render through shared panel renderers.
+- `src/app/SetBuilder.tsx` — the studio: upload, analyzer ranking, template +
+  panel editing, ZIP download with a pre-export validation gate.
+- `src/app/ValidatorScreen.tsx` — standalone "will this be rejected?" checker.
 
 ## Invariants worth not breaking
 
-1. **Exact pixels.** The canvas is created at the store's size and the export asserts
-   it did not drift.
-2. **No alpha.** Stores reject transparency. The context is created with `alpha: false` and the
-   exported PNG's IHDR colour type is read and asserted to be 2.
-3. **Deterministic.** No `Math.random()`. All jitter comes from `mulberry32(hashSeed(...))`
-   so the same project always renders identical pixels.
-4. **Client-side only.** No server renderer, ever — see `docs/01-decisions.md` (D3).
+1. **Exact pixels.** Canvas is created at the store's size; export asserts it.
+2. **No alpha.** Context uses `alpha: false`; PNG IHDR colour type asserted = 2.
+3. **Deterministic.** No `Math.random()` in `src/core/` — seeded RNG only.
+4. **Client-side only, no server storage.** Screenshots never leave the tab.
+   The optional Copilot worker (text descriptors only) is off for launch.
 
-## Where the design lives
+Note: internal identifiers (`shotwright.*` localStorage keys, the
+`shotwright.project` file-format kind) intentionally keep their original names
+so existing saved projects and preferences keep working after the rename.
 
-Everything is specified in `docs/`. Start with `docs/README.md`, then
-`docs/12-build-plan.md` for the task list.
+## Deploy
 
-Do not add a server. Rendering is client-side by design — see `docs/01-decisions.md` (D3).
+Cloudflare Pages: build command `npm run build`, publish directory `dist`,
+Node 20+. Security/cache headers ship in `public/_headers`; `robots.txt` and
+`sitemap.xml` are in `public/`. Full runbook: `docs/15-deploy.md`.

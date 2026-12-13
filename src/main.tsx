@@ -6,6 +6,7 @@ import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
 import "@fontsource/instrument-serif/400.css";
 import App from "./App";
+import ErrorBoundary from "./app/ErrorBoundary";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -13,6 +14,8 @@ if (!root) throw new Error("#root not found");
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

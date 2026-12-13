@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import SetBuilder from "./app/SetBuilder";
 import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
-import { DeviceFramesPage, PrivacyPage } from "./app/LegalPages";
+import { DeviceFramesPage, PrivacyPage, TermsPage } from "./app/LegalPages";
 import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
 import { SPONSOR, adsEnabled } from "./app/ads";
 
-type Route = "landing" | "build" | "check" | "privacy" | "frames";
+type Route = "landing" | "build" | "check" | "privacy" | "frames" | "terms";
 
 const HASHES: Record<Route, string> = {
   landing: "#/",
@@ -14,6 +14,7 @@ const HASHES: Record<Route, string> = {
   check: "#/validate",
   privacy: "#/privacy",
   frames: "#/legal/device-frames",
+  terms: "#/terms",
 };
 
 function routeFromHash(): Route {
@@ -22,6 +23,7 @@ function routeFromHash(): Route {
   if (path === "validate") return "check";
   if (path === "privacy") return "privacy";
   if (path === "legal/device-frames") return "frames";
+  if (path === "terms") return "terms";
   if (path === "build") return "build";
   return "landing";
 }
@@ -73,7 +75,7 @@ export default function App() {
         <div className="studio">
           <header className="masthead studio-header">
             <div>
-              <h1>shotwright</h1>
+              <h1>shotneo</h1>
               <p className="muted">
                 Upload screenshots, get store-ready images. Everything runs in your browser.
               </p>
@@ -88,7 +90,7 @@ export default function App() {
           {route !== "landing" && (
             <header className="masthead">
               <div>
-                <h1>shotwright</h1>
+                <h1>shotneo</h1>
                 <p className="muted">
                   Upload screenshots, get store-ready images. Everything runs in your browser.
                 </p>
@@ -101,6 +103,7 @@ export default function App() {
           {route === "check" && <ValidatorScreen />}
           {route === "privacy" && <PrivacyPage onBack={() => go("build")} />}
           {route === "frames" && <DeviceFramesPage onBack={() => go("build")} />}
+          {route === "terms" && <TermsPage onBack={() => go("build")} />}
         </>
       )}
 
@@ -108,10 +111,11 @@ export default function App() {
       <AdSlot enabled={route !== "build" && adsEnabled()} />
 
       <footer className="muted small">
-        Store sizes verified November 2026 — see <code>docs/03-store-specs.md</code>. Images
-        never leave this device.
+        Store sizes verified December 2026 against App Store Connect and Play Console help.
+        Your screenshots are rendered in this tab and never uploaded.
         <span className="footer-links">
           <a href="#/privacy">Privacy</a>
+          <a href="#/terms">Terms</a>
           <a href="#/legal/device-frames">Device frames</a>
         </span>
       </footer>

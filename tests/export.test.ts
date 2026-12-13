@@ -159,7 +159,7 @@ describe("buildZip (Apple)", () => {
     const zip = await buildZip(appleAssets(), project("apple", APPLE_SIZES));
     const readme = text(await readZip(zip));
 
-    expect(readme).toContain("SHOTWRIGHT EXPORT");
+    expect(readme).toContain("SHOTNEO EXPORT");
     expect(readme).toContain("App:  Bloom");
     expect(readme).toContain("APP STORE CONNECT");
     expect(readme).toContain("Media Manager");

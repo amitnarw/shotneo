@@ -113,7 +113,7 @@ describe("project rejection", () => {
     const result = parseProject(JSON.stringify({ hello: "world" }));
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.error).toMatch(/not a shotwright project/i);
+    expect(result.error).toMatch(/not a shotneo project/i);
   });
 
   it("names both versions on a mismatch", () => {

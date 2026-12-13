@@ -76,14 +76,28 @@ describe("background catalogue", () => {
     expect(DEFAULT_SELECTION.adaptToPalette).toBe(false);
   });
 
-  it("renders every preset deterministically (same inputs => identical pixels)", () => {
-    const palette = ["#7c6cf0", "#f3f3f0", "#1b1b22"];
-    for (const p of PRESETS) {
-      const a = renderPreset(p, 200, 200, palette, 7, 0.5);
-      const b = renderPreset(p, 200, 200, palette, 7, 0.5);
-      expect(a).toEqual(b);
-    }
-  });
+  // One test per family: rendering every preset twice in a single test blocked the
+  // Vitest worker RPC heartbeat (~57s) and failed the whole run with an unhandled
+  // "Timeout calling onTaskUpdate" error despite all assertions passing.
+  for (const family of [
+    "solid",
+    "gradient",
+    "mesh",
+    "geometry",
+    "organic",
+    "atmosphere",
+    "app",
+    "art",
+  ] as BackgroundFamily[]) {
+    it(`renders every ${family} preset deterministically (same inputs => identical pixels)`, () => {
+      const palette = ["#7c6cf0", "#f3f3f0", "#1b1b22"];
+      for (const p of presetsByFamily(family)) {
+        const a = renderPreset(p, 200, 200, palette, 7, 0.5);
+        const b = renderPreset(p, 200, 200, palette, 7, 0.5);
+        expect(a).toEqual(b);
+      }
+    });
+  }
 
   it("renders every preset with different seeds => different pixels", () => {
     const palette = ["#7c6cf0", "#f3f3f0", "#1b1b22"];
@@ -107,10 +121,13 @@ describe("background catalogue", () => {
     const palette = ["#7c6cf0", "#f3f3f0", "#1b1b22"];
     for (const p of PRESETS) {
       const data = renderPreset(p, 100, 100, palette, 1, 1);
-      // Every pixel must be fully opaque (alpha channel is the 4th byte).
+      // Every pixel must be fully opaque (alpha channel is the 4th byte). Count
+      // manually and assert once — a per-pixel expect() dominated this test.
+      let translucent = 0;
       for (let i = 3; i < data.length; i += 4) {
-        expect(data[i]).toBe(255);
+        if (data[i] !== 255) translucent++;
       }
+      expect(translucent, `${p.id} has ${translucent} non-opaque pixels`).toBe(0);
     }
   });
 

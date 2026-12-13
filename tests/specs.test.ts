@@ -60,6 +60,16 @@ describe("Apple validation", () => {
     expect(issues[0]?.message).toContain("1179×2556");
   });
 
+  it("accepts Face ID medium and landscape sizes from the current Apple spec", () => {
+    expect(validateAsset(asset("apple", 1170, 2532))).toEqual([]);
+    expect(validateAsset(asset("apple", 1125, 2436))).toEqual([]);
+    expect(validateAsset(asset("apple", 1080, 2340))).toEqual([]);
+    expect(validateAsset(asset("apple", 750, 1334))).toEqual([]);
+    expect(validateAsset(asset("apple", 2868, 1320))).toEqual([]);
+    expect(validateAsset(asset("apple", 2752, 2064))).toEqual([]);
+    expect(findSize("apple", 1668, 2224)?.group).toBe("apple.ipad.10");
+  });
+
   it("rejects transparency", () => {
     const issues = validateAsset(asset("apple", 1320, 2868, { hasAlpha: true }));
     expect(codes(issues)).toContain("alpha");

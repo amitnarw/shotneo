@@ -1,5 +1,5 @@
 /**
- * The landing page — shotwright's front door.
+ * The landing page — shotneo's front door.
  *
  * No signup language, no network calls, nothing leaves the device. The template
  * strip renders real template outputs through the app's own renderer
@@ -121,7 +121,7 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
       <div className="landing-inner">
         <div className="landing-hero">
           <span className="badge">Free · no account · client-side</span>
-          <h1>shotwright</h1>
+          <h1>shotneo</h1>
           <p className="landing-lede">
             Turn raw app screenshots into upload-ready App Store and Google Play
             images — entirely in your browser.

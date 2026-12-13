@@ -140,7 +140,7 @@ export function buildReadme(project: ProjectFile, manifest: ExportManifest): str
   const total = manifest.assets.length + manifest.extras.length;
   const lines: string[] = [];
 
-  lines.push("SHOTWRIGHT EXPORT");
+  lines.push("SHOTNEO EXPORT");
   lines.push(`App:  ${project.appName}`);
   lines.push(`Made: ${project.generatedAt}`);
   lines.push(`Look: ${project.template.name} (${project.template.id})`);
@@ -190,7 +190,7 @@ export function buildReadme(project: ProjectFile, manifest: ExportManifest): str
   lines.push("NOTES");
   lines.push("-----");
   lines.push("  - Rendered on your device. No screenshot was uploaded anywhere.");
-  lines.push("  - Device frames are generic vector shells drawn by shotwright, not Apple");
+  lines.push("  - Device frames are generic vector shells drawn by shotneo, not Apple");
   lines.push("    marketing artwork.");
   lines.push("  - Filenames are stable, so re-exporting replaces the same files.");
   lines.push("");

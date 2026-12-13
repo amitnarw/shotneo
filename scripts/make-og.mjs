@@ -77,7 +77,7 @@ ctx.fillRect(0, 0, W, H);
 ctx.fillStyle = "#f3f3f0";
 ctx.font = "800 110px 'Instrument Serif', serif";
 ctx.textBaseline = "alphabetic";
-ctx.fillText("shotwright", 84, 320);
+ctx.fillText("shotneo", 84, 320);
 
 ctx.fillStyle = "#7c6cf0";
 ctx.fillRect(84, 272, 5, 26);

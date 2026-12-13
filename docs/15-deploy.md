@@ -1,12 +1,12 @@
-# Deploying shotwright
+# Deploying shotneo
 
-> **Status: not deployed (2026-11-29).** Nothing has been published. No Cloudflare Pages
-> project exists, the worker KV binding `COPY_CACHE` is not configured, and `ROUTER_URL`,
-> `ROUTER_KEY`, `MODELS`, `ALLOWED_ORIGIN` and `VITE_COPILOT_URL` are unset. The build is
-> deployable as a static site, but the AI path will stay on its template fallback until those
-> are provisioned. Treat the rest of this file as the runbook, not a record of a live site.
+> **Status (2026-12-13):** code is deploy-ready; the Cloudflare Pages project still needs
+> to be connected in the dashboard (repo → Pages → `shotneo.com`) and DNS pointed over.
+> The AI Copilot worker is intentionally **not** deployed for the no-storage launch:
+> it needs KV (`COPY_CACHE`) + router secrets, and the UI disables the button when the
+> probe fails. Everything else works with zero configuration.
 
-shotwright is a static Vite build: no server, no backend, no build-time secrets
+shotneo is a static Vite build: no server, no backend, no build-time secrets
 leak into the page. It is intended for static hosts such as Cloudflare Pages.
 
 ## Build
@@ -20,14 +20,14 @@ npm run build        # tsc --noEmit && vite build
 - Publish directory: `dist`
 - Node version: 20+
 
-`vite build` writes to `dist/`; `public/` is copied into the site root, so
-`public/og.png`, `public/favicon.svg`, `public/favicon-32.png` and
-`public/apple-touch-icon.png` are served at `/public/...` — matching the icon
-and `og:*` tags in `index.html`.
+`vite build` writes to `dist/`; the *contents* of `public/` are copied into the
+site root, so `public/og.png` is served at `/og.png`, `public/_headers` becomes
+the Pages headers file, and `robots.txt`/`sitemap.xml` sit at the root —
+matching the icon and `og:*` tags in `index.html`.
 
 ## Routing
 
-shotwright uses hash routing (`#/`, `#/build`, `#/validate`, `#/privacy`,
+shotneo uses hash routing (`#/`, `#/build`, `#/validate`, `#/privacy`, `#/terms`,
 `#/legal/device-frames`). The hash is never sent to the server, so a static
 host serves `index.html` for every path and no SPA rewrite/fallback is
 needed. On Cloudflare Pages no `_redirects` is required.
@@ -60,6 +60,8 @@ secrets, not plain variables.
 
 ### Notes
 
+- Security/cache headers ship in `public/_headers` (CSP `default-src 'self'`,
+  immutable caching for hashed `/assets/*`).
 - `SPONSOR` is hard-coded to `null` in `src/app/ads.ts`: no ad slot is
   rendered until a real sponsor exists, so nothing overlaps rendered
   screenshots. There is no ad slot to configure for launch.

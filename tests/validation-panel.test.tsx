@@ -30,7 +30,7 @@ describe("ValidationPanel", () => {
     const html = renderToStaticMarkup(
       <ValidationPanel
         validation={VALIDATION}
-        fileName="shotwright-apple-minimal-01.zip"
+        fileName="shotneo-apple-minimal-01.zip"
         onExportAnyway={() => {}}
         onBack={() => {}}
       />,
@@ -47,7 +47,7 @@ describe("ValidationPanel", () => {
     const html = renderToStaticMarkup(
       <ValidationPanel
         validation={VALIDATION}
-        fileName="shotwright-apple-minimal-01.zip"
+        fileName="shotneo-apple-minimal-01.zip"
         onExportAnyway={() => {}}
         onBack={() => {}}
       />,
@@ -56,7 +56,7 @@ describe("ValidationPanel", () => {
     expect(html).toContain("Export anyway");
     expect(html).toContain("Go back");
     expect(html).toContain("Nothing has been downloaded yet");
-    expect(html).toContain("shotwright-apple-minimal-01.zip");
+    expect(html).toContain("shotneo-apple-minimal-01.zip");
   });
 
   it("does not claim the files were fixed", () => {

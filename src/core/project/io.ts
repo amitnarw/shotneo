@@ -431,13 +431,13 @@ export function parseProject(text: string): ParseProjectResult {
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, error: "That file is not JSON. Choose a shotwright-project.json file." };
+    return { ok: false, error: "That file is not JSON. Choose a shotneo-project.json file." };
   }
 
   if (readKind(raw) !== PROJECT_KIND) {
     return {
       ok: false,
-      error: "That is not a shotwright project file. Choose a .json saved with Save project.",
+      error: "That is not a shotneo project file. Choose a .json saved with Save project.",
     };
   }
 

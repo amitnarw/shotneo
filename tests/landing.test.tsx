@@ -12,7 +12,7 @@ describe("landing screen", () => {
   const html = renderToStaticMarkup(<LandingScreen onBuild={() => {}} />);
 
   it("renders the hero", () => {
-    expect(html).toContain("shotwright");
+    expect(html).toContain("shotneo");
     expect(html).toMatch(/store-ready/i);
     expect(html).toMatch(/Turn raw app screenshots/i);
   });

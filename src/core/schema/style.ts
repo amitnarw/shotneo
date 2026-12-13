@@ -1,5 +1,5 @@
 /**
- * Typography, colour and icon theming for shotwright.
+ * Typography, colour and icon theming for shotneo.
  *
  * P3 expands the minimal P1 `PanelStyleOverride` into a full theming system:
  * font pairings, per-panel type/colour overrides, colour contrast validation

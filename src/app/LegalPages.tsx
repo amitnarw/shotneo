@@ -17,7 +17,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
 
       <h2>Privacy</h2>
       <p>
-        Shotwright runs in your browser. Your screenshots are decoded and rendered in this
+        Shotneo runs in your browser. Your screenshots are decoded and rendered in this
         tab. They are never uploaded, and there is no account, no database and no sign-in.
       </p>
 
@@ -56,7 +56,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
       </ul>
       <p className="muted small">
         The static host may record standard request logs, such as IP address and time,
-        like any web server. Those logs are not used by shotwright.
+        like any web server. Those logs are not used by shotneo.
       </p>
     </article>
   );
@@ -97,8 +97,62 @@ export function DeviceFramesPage({ onBack }: { onBack: () => void }) {
       <h3>Trademarks</h3>
       <p>
         “iPhone”, “App Store” and “Google Play” are trademarks of their owners. They are
-        used here only to name the target sizes and consoles. Shotwright is not affiliated
+        used here only to name the target sizes and consoles. Shotneo is not affiliated
         with or endorsed by Apple or Google.
+      </p>
+    </article>
+  );
+}
+
+export function TermsPage({ onBack }: { onBack: () => void }) {
+  return (
+    <article className="panel legal">
+      <p className="muted small">
+        <button type="button" className="link" onClick={onBack}>
+          Back to the tool
+        </button>
+      </p>
+
+      <h2>Terms of use</h2>
+      <p>
+        Shotneo is a free tool that turns screenshots you supply into store-ready images,
+        rendered entirely in your browser. By using it you agree to these terms.
+      </p>
+
+      <h3>Your content</h3>
+      <p>
+        Your screenshots, logos and text stay on your device and are never uploaded to
+        us. You are responsible for having the right to use everything you put into the
+        tool, including app UI, artwork, fonts and trademarks, and for the accuracy of
+        any claims (ratings, statistics, awards) drawn on your images.
+      </p>
+
+      <h3>No guarantee of store acceptance</h3>
+      <p>
+        Shotneo renders files at the exact sizes the stores publish and flags known
+        policy problems, but Apple and Google change their rules and review decisions
+        are human. Exports are provided “as is”, without warranty of acceptance or of
+        conversion performance.
+      </p>
+
+      <h3>Trademarks</h3>
+      <p>
+        Apple, App Store, iPhone, iPad, Google Play and Android are trademarks of their
+        respective owners. Shotneo is not affiliated with or endorsed by Apple or Google.
+        Device frames drawn by Shotneo are generic vector shells, not manufacturer
+        artwork.
+      </p>
+
+      <h3>Acceptable use</h3>
+      <p>
+        Do not use Shotneo to create misleading listings — for example fake UI, invented
+        ratings or awards, or screenshots that do not show your real app. Store review
+        may reject such listings regardless of the tool used to make them.
+      </p>
+
+      <h3>Contact</h3>
+      <p>
+        Questions or bug reports: <a href="mailto:hello@shotneo.com">hello@shotneo.com</a>.
       </p>
     </article>
   );
