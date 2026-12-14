@@ -24,8 +24,8 @@ interface FeaturedTemplate {
 
 const FEATURED: FeaturedTemplate[] = [
   { id: "minimal-01", name: "Air", family: "minimal" },
-  { id: "editorial-01", name: "Editorial", family: "editorial" },
-  { id: "bold-01", name: "Bold", family: "bold" },
+  { id: "editorial-01", name: "Masthead", family: "editorial" },
+  { id: "bold-01", name: "Pulse", family: "bold" },
   { id: "bubble-01", name: "Bubble", family: "playful" },
   { id: "signal-01", name: "Signal", family: "dark" },
 ];
@@ -86,13 +86,19 @@ function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="theme-toggle" aria-pressed={theme === "dark"} onClick={flip}>
+    <button
+      type="button"
+      className="theme-toggle"
+      aria-pressed={theme === "dark"}
+      aria-label="Dark theme"
+      onClick={flip}
+    >
       {theme === "dark" ? (
         <Sun size={16} aria-hidden="true" />
       ) : (
         <Moon size={16} aria-hidden="true" />
       )}
-      Dark theme
+      <span className="toggle-label">Dark theme</span>
     </button>
   );
 }

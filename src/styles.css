@@ -219,7 +219,7 @@ main {
   grid-template-rows: auto minmax(0, 1fr);
   justify-content: center;
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
   min-height: 0;
   margin-top: 0;
   padding: 16px 20px 8px;
@@ -1037,6 +1037,16 @@ fieldset.field legend {
 /* Narrow phones stack the preview above its inspector instead of forcing a
    two-column grid wider than the viewport. */
 @media (max-width: 640px) {
+  /* Keep the slot title full width and let the buttons drop below it,
+     instead of squeezing the title into a column beside them. */
+  .stage-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .stage-toolbar .stage-heading {
+    flex: 1 1 100%;
+  }
+
   .stage-main {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -3510,7 +3520,10 @@ button svg,
   transition: transform 150ms ease;
 }
 
+/* Block, not the v1 column flex: a flex container let the template strip's
+   intrinsic width stretch the whole page past the viewport on phones. */
 .landing {
+  display: block;
   gap: 0;
 }
 
@@ -3646,9 +3659,11 @@ main:has(.landing) > footer {
 }
 
 @media (max-width: 640px) {
+  /* Wrapping beats nowrap: on a 360px phone the three labels plus their
+     circles are wider than the stage, so the last step got clipped. */
   .stepper {
-    flex-wrap: nowrap;
-    gap: 8px 14px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
   }
 
   .stepper li {
@@ -3710,14 +3725,27 @@ main:has(.landing) > footer {
   }
 }
 
+/* Below ~460px the wordmark, three links and the full toggle are wider than
+   the nav, so the landing toggle drops its label and keeps just the icon.
+   The button keeps its accessible name via aria-label in the JSX. */
+@media (max-width: 560px) {
+  .landing-nav .theme-toggle .toggle-label {
+    display: none;
+  }
+
+  .landing-nav .theme-toggle {
+    padding: 8px 12px;
+  }
+}
+
 @media (max-width: 420px) {
   .landing-nav .nav-inner {
     flex-wrap: wrap;
     padding-block: 6px;
-    gap: 4px 14px;
+    gap: 4px 10px;
   }
 
   .landing-nav nav {
-    gap: 14px;
+    gap: 10px;
   }
 }

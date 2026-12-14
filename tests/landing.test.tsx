@@ -41,10 +41,12 @@ describe("landing screen", () => {
     expect(html).toMatch(/Check sizes/i);
   });
 
-  it("lists real templates", () => {
-    for (const name of ["Air", "Editorial", "Bold", "Bubble", "Signal"]) {
+  it("lists real templates with the names the builder uses", () => {
+    for (const name of ["Air", "Masthead", "Pulse", "Bubble", "Signal"]) {
       expect(html).toContain(name);
     }
+    expect(html).not.toMatch(/Preview of the Editorial template/);
+    expect(html).not.toMatch(/Preview of the Bold template/);
   });
 
   it("renders on the server with static pre-rendered template images", () => {

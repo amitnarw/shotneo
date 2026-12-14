@@ -3,24 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      // Theme before first paint: a saved choice wins, otherwise follow the OS.
-      // Chrome only — exported images never depend on this.
-      (function () {
-        var theme = "light";
-        try {
-          var saved = window.localStorage.getItem("shotneo.ui.theme");
-          if (saved === "light" || saved === "dark") {
-            theme = saved;
-          } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-            theme = "dark";
-          }
-        } catch (e) {
-          /* storage blocked: fall through to the OS preference above */
-        }
-        document.documentElement.setAttribute("data-theme", theme);
-      })();
-    </script>
+    <!-- External, not inline: the CSP in public/_headers only allows
+         same-origin scripts. Sets data-theme before first paint. -->
+    <script src="/theme-boot.js"></script>
     <style>
       /* Self-hosted fonts (public/fonts, latin subsets only — see styles.css
          for the token roles). Declared here so text paints in the right face
@@ -140,6 +125,54 @@
               "Store specifications checked in December 2026"
             ],
             "publisher": { "@id": "https://shotneo.com/#organization" }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://shotneo.com/#faq",
+            "url": "https://shotneo.com/",
+            "isPartOf": { "@id": "https://shotneo.com/#website" },
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Which sizes do I get?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The default ZIP has iPhone medium (required: 1179×2556 or 1206×2622) and iPhone large (optional: 1320×2868) for the App Store. For Google Play you get 1080×1920 screenshots and the 1024×500 feature graphic. Every PNG is the exact size, with no transparency. The README in the ZIP says which folder goes where. The checker covers the rest of Apple's list too, including landscape, iPad sizes, and iPhone Duo."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is it really free?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. There is no account needed, no watermark and no export limit. Rendering happens on your device, so there is no server cost to pass on to you."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are my screenshots uploaded anywhere?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Your images stay in this browser tab and never leave it. If you use the optional AI headline button in dev builds, only text summaries are sent. Never images."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it work for iPad, tablets or Mac?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Not yet. The builder only does iPhone and Android phone screenshots. The checker already handles iPad, tablet, and desktop sizes, and exports for those are next."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I publish the result?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Download the ZIP and upload each folder to the matching slot in App Store Connect or Play Console. The README.txt inside the ZIP names every folder."
+                }
+              }
+            ]
           }
         ]
       }

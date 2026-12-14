@@ -59,13 +59,19 @@ function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="theme-toggle" aria-pressed={theme === "dark"} onClick={flip}>
+    <button
+      type="button"
+      className="theme-toggle"
+      aria-pressed={theme === "dark"}
+      aria-label="Dark theme"
+      onClick={flip}
+    >
       {theme === "dark" ? (
         <Sun size={16} aria-hidden="true" />
       ) : (
         <Moon size={16} aria-hidden="true" />
       )}
-      Dark theme
+      <span className="toggle-label">Dark theme</span>
     </button>
   );
 }

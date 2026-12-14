@@ -152,12 +152,13 @@ for (const template of TEMPLATES) {
   console.log(`${template.id}.png ${(buf.length / 1024).toFixed(0)} KB`);
 }
 
-// Before image: the raw fake screenshot itself, half-size.
+// Before image: the raw fake screenshot itself, full size so the hero stays
+// crisp on 2× screens (LandingScreen declares 952×2064).
 {
   const shot = fakeScreenshot() as unknown as { width: number; height: number };
-  const canvas = createCanvas(476, 1032);
+  const canvas = createCanvas(952, 2064);
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(shot as never, 0, 0, 476, 1032);
+  ctx.drawImage(shot as never, 0, 0);
   const buf = canvas.toBuffer("image/png");
   writeFileSync(join(OUT, "before.png"), buf);
   console.log(`before.png ${(buf.length / 1024).toFixed(0)} KB`);

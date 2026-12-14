@@ -1670,7 +1670,7 @@ export default function SetBuilder() {
                     (selectedPanel
                       ? selectedPanel.type === "app"
                         ? "App panel. Preview from your screenshot."
-                        : "Type panel, no screenshot."
+                        : "Text-only panel, no screenshot."
                       : "Add screenshots to build a set.")}
                 </p>
                 {selectedRead?.reasons[0] && <p className="muted small">{selectedRead.reasons[0]}</p>}
