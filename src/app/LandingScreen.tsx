@@ -34,8 +34,7 @@ const PRESELECT_KEY = "shotneo.template.preselect";
 const SAMPLE_KEY = "shotneo.ui.samples";
 export const THEME_KEY = "shotneo.ui.theme";
 
-/** Landing hero pair, regenerated at ~2× by the landing-assets script. */
-const HERO_BEFORE = { src: "/landing/before.png", width: 952, height: 2064 };
+/** Landing hero tile (Air at 2x) for the inline headline tile and fan centre. */
 const HERO_FRONT = { src: "/landing/minimal-01.png", width: 660, height: 1434 };
 const TILE_W = 330;
 const TILE_H = 717;
@@ -200,25 +199,20 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
       lenis.on("scroll", onScroll);
 
       const ctx = gsap.context(() => {
-        // Intro: object first, then type, then small chrome. ~1.4s total.
+        // Intro: the card fan rises first, then type, then small chrome.
+        // ~1.4s total, transform/opacity only.
         const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
         intro
-          .from(".hero-phone-front", { y: 56, opacity: 0, rotate: 2, duration: 0.9 }, 0)
-          .from(".hero-phone-back", { x: -36, opacity: 0, duration: 0.85 }, 0.12)
+          .from(".hero-fan figure", { y: 64, opacity: 0, duration: 0.8, stagger: 0.07 }, 0)
           .from(".hero-band h1", { y: 34, opacity: 0, duration: 0.7 }, 0.18)
+          .from(".hero-eyebrow", { y: 14, opacity: 0, duration: 0.5 }, 0.3)
           .from(".hero-sub", { y: 22, opacity: 0, duration: 0.55 }, 0.38)
           .from(".hero-actions", { y: 18, opacity: 0, duration: 0.5 }, 0.52)
-          .from(".hero-proof", { opacity: 0, duration: 0.45 }, 0.66)
-          .from(".hero-chip", { scale: 0.7, opacity: 0, duration: 0.45, ease: "back.out(1.8)", stagger: 0.12 }, 0.72);
+          .from(".hero-proof", { opacity: 0, duration: 0.45 }, 0.66);
 
         // Gentle parallax as the hero leaves the viewport.
-        gsap.to(".hero-phone-front", {
-          y: -28,
-          ease: "none",
-          scrollTrigger: { trigger: ".hero-band", start: "top top", end: "bottom top", scrub: 1 },
-        });
-        gsap.to(".hero-phone-back", {
-          y: 36,
+        gsap.to(".hero-fan", {
+          y: -24,
           ease: "none",
           scrollTrigger: { trigger: ".hero-band", start: "top top", end: "bottom top", scrub: 1 },
         });
@@ -300,7 +294,7 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
       <header className="landing-nav">
         <div className="container nav-inner">
           <a className="wordmark" href="#/" aria-label="shotneo home">
-            shotneo
+            shotneo<span className="wordmark-dot" aria-hidden="true">.</span>
           </a>
           <nav aria-label="Landing">
             <a href="#templates">Templates</a>
@@ -308,85 +302,88 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
             <a href="#faq">FAQ</a>
           </nav>
           <ThemeToggle />
+          <a href="#/build" onClick={() => onBuild()} className="nav-cta">
+            Make screenshots
+          </a>
         </div>
       </header>
 
-      <div className="hero-band">
-        <div className="container hero-grid">
-          <div>
-            <h1>Make App Store screenshots in one ZIP.</h1>
-            <p className="hero-sub">
-              Add your app screenshots, pick a template, then download one ZIP at the sizes
-              the stores ask for. Nothing leaves this tab.
-            </p>
-            <div className="hero-actions">
-              <a href="#/build" onClick={() => onBuild()} className="button primary">
-                Make a set
-              </a>
-              <button
-                type="button"
-                className="hero-sample"
-                onClick={() => sampleAndBuild(onBuild)}
-              >
-                See it with sample screenshots
-              </button>
-            </div>
-            <p className="hero-proof">
-              It&rsquo;s free. No account or watermark, and your screenshots stay in this tab.
-            </p>
+      {/* Hero-A (owner-picked direction): warm paper ground, huge grotesk
+          headline with an inline template tile and a serif-italic accent
+          word, then a fan of template cards cropped by the hero's bottom
+          edge. The fan tiles are store-listing previews, not devices, so
+          there is no phone-in-phone. */}
+      <div className="hero-band hero-a">
+        <div className="container hero-a-inner">
+          <span className="hero-eyebrow" aria-hidden="true">
+            <b />
+            For the App Store and Google Play
+          </span>
+          <h1>
+            Screenshots that
+            <br />
+            <span className="hero-inline-tile" aria-hidden="true">
+              <img
+                src={HERO_FRONT.src}
+                srcSet="/landing/hero-front.webp 660w"
+                sizes="120px"
+                width={TILE_W}
+                height={TILE_H}
+                alt=""
+                loading="eager"
+                decoding="async"
+              />
+            </span>
+            <em>sell</em> the app.
+          </h1>
+          <p className="hero-sub">
+            Add your phone screenshots, pick a template, then download one ZIP at the exact
+            sizes the stores ask for.
+          </p>
+          <div className="hero-actions">
+            <a href="#/build" onClick={() => onBuild()} className="button primary">
+              Make screenshots →
+            </a>
+            <button
+              type="button"
+              className="hero-sample"
+              onClick={() => sampleAndBuild(onBuild)}
+            >
+              See it with sample screenshots
+            </button>
           </div>
+          <p className="hero-proof">
+            <b>Free forever</b>
+            <span className="proof-dot" aria-hidden="true">·</span>no account
+            <span className="proof-dot" aria-hidden="true">·</span>no watermark
+            <span className="proof-dot" aria-hidden="true">·</span>nothing uploaded
+          </p>
+        </div>
 
-          <figure className="hero-output">
-            <div className="hero-phone hero-phone-back">
-              <span className="hero-chip chip-back" aria-hidden="true">
-                Raw screenshot
-              </span>
-              <picture>
-                <source type="image/webp" srcSet="/landing/hero-back.webp 480w" sizes="190px" />
-                <img
-                  src={HERO_BEFORE.src}
-                  srcSet="/landing/before.png 952w"
-                  sizes="190px"
-                  width={HERO_BEFORE.width}
-                  height={HERO_BEFORE.height}
-                  alt="A raw app screenshot before styling"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-            </div>
-            <div className="hero-phone hero-phone-front">
-              <div className="phone-wrap">
-                <span className="crop-corner tl" aria-hidden="true" />
-                <span className="crop-corner tr" aria-hidden="true" />
-                <span className="crop-corner bl" aria-hidden="true" />
-                <span className="crop-corner br" aria-hidden="true" />
-                <picture>
-                  <source
-                    type="image/webp"
-                    srcSet="/landing/hero-front.webp 660w"
-                    sizes="(max-width:640px) 260px, 360px"
-                  />
-                  <img
-                    src={HERO_FRONT.src}
-                    srcSet="/landing/minimal-01.png 660w"
-                    sizes="(max-width:640px) 260px, 360px"
-                    width={HERO_FRONT.width}
-                    height={HERO_FRONT.height}
-                    alt="The same screenshot styled as a store-ready listing image, 1206×2622 pixels"
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                  />
-                </picture>
-                <span className="hero-dim" aria-hidden="true">
-                  1206×2622
-                </span>
-                <span className="hero-chip chip-front" aria-hidden="true">
-                  Store-ready
-                </span>
-              </div>
-            </div>
+        <div className="hero-fan" aria-hidden="true">
+          <figure className="fan-c3">
+            <img src="/landing/burst-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+          </figure>
+          <figure className="fan-c1">
+            <img src="/landing/bubble-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+          </figure>
+          <figure className="fan-c0">
+            <img
+              src={HERO_FRONT.src}
+              srcSet="/landing/hero-front.webp 660w"
+              sizes="240px"
+              width={TILE_W}
+              height={TILE_H}
+              alt=""
+              loading="eager"
+              decoding="async"
+            />
+          </figure>
+          <figure className="fan-c2">
+            <img src="/landing/editorial-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+          </figure>
+          <figure className="fan-c4">
+            <img src="/landing/collage-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
           </figure>
         </div>
       </div>

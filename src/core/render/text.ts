@@ -586,10 +586,21 @@ function drawLine(
     spanW = Math.max(0, spanW - tracking);
     const chipColour = paint.fx?.emphasisColour ?? "#c9005f";
     chipInk = luminance(chipColour) > 0.45 ? "#17141a" : "#ffffff";
-    const padX = style.fontSize * 0.22;
-    const chipW = spanW + padX * 2;
+    const padX = style.fontSize * 0.16;
     const chipH = style.fontSize * 1.08;
-    const cx = spanX + spanW / 2;
+    // Never let the plate swallow the preceding word: keep a clear gap after
+    // the previous glyph (usually the space before the run), rotation included.
+    let chipX = spanX - padX;
+    let chipW = spanW + padX * 2;
+    if (start > 0) {
+      const prevEnd = spanX - tracking - (widths[start - 1] as number);
+      const minX = prevEnd + style.fontSize * 0.07;
+      if (chipX < minX) {
+        chipW -= minX - chipX;
+        chipX = minX;
+      }
+    }
+    const cx = chipX + chipW / 2;
     const cy = y + style.fontSize * 0.58;
     const chipCtx = ctx as TextCtx & {
       shadowColor?: string; shadowBlur?: number; shadowOffsetX?: number; shadowOffsetY?: number;
@@ -609,7 +620,7 @@ function drawLine(
       chipCtx.shadowOffsetY = style.fontSize * 0.07;
     }
     ctx.fillStyle = chipColour;
-    roundRectPath(ctx, spanX - padX, cy - chipH / 2, chipW, chipH, chipH * 0.32);
+    roundRectPath(ctx, chipX, cy - chipH / 2, chipW, chipH, chipH * 0.32);
     chipCtx.fill?.();
     if (chipCtx.shadowColor !== undefined) chipCtx.shadowBlur = 0;
     if (chipCtx.stroke) {

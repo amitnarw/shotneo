@@ -6,9 +6,7 @@ import { drawStickerLayer } from "../render/media/stickers";
 import { drawWordmark } from "../render/wordmark";
 import { FONT_FRAUNCES_ITALIC } from "../render/fonts";
 import { resolveType, typeColour } from "../render/type";
-import { withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
-import { roundRect } from "../render/canvas";
 import { captionSink, lastWord } from "./util";
 
 /**
@@ -65,39 +63,21 @@ export const minimal01: TemplateMeta = {
         scale: s,
         pad,
         align: style.align,
-        deviceScale: 0.606,
+        deviceScale: 0.64,
         radius: 28 * s,
         shadow: false,
-        bleed: 0.16,
         scrim: theme.bg,
       },
       (g) => {
-        // Giant wordmark behind the device (premium Batch 1): whisper-quiet
-        // here, Air stays restrained. Never on the full-bleed media layout.
-        if (g.media && g.kind !== "media") {
+        // Giant wordmark behind the device. Single renders crop it to stray
+        // letter fragments at the canvas edges, so it only draws in set
+        // context (panelCount > 1), where the slice reads as one whole word
+        // across panels. Never on the full-bleed media layout.
+        if (g.media && g.kind !== "media" && (spec.panelCount ?? 1) > 1) {
           drawWordmark(ctx, spec, {
-            alpha: 0.07,
-            centerY: g.media.y + g.media.h * 0.58,
+            alpha: 0.09,
+            centerY: g.media.y + g.media.h * 0.55,
           });
-        }
-        // Soft accent glow behind the device.
-        if (profile === "ios" && g.media) {
-          const cx = g.media.x + g.media.w / 2;
-          const cy = g.media.y + g.media.h * 0.55;
-          const radius = Math.max(g.media.w, g.media.h) * 0.62;
-          const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-          glow.addColorStop(0, withAlpha(theme.accent, 0.22));
-          glow.addColorStop(1, withAlpha(theme.accent, 0));
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, width, height);
-        }
-
-        // Accent rule. Omitted when the headline starts at the very top.
-        const ruleY = g.head.y - 52 * s;
-        if (ruleY > 20 * s) {
-          ctx.fillStyle = theme.accent;
-          roundRect(ctx, g.head.x, ruleY, 84 * s, 7 * s, 3.5 * s);
-          ctx.fill();
         }
 
         const headlineText =
@@ -142,13 +122,13 @@ export const minimal01: TemplateMeta = {
           {
             family: bodyType.fontFamily,
             weight: bodyType.fontWeight,
-            fontSize: 58 * s * style.scale,
+            fontSize: 62 * s * style.scale,
             lineHeight: bodyType.lineHeight,
             letterSpacing: bodyType.letterSpacing,
             align: g.align,
           },
-          { x: g.head.x, y: subheadTop, w: g.head.w, h: 160 * s },
-          { min: 40 * s, max: 60 * s, maxLines: 2, color: bodyColor },
+          { x: g.head.x, y: subheadTop, w: g.head.w, h: 170 * s },
+          { min: 42 * s, max: 64 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.4;
       },

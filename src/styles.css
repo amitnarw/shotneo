@@ -8,6 +8,7 @@
   --yellow: #ffc700;
   --yellow-ink: #171410;
   --bg: #ffffff;
+  --paper: #faf6ef;
   --bench: #ecece9;
   --fg: #171410;
   --muted: #5c574d;
@@ -32,6 +33,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #171410;
+  --paper: #14100c;
   --bench: #241e17;
   --fg: #f5efe4;
   --muted: #a79c8c;
@@ -2435,6 +2437,303 @@ main:has(.landing) .sponsor-slot {
   }
 }
 
+/* Hero-A (owner-picked website direction, warm editorial): floating pill nav
+   over a warm paper field, centred display headline with an inline template
+   tile and a serif-italic accent word, black pill actions, and a fan of
+   template cards cropped by the hero's bottom edge. Colours come from the
+   theme tokens, so dark mode inverts the field instead of breaking. The old
+   phone-pair rules above are now unused and kept only until cleanup. */
+.landing-nav {
+  position: sticky;
+  top: 12px;
+  width: min(1140px, calc(100% - 32px));
+  margin: 12px auto 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+  background: color-mix(in srgb, var(--raised) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(23, 20, 16, 0.08);
+  color: var(--fg);
+}
+
+.landing-nav .nav-inner {
+  min-height: 58px;
+  padding-inline: 12px 8px;
+}
+
+.landing-nav .wordmark {
+  padding-left: 10px;
+}
+
+.wordmark-dot {
+  color: var(--accent-text);
+}
+
+.landing-nav nav {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.landing-nav .nav-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.landing-nav .nav-cta:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.hero-a {
+  background: var(--paper);
+  color: var(--fg);
+  padding: 46px 0 0;
+  overflow: hidden;
+  text-align: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+:root[data-theme="dark"] .hero-a {
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-a-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--fg) 78%, transparent);
+}
+
+.hero-eyebrow b {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  display: block;
+}
+
+.hero-a h1 {
+  margin: 26px auto 0;
+  max-width: 1020px;
+  font-size: clamp(46px, 7.4vw, 92px);
+  line-height: 0.99;
+  letter-spacing: -0.032em;
+  color: var(--fg);
+  text-align: center;
+}
+
+:root[data-theme="dark"] .hero-a h1 {
+  color: var(--fg);
+}
+
+.hero-a h1 em {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--accent-text);
+}
+
+.hero-inline-tile {
+  display: inline-block;
+  position: relative;
+  width: 0.56em;
+  height: 0.8em;
+  margin: 0 0.1em -0.11em;
+  border-radius: 0.13em;
+  overflow: hidden;
+  background: #000000;
+  vertical-align: baseline;
+  transform: rotate(-3deg);
+  box-shadow: 0 10px 24px rgba(23, 20, 16, 0.22);
+}
+
+.hero-inline-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.hero-a .hero-sub {
+  margin: 24px auto 0;
+  max-width: 580px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--fg) 82%, transparent);
+  text-align: center;
+}
+
+.hero-a .hero-actions {
+  margin-top: 30px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 22px;
+  flex-wrap: wrap;
+}
+
+.hero-a .hero-actions .button {
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 12px 26px rgba(23, 20, 16, 0.18);
+}
+
+.hero-a .hero-actions .button:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.hero-a .hero-sample {
+  color: var(--fg);
+  text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+
+.hero-a .hero-sample:hover {
+  color: var(--accent-text);
+}
+
+.hero-a .hero-proof {
+  margin: 18px auto 0;
+  max-width: none;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.proof-dot {
+  margin: 0 7px;
+  color: var(--accent-text);
+}
+
+/* Fan of template cards, cropped by the hero's bottom edge (negative margin
+   pulls the next section up over the card bottoms, like the reference). */
+.hero-fan {
+  position: relative;
+  height: 300px;
+  max-width: 1200px;
+  margin: 38px auto -118px;
+}
+
+.hero-fan figure {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000000;
+  box-shadow: 0 24px 50px rgba(23, 20, 16, 0.24);
+}
+
+.hero-fan img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fan-c0 {
+  width: 216px;
+  z-index: 3;
+  transform: translateX(-50%) rotate(0deg);
+}
+
+.fan-c1 {
+  width: 190px;
+  z-index: 2;
+  transform: translateX(calc(-50% - 188px)) translateY(30px) rotate(-7deg);
+}
+
+.fan-c2 {
+  width: 190px;
+  z-index: 2;
+  transform: translateX(calc(-50% + 188px)) translateY(30px) rotate(7deg);
+}
+
+.fan-c3 {
+  width: 168px;
+  z-index: 1;
+  transform: translateX(calc(-50% - 350px)) translateY(66px) rotate(-13deg);
+}
+
+.fan-c4 {
+  width: 168px;
+  z-index: 1;
+  transform: translateX(calc(-50% + 350px)) translateY(66px) rotate(13deg);
+}
+
+@media (max-width: 640px) {
+  .landing-nav nav {
+    display: none;
+  }
+
+  .hero-a {
+    padding-top: 32px;
+  }
+
+  .hero-a h1 {
+    font-size: 44px;
+    line-height: 1.02;
+  }
+
+  .hero-inline-tile {
+    width: 0.54em;
+    height: 0.76em;
+  }
+
+  .hero-a .hero-sub {
+    font-size: 16.5px;
+  }
+
+  .hero-fan {
+    height: 230px;
+    margin-top: 28px;
+  }
+
+  .fan-c0 {
+    width: 146px;
+  }
+
+  .fan-c1 {
+    width: 128px;
+    transform: translateX(calc(-50% - 120px)) translateY(24px) rotate(-8deg);
+  }
+
+  .fan-c2 {
+    width: 128px;
+    transform: translateX(calc(-50% + 120px)) translateY(24px) rotate(8deg);
+  }
+
+  .fan-c3,
+  .fan-c4 {
+    display: none;
+  }
+}
+
 /* One quiet marquee under the hero: template names and the sizes, in mono,
    scrolling at a reading pace. Decorative; everything in it is said elsewhere. */
 .marquee {
@@ -3851,5 +4150,103 @@ main:has(.landing) > footer {
 
   .landing-nav nav {
     gap: 10px;
+  }
+}
+
+/* ------------------------------------------------ Builder switch motion
+   (Round 2 backlog 1). Transform/opacity only, short durations, no layout
+   properties. Template, store and panel switches remount the stage and tile
+   previews (keyed in SetBuilder.tsx), so this settle fires exactly on the
+   switch and never while typing a headline. The download icon bobs while a
+   ZIP renders; the success icon pops once when the panel lands. The global
+   prefers-reduced-motion block above already collapses every duration; the
+   explicit guard at the end removes these animations outright. */
+.stage-preview.stage-switch,
+.tile-img,
+.stage-title {
+  animation: builder-switch-in 180ms ease-out both;
+}
+
+@keyframes builder-switch-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tpl {
+  transition: transform 140ms ease;
+}
+
+.tpl:active {
+  transform: scale(0.97);
+}
+
+.tpl img {
+  transition: transform 160ms ease, border-color 140ms ease;
+}
+
+.tpl:hover img {
+  transform: translateY(-2px);
+}
+
+.download-bar button.primary {
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.download-bar button.primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.download-bar button.primary.busy svg {
+  animation: builder-busy-bob 900ms ease-in-out infinite alternate;
+}
+
+@keyframes builder-busy-bob {
+  from {
+    transform: translateY(-1px);
+  }
+  to {
+    transform: translateY(2px);
+  }
+}
+
+.success-panel h3 svg {
+  animation: builder-success-pop 260ms ease-out both;
+  transform-origin: center;
+}
+
+@keyframes builder-success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-preview.stage-switch,
+  .tile-img,
+  .stage-title,
+  .download-bar button.primary.busy svg,
+  .success-panel h3 svg {
+    animation: none;
+  }
+
+  .tpl,
+  .tpl img,
+  .tpl:hover img,
+  .tpl:active,
+  .download-bar button.primary,
+  .download-bar button.primary:active:not(:disabled) {
+    transition: none;
+    transform: none;
   }
 }

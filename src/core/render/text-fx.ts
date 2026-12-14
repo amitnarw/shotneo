@@ -83,7 +83,10 @@ export function fillColours(fx: TextFx, spec: RenderSpec, inkOverride: string | 
     ...fx,
     highlightColour: ensureContrast(fx.highlightColour ?? accent, ink, 4.5),
     outlineColour: ensureContrast(outlineBase, ground, 3),
-    emphasisColour: fx.emphasisColour ?? accent,
+    // Emphasis is display text on the ground: the accent fallback must clear
+    // 3:1 against it, or a dark palette accent renders the word invisible.
+    // An explicit emphasisColour (user or template) is preserved as-is.
+    emphasisColour: fx.emphasisColour ?? ensureContrast(accent, ground, 3),
     gradient: fx.gradient ? harmoniseGradient(fx.gradient) : null,
   };
 }

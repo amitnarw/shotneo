@@ -66,7 +66,7 @@ export const bold01: TemplateMeta = {
         tilt: -0.055,
         radius: 26 * s,
         shadow: true,
-        bleed: 0.15,
+        bleed: 0.03,
         scrim: theme.bg,
       },
       (g) => {
@@ -75,14 +75,16 @@ export const bold01: TemplateMeta = {
         // the giant wordmark printed across it behind the device.
         if (g.media) {
           const discCx = g.media.x + g.media.w / 2;
-          const discCy = g.media.y + g.media.h * 0.5;
-          const discR = Math.max(width * 0.62, g.media.w * 1.18);
+          const discCy = g.media.y + g.media.h * 0.46;
+          const discR = Math.max(width * 0.47, g.media.w * 0.9);
           ctx.fillStyle = withAlpha(theme.accent, 0.96);
           ctx.beginPath();
           ctx.arc(discCx, discCy, discR, 0, Math.PI * 2);
           ctx.fill();
-          if (g.kind !== "media") {
-            drawWordmark(ctx, spec, { alpha: 0.16, centerY: discCy });
+          // Wordmark only in set context (panelCount > 1): on a single panel
+          // it crops to pale fragments that read as dirt on the clean disc.
+          if (g.kind !== "media" && (spec.panelCount ?? 1) > 1) {
+            drawWordmark(ctx, spec, { alpha: 0.12, centerY: discCy });
           }
         }
 
@@ -109,7 +111,7 @@ export const bold01: TemplateMeta = {
             // Signature device: the emphasis word rides a rotated sticker chip.
             fx: textFxFor(
               spec,
-              { emphasis: lastWord(headlineText), chip: true, chipRotate: -5 },
+              { emphasis: lastWord(headlineText), chip: true, chipRotate: -3.5 },
               headColor,
             ),
             fxScale: s,
@@ -120,20 +122,23 @@ export const bold01: TemplateMeta = {
 
         if (!spec.subhead) return bottom;
 
-        const subheadTop = bottom + 28 * s;
+        // The signature chip hangs below the baseline; reserve its descent so
+        // the subhead never slides under the chip.
+        const chipActive = spec.textFx ? spec.textFx.chip : true;
+        const subheadTop = bottom + (chipActive ? 62 * s : 28 * s);
         const sub = drawFitted(
           ctx,
           spec.subhead,
           {
             family: bodyType.fontFamily,
             weight: bodyType.fontWeight,
-            fontSize: 58 * s * style.scale,
+            fontSize: 62 * s * style.scale,
             lineHeight: bodyType.lineHeight,
             letterSpacing: bodyType.letterSpacing,
             align: g.align,
           },
-          { x: g.head.x, y: subheadTop, w: g.head.w, h: 150 * s },
-          { min: 40 * s, max: 58 * s, maxLines: 2, color: bodyColor },
+          { x: g.head.x, y: subheadTop, w: g.head.w, h: 160 * s },
+          { min: 42 * s, max: 64 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.35;
       },

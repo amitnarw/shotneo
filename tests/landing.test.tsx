@@ -13,7 +13,9 @@ describe("landing screen", () => {
 
   it("renders the hero", () => {
     expect(html).toContain("shotneo");
-    expect(html).toMatch(/Make App Store screenshots in one ZIP\./);
+    // Hero-A headline (owner-picked direction): inline tile + serif "sell".
+    expect(html).toMatch(/Screenshots that/);
+    expect(html).toMatch(/<em>sell<\/em> the app\./);
     expect(html).toMatch(/sizes the stores ask for/i);
   });
 
@@ -52,7 +54,9 @@ describe("landing screen", () => {
   it("renders on the server with static pre-rendered template images", () => {
     expect(html).toContain("landing-tile");
     expect(html).toContain("/landing/minimal-01.png");
-    expect(html).toContain("/landing/before.png");
+    // Hero-A fan + inline tile serve the 2x WebP; no raw before.png hero.
+    expect(html).toContain("/landing/hero-front.webp");
+    expect(html).toContain("/landing/burst-01.png");
     expect(html).not.toContain("data:");
   });
 

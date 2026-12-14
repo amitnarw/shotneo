@@ -150,6 +150,42 @@ the gate. Remaining known gaps: perspective warp (helper designed,
 templates adopt bleed/floating first), builder habit-phrase coherence,
 hands deferred to an optional own-shoot pilot.
 
+## Corrected plan execution — variants rejected, hero-A ported, trio redo
+
+Owner verdict on the parallel A/B variant board: **all 17 template variants
+rejected as not premium** (A/B pairs were parameter swaps, preview harness
+rendered on wrong grounds with stub screenshots, no critique loop). Hero-A
+website direction approved ("ok from all 3"). Corrected plan executed:
+
+- All 17 preview-only `*Alt` (Variant B) exports deleted; A-code from the
+  variant agents remains uncommitted in the tree as interim baseline
+  (engineering fixes salvaged: subhead floors, pop panel/subhead overlap,
+  collage provenance crops, grid counted pill, direct Play accounting).
+  The 14 non-flagship templates get their proper redo family-by-family
+  only after the trio below is owner-approved.
+- **Website:** hero-A ported live into `LandingScreen.tsx`/`styles.css`
+  (floating pill nav + theme toggle retained, warm paper token, inline
+  tile headline, card fan; phone-pair hero removed, killing
+  phone-in-phone). Verified via ui-shots at 1440/390 in dark theme;
+  landing test updated to the new hero assets.
+- **Trio redo (minimal/bold/editorial)** through the production pipeline
+  (`drawSceneBackground` + template, real fonts/frame) with an independent
+  reviewer agent between rounds. Round 2 verdicts: Air 5/6/9/6
+  NEEDS-WORK, Pulse 6/7/9/6 NEEDS-WORK, Masthead 4/6/5/5 REJECT
+  (`out/qa-trio/REVIEW.md`). Round-3 fixes from that critique: editorial
+  satellites deleted, serif headline stack delivered, emphasis contrast
+  darkened, plate/device bottoms end inside canvas (bleed removed),
+  wordmark gated to multi-panel sets (single renders cropped it to stray
+  fragments), chip clamped against the preceding word in shared
+  `drawLine`, subheads raised to 62px nominal. Builder screenshot also
+  exposed invisible emphasis text with dark accents — `fillColours` now
+  contrast-guards the emphasis fallback (≥3:1 vs ground).
+- State: `tsc` clean, build + bundle budget PASS, landing/copy/typography
+  tests green; pixel-baseline tests drift on minimal/bold/editorial +
+  pinned Batch-2A templates — **rebaselining waits for owner approval of
+  the trio renders** (`out/qa-trio/*.png`). Nothing committed, merged,
+  or deployed.
+
 ## Round 2 backlog (in order)
 
 1. **Builder copy coherence.** The builder's auto-headlines still come from

@@ -5,19 +5,203 @@ import { textFxFor } from "../render/text-fx";
 import { resolveType, typeColour } from "../render/type";
 import { deviceFrame } from "../render/frames";
 import { roundRect } from "../render/canvas";
+import { FONT_FRAUNCES, FONT_FRAUNCES_ITALIC, FONT_SERIF } from "../render/fonts";
 import { mix } from "../render/color";
-import { FONT_SERIF } from "../render/fonts";
+import { mulberry32 } from "../render/rng";
 import { drawStickerLayer } from "../render/media/stickers";
-import { captionSink, paperTone } from "./util";
+import { drawWordmark } from "../render/wordmark";
+import { captionSink, lastWord, panelSeed, paperTone } from "./util";
 
 /**
  * "Mono" — the Stoic archetype.
  *
- * Paper ground, serif display against sans body copy, one straight device and a
- * tiny rule. The restraint is the point: no gradient, no glow, no cluster. User
- * type treatments and stickers are still honoured, so the template can carry the
- * same features as the louder ones without changing its character.
+ * Paper ground, serif display against sans body copy, one straight device and
+ * tiny rules. Single-hue discipline: premium comes from scale and space, not
+ * colour noise. A keeps the centred broadsheet and bleeds the device off the
+ * bottom edge; B goes left-aligned with a right-shifted, contained device and
+ * the giant Fraunces wordmark carrying more of the field. The last word takes
+ * a Fraunces-italic voice in an ink-tinted accent — never a raw accent word,
+ * which would fail contrast on paper.
  */
+
+function renderMono(ctx: Parameters<TemplateMeta["render"]>[0], spec: Parameters<TemplateMeta["render"]>[1], variant: "a" | "b") {
+  const { width, height, profile, theme } = spec;
+  const s = width / 1320;
+  const play = profile === "play";
+  const pad = (play ? 62 : 108) * s;
+  const align: "left" | "center" = play || variant === "b" ? "left" : "center";
+
+  const style = spec.style ?? DEFAULT_TYPE_STYLE;
+  const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
+  const bodyType = resolveType(style, "body");
+  const ink = "#1b1a18";
+  const muted = "#5b5750";
+  const headColor = colour.mode === "manual" ? typeColour(colour, theme, "heading") : ink;
+  const bodyColor = colour.mode === "manual" ? typeColour(colour, theme, "body") : muted;
+  // Single-hue emphasis: ink leaned slightly toward the accent, so the italic
+  // word stays near-ink on paper at full contrast.
+  const emphasisInk = colour.mode === "manual" ? headColor : mix(ink, theme.accent, 0.2);
+
+  ctx.save();
+
+  // Per-panel drift on the small rules (seeded; panel 0 keeps the canonical
+  // lengths) so a set breathes without changing the system.
+  const drift = mulberry32(panelSeed(spec, 13));
+  const driftScale = Math.min(1, spec.panelIndex ?? 0);
+  const ruleScale = 1 + (drift() - 0.5) * 0.35 * driftScale;
+
+  // A hairline at the top and a small square are the only decoration. The
+  // composition then fills the vertical thirds instead of leaving a band:
+  // headline in the upper third, body and rule beneath, device from the
+  // midline down, quill in the quiet bottom-left corner.
+  ctx.fillStyle = mix(ink, theme.accent, 0.25);
+  ctx.fillRect(pad, height * 0.052, width - pad * 2, Math.max(1.5, 2 * s));
+  ctx.fillStyle = theme.accent;
+  roundRect(ctx, pad, height * 0.078, 13 * s, 13 * s, 2.5 * s);
+  ctx.fill();
+
+  const ruleY = height * 0.102;
+  ctx.fillStyle = mix(ink, theme.accent, 0.5);
+  roundRect(ctx, pad, ruleY, 54 * s * ruleScale, 3 * s, 1.5 * s);
+  ctx.fill();
+
+  // Device geometry: a single straight frame in the lower half. A bleeds it
+  // ~4% of its height off the bottom; B contains it, shifted right for the
+  // left-aligned broadsheet balance.
+  const frameRatio = spec.frame.shell.h / spec.frame.shell.w;
+  const shotAspect = spec.screenshot.height / Math.max(1, spec.screenshot.width);
+  const plateW = play
+    ? Math.min(width * 0.62, (height * 0.54) / Math.max(0.1, shotAspect))
+    : Math.min((variant === "a" ? width * 0.7 : width * 0.62), (height * 0.58) / frameRatio);
+  const plateH = play ? plateW * shotAspect : plateW * frameRatio;
+  const deviceX = (width - plateW) / 2 + (variant === "b" && !play ? width * 0.05 : 0);
+  const deviceY = height * 0.455 + (variant === "a" ? plateH * 0.04 : height * 0.015);
+
+  // Giant serif wordmark behind the device (never on the media layout).
+  if (spec.layout !== "media") {
+    drawWordmark(ctx, spec, {
+      alpha: variant === "a" ? 0.13 : 0.17,
+      centerY: deviceY + plateH * 0.55,
+      family: FONT_FRAUNCES,
+      weight: 900,
+    });
+  }
+
+  if (play) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.14)";
+    ctx.shadowBlur = plateW * 0.04;
+    ctx.shadowOffsetY = plateW * 0.014;
+    ctx.fillStyle = "#f3efe7";
+    roundRect(ctx, deviceX, deviceY, plateW, plateH, 26 * s);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, deviceX, deviceY, plateW, plateH, 26 * s);
+    ctx.clip();
+    ctx.drawImage(
+      spec.screenshot as unknown as CanvasImageSource,
+      deviceX,
+      deviceY,
+      plateW,
+      plateH,
+    );
+    ctx.restore();
+  } else {
+    deviceFrame(
+      ctx,
+      spec.frame,
+      spec.screenshot,
+      { x: deviceX, y: deviceY, w: plateW },
+      { shadow: true, glass: true, reflection: false, tilt: 0 },
+    );
+  }
+
+  drawStickerLayer(ctx, spec);
+
+  const headBox = {
+    x: pad,
+    y: height * 0.115,
+    w: width - pad * 2,
+    h: height * 0.24,
+  };
+  const headlineText =
+    style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
+  const headline = drawFitted(
+    ctx,
+    headlineText,
+    {
+      family: FONT_SERIF,
+      weight: 400,
+      fontSize: 192 * s * style.scale,
+      lineHeight: 1.02,
+      letterSpacing: -0.012 * 192 * s,
+      align,
+    },
+    headBox,
+    {
+      min: 64 * s,
+      max: 206 * s,
+      maxLines: 2,
+      color: headColor,
+      fx: textFxFor(
+        spec,
+        {
+          emphasis: lastWord(headlineText),
+          emphasisFamily: FONT_FRAUNCES_ITALIC,
+          emphasisColour: emphasisInk,
+        },
+        headColor,
+      ),
+      fxScale: s,
+      onMeasure: captionSink(spec, headBox.x, headBox.y),
+    },
+  );
+
+  const bottom = headBox.y + headline.lines.length * headline.fontSize * 1.02;
+  let blockBottom = bottom;
+  if (spec.subhead) {
+    const subBox = {
+      x: pad,
+      y: Math.min(bottom + 26 * s, height * 0.35),
+      w: width - pad * 2,
+      h: height * 0.09,
+    };
+    const sub = drawFitted(
+      ctx,
+      spec.subhead,
+      {
+        family: bodyType.fontFamily,
+        weight: 500,
+        fontSize: 56 * s * style.scale,
+        lineHeight: bodyType.lineHeight,
+        letterSpacing: 0.01 * 56 * s,
+        align,
+      },
+      subBox,
+      {
+        min: 44 * s,
+        max: 58 * s,
+        maxLines: 2,
+        color: bodyColor,
+        onMeasure: captionSink(spec, subBox.x, subBox.y),
+      },
+    );
+    blockBottom = subBox.y + sub.lines.length * sub.fontSize * bodyType.lineHeight;
+  }
+
+  // A thin rule closes the type block so the gap above the device reads as
+  // deliberate margin rather than a missing element. The quill anchors the
+  // bottom-left corner in both variants; B lengthens the closing rule with
+  // its stronger wordmark field.
+  const typeRuleY = Math.min(height * 0.43, Math.max(height * 0.285, blockBottom + 34 * s));
+  ctx.fillStyle = mix(ink, theme.accent, 0.4);
+  roundRect(ctx, pad, typeRuleY, (variant === "b" ? 190 : 136) * s * ruleScale, 2.5 * s, 1.25 * s);
+  ctx.fill();
+  drawQuill(ctx, pad + 6 * s, height * 0.878, 108 * s, ink, theme.accent);
+
+  ctx.restore();
+}
 
 export const mono01: TemplateMeta = {
   id: "mono-01",
@@ -41,155 +225,8 @@ export const mono01: TemplateMeta = {
     }).length;
     return 0.64 + Math.min(0.24, light * 0.06);
   },
-
   render(ctx, spec) {
-    const { width, height, profile, theme } = spec;
-    const s = width / 1320;
-    const play = profile === "play";
-    const pad = (play ? 62 : 108) * s;
-
-    const style = spec.style ?? DEFAULT_TYPE_STYLE;
-    const colour = spec.colour ?? DEFAULT_COLOUR_STYLE;
-    const bodyType = resolveType(style, "body");
-    const ink = "#1b1a18";
-    const muted = "#5b5750";
-    const headColor = colour.mode === "manual" ? typeColour(colour, theme, "heading") : ink;
-    const bodyColor = colour.mode === "manual" ? typeColour(colour, theme, "body") : muted;
-
-    ctx.save();
-
-    // A hairline at the top and a small square are the only decoration. The
-    // composition then fills the vertical thirds instead of leaving a band:
-    // headline in the upper third, body and rule beneath, device from the
-    // midline down, quill in the quiet bottom-left corner.
-    ctx.fillStyle = mix(ink, theme.accent, 0.25);
-    ctx.fillRect(pad, height * 0.052, width - pad * 2, Math.max(1.5, 2 * s));
-    ctx.fillStyle = theme.accent;
-    roundRect(ctx, pad, height * 0.078, 13 * s, 13 * s, 2.5 * s);
-    ctx.fill();
-
-    const ruleY = height * 0.102;
-    ctx.fillStyle = mix(ink, theme.accent, 0.5);
-    roundRect(ctx, pad, ruleY, 54 * s, 3 * s, 1.5 * s);
-    ctx.fill();
-
-    // Device geometry: a single straight frame centred in the lower half.
-    // Sizing from the half-height (rather than the width) is what removes the
-    // empty band the old bottom-anchored composition left above the phone.
-    const frameRatio = spec.frame.shell.h / spec.frame.shell.w;
-    const shotAspect = spec.screenshot.height / Math.max(1, spec.screenshot.width);
-    const plateW = play
-      ? Math.min(width * 0.62, (height * 0.54) / Math.max(0.1, shotAspect))
-      : Math.min(width * 0.66, (height * 0.58) / frameRatio);
-    const plateH = play ? plateW * shotAspect : plateW * frameRatio;
-    const deviceX = (width - plateW) / 2;
-    const deviceY = height * 0.455;
-
-    if (play) {
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.14)";
-      ctx.shadowBlur = plateW * 0.04;
-      ctx.shadowOffsetY = plateW * 0.014;
-      ctx.fillStyle = "#f3efe7";
-      roundRect(ctx, deviceX, deviceY, plateW, plateH, 26 * s);
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      roundRect(ctx, deviceX, deviceY, plateW, plateH, 26 * s);
-      ctx.clip();
-      ctx.drawImage(
-        spec.screenshot as unknown as CanvasImageSource,
-        deviceX,
-        deviceY,
-        plateW,
-        plateH,
-      );
-      ctx.restore();
-    } else {
-      deviceFrame(
-        ctx,
-        spec.frame,
-        spec.screenshot,
-        { x: deviceX, y: deviceY, w: plateW },
-        { shadow: true, glass: true, reflection: false, tilt: 0 },
-      );
-    }
-
-    drawStickerLayer(ctx, spec);
-
-    const headBox = {
-      x: pad,
-      y: height * 0.115,
-      w: width - pad * 2,
-      h: height * 0.22,
-    };
-    const headlineText =
-      style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
-    const headline = drawFitted(
-      ctx,
-      headlineText,
-      {
-        family: FONT_SERIF,
-        weight: 400,
-        fontSize: 172 * s * style.scale,
-        lineHeight: 1.02,
-        letterSpacing: -0.012 * 172 * s,
-        align: play ? "left" : "center",
-      },
-      headBox,
-      {
-        min: 52 * s,
-        max: 196 * s,
-        maxLines: 3,
-        color: headColor,
-        fx: textFxFor(spec, null, headColor),
-        fxScale: s,
-        onMeasure: captionSink(spec, headBox.x, headBox.y),
-      },
-    );
-
-    const bottom = headBox.y + headline.lines.length * headline.fontSize * 1.02;
-    let blockBottom = bottom;
-    if (spec.subhead) {
-      const subBox = {
-        x: pad,
-        y: Math.min(bottom + 26 * s, height * 0.335),
-        w: width - pad * 2,
-        h: height * 0.06,
-      };
-      drawFitted(
-        ctx,
-        spec.subhead,
-        {
-          family: bodyType.fontFamily,
-          weight: 600,
-          fontSize: 32 * s * style.scale,
-          lineHeight: bodyType.lineHeight,
-          letterSpacing: 0.06 * 32 * s,
-          align: play ? "left" : "center",
-        },
-        subBox,
-        {
-          min: 20 * s,
-          max: 36 * s,
-          maxLines: 2,
-          color: bodyColor,
-          onMeasure: captionSink(spec, subBox.x, subBox.y),
-        },
-      );
-      blockBottom = subBox.y + 40 * s;
-    }
-
-    // A thin rule closes the type block so the gap above the device reads as
-    // deliberate margin rather than a missing element. The quill anchors the
-    // bottom-left corner and gives the paper ground a maker's mark.
-    const typeRuleY = Math.min(height * 0.43, Math.max(height * 0.285, blockBottom + 34 * s));
-    ctx.fillStyle = mix(ink, theme.accent, 0.4);
-    roundRect(ctx, pad, typeRuleY, 136 * s, 2.5 * s, 1.25 * s);
-    ctx.fill();
-    drawQuill(ctx, pad + 6 * s, height * 0.878, 108 * s, ink, theme.accent);
-
-    ctx.restore();
+    renderMono(ctx, spec, "a");
   },
 };
 

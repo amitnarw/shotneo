@@ -491,8 +491,14 @@ export default function SetBuilder() {
     [analysis],
   );
 
-  // Default panel structure: six panels when there are enough screens, otherwise
-  // one app panel per screen plus a CTA, clamped to a minimum of three panels.
+  // Default panel structure: one app panel per screenshot, minimum three
+  // (Round 2 backlog 1). The old default opened and closed with statement/
+  // proof/cta panels whose auto-copy is written for a habit-tracker sample —
+  // "Tick habits off daily" over the finance samples, plus an invented proof
+  // quote — so the default export no longer matched the screens shown. App
+  // panels draw kind-matched library copy, which keeps every default headline
+  // about the screenshot beside it. Statement/feature/proof/cta remain
+  // one-click panel types in the editor, and "Add panel" still adds a CTA.
   useEffect(() => {
     const n = orderedScreens.length;
     if (skipPanelReset.current) {
@@ -504,11 +510,7 @@ export default function SetBuilder() {
       setPanelTypes([]);
       return;
     }
-    if (n >= 3) {
-      setPanelTypes(["statement", "app", "app", "app", "proof", "cta"] as PanelType[]);
-    } else {
-      setPanelTypes([...Array(Math.max(2, n)).fill("app") as PanelType[], "cta"]);
-    }
+    setPanelTypes(Array(Math.max(3, n)).fill("app") as PanelType[]);
   }, [orderedScreens.length]);
 
   const contentKey = `${tone}|${profile}|${seed}|${orderedScreens.map((s) => s.id).join(",")}`;
@@ -1634,7 +1636,7 @@ export default function SetBuilder() {
                   <span className="mono-chip">Slot {selectedSlot}</span>
                   <span className="muted small">{selectedTypeLabel}</span>
                 </p>
-                <h2 className="stage-title">
+                <h2 className="stage-title" key={`${profile}|${selectedSlot}`}>
                   {selectedPanel?.headline ?? "Your screenshots, made store-ready"}
                 </h2>
               </div>
@@ -1709,7 +1711,8 @@ export default function SetBuilder() {
             >
               {selectedPreview ? (
                 <img
-                  className="stage-preview"
+                  key={`${templateId}|${profile}|${selectedSlot}`}
+                  className="stage-preview stage-switch"
                   src={selectedPreview.url}
                   width={selectedPreview.width}
                   height={selectedPreview.height}
@@ -1782,7 +1785,7 @@ export default function SetBuilder() {
           <p className="download-note">{downloadNote}</p>
           <button
             type="button"
-            className="primary"
+            className={`primary${exporting ? " busy" : ""}`}
             onClick={() => void download()}
             disabled={screens.length === 0 || exporting || pendingExport !== null}
           >
@@ -1885,6 +1888,8 @@ export default function SetBuilder() {
                     >
                       <img
                         src={preview.url}
+                        key={`${templateId}|${profile}|${preview.slot}`}
+                        className="tile-img"
                         width={preview.width}
                         height={preview.height}
                         alt={`Slot ${preview.slot}: ${headline}`}
