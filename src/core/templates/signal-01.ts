@@ -118,13 +118,13 @@ export const signal01: TemplateMeta = {
           {
             family: bodyType.fontFamily,
             weight: bodyType.fontWeight,
-            fontSize: 36 * s * style.scale,
+            fontSize: 54 * s * style.scale,
             lineHeight: bodyType.lineHeight,
             letterSpacing: bodyType.letterSpacing,
             align: g.align,
           },
           { x: g.head.x, y: top, w: g.head.w, h: 140 * s },
-          { min: 24 * s, max: 38 * s, maxLines: 2, color: bodyColor },
+          { min: 38 * s, max: 56 * s, maxLines: 2, color: bodyColor },
         );
         return top + sub.lines.length * sub.fontSize * 1.4;
       },

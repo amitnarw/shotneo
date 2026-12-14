@@ -9,7 +9,7 @@
  * screenshots loaded. Both keys are consumed once by the builder.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 interface LandingScreenProps {
@@ -158,9 +158,145 @@ const FAQ: Array<[string, string]> = [
   ],
 ];
 
+const MARQUEE: string[] = [
+  ...FEATURED.map((item) => item.name),
+  "1206×2622",
+  "1320×2868",
+  "1080×1920",
+  "1024×500",
+  "No watermark",
+  "Nothing uploaded",
+];
+
 export default function LandingScreen({ onBuild }: LandingScreenProps) {
+  const rootRef = useRef<HTMLElement | null>(null);
+
+  // Motion (docs/24): GSAP + ScrollTrigger + Lenis, loaded only here so the
+  // builder never pays for it. Phones lead the intro, then type, then chrome.
+  // Nothing is hidden in CSS: with no JS (or reduced motion) the page is
+  // simply fully visible, which also keeps the future prerender honest.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
+    void (async () => {
+      const [{ gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+        import("lenis"),
+      ]);
+      if (cancelled || !rootRef.current) return;
+
+      gsap.registerPlugin(ScrollTrigger);
+      const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+      const raf = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(raf);
+      gsap.ticker.lagSmoothing(0);
+      const onScroll = () => ScrollTrigger.update();
+      lenis.on("scroll", onScroll);
+
+      const ctx = gsap.context(() => {
+        // Intro: object first, then type, then small chrome. ~1.4s total.
+        const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
+        intro
+          .from(".hero-phone-front", { y: 56, opacity: 0, rotate: 2, duration: 0.9 }, 0)
+          .from(".hero-phone-back", { x: -36, opacity: 0, duration: 0.85 }, 0.12)
+          .from(".hero-band h1", { y: 34, opacity: 0, duration: 0.7 }, 0.18)
+          .from(".hero-sub", { y: 22, opacity: 0, duration: 0.55 }, 0.38)
+          .from(".hero-actions", { y: 18, opacity: 0, duration: 0.5 }, 0.52)
+          .from(".hero-proof", { opacity: 0, duration: 0.45 }, 0.66)
+          .from(".hero-chip", { scale: 0.7, opacity: 0, duration: 0.45, ease: "back.out(1.8)", stagger: 0.12 }, 0.72);
+
+        // Gentle parallax as the hero leaves the viewport.
+        gsap.to(".hero-phone-front", {
+          y: -28,
+          ease: "none",
+          scrollTrigger: { trigger: ".hero-band", start: "top top", end: "bottom top", scrub: 1 },
+        });
+        gsap.to(".hero-phone-back", {
+          y: 36,
+          ease: "none",
+          scrollTrigger: { trigger: ".hero-band", start: "top top", end: "bottom top", scrub: 1 },
+        });
+
+        // Section reveals and staggered groups.
+        gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+          gsap.from(el, {
+            y: 28,
+            opacity: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 88%", once: true },
+          });
+        });
+        gsap.utils.toArray<HTMLElement>("[data-reveal-group]").forEach((group) => {
+          gsap.from(group.children, {
+            y: 26,
+            opacity: 0,
+            duration: 0.6,
+            ease: "power3.out",
+            stagger: 0.08,
+            scrollTrigger: { trigger: group, start: "top 86%", once: true },
+          });
+        });
+
+        // Template tiles: quiet tilt toward the cursor (fine pointers only).
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+          gsap.utils.toArray<HTMLElement>(".landing-tile").forEach((tile) => {
+            const rx = gsap.quickTo(tile, "rotationX", { duration: 0.4, ease: "power2.out" });
+            const ry = gsap.quickTo(tile, "rotationY", { duration: 0.4, ease: "power2.out" });
+            gsap.set(tile, { transformPerspective: 700 });
+            tile.addEventListener("mousemove", (event) => {
+              const rect = tile.getBoundingClientRect();
+              ry(((event.clientX - rect.left) / rect.width - 0.5) * 5);
+              rx(-((event.clientY - rect.top) / rect.height - 0.5) * 5);
+            });
+            tile.addEventListener("mouseleave", () => {
+              rx(0);
+              ry(0);
+            });
+          });
+        }
+      }, root);
+
+      // In-page anchors (#templates etc.) glide via Lenis; route hashes
+      // (#/build) are the router's business, not ours.
+      const onClick = (event: MouseEvent) => {
+        const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>(
+          'a[href^="#"]',
+        );
+        const href = anchor?.getAttribute("href") ?? "";
+        if (!href || href === "#" || href.startsWith("#/")) return;
+        const target = root.querySelector(href);
+        if (!target) return;
+        event.preventDefault();
+        lenis.scrollTo(target as HTMLElement, { offset: -76, duration: 1.2 });
+        window.history.replaceState(null, "", href);
+      };
+      root.addEventListener("click", onClick);
+
+      cleanup = () => {
+        root.removeEventListener("click", onClick);
+        ctx.revert();
+        lenis.off("scroll", onScroll);
+        gsap.ticker.remove(raf);
+        lenis.destroy();
+      };
+      if (cancelled) cleanup();
+    })();
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, []);
+
   return (
-    <section className="landing">
+    <section className="landing" ref={rootRef}>
       <header className="landing-nav">
         <div className="container nav-inner">
           <a className="wordmark" href="#/" aria-label="shotneo home">
@@ -202,6 +338,9 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
 
           <figure className="hero-output">
             <div className="hero-phone hero-phone-back">
+              <span className="hero-chip chip-back" aria-hidden="true">
+                Raw screenshot
+              </span>
               <picture>
                 <source type="image/webp" srcSet="/landing/hero-back.webp 480w" sizes="190px" />
                 <img
@@ -243,20 +382,37 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
                 <span className="hero-dim" aria-hidden="true">
                   1206×2622
                 </span>
+                <span className="hero-chip chip-front" aria-hidden="true">
+                  Store-ready
+                </span>
               </div>
             </div>
           </figure>
         </div>
       </div>
 
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((copy) => (
+            <div className="marquee-group" key={copy}>
+              {MARQUEE.map((item) => (
+                <span className="marquee-item" key={`${copy}-${item}`}>
+                  {item}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="container">
         <section className="section-pad" id="templates" aria-labelledby="templates-heading">
-          <h2 id="templates-heading">Templates</h2>
-          <p className="section-lede">
+          <h2 id="templates-heading" data-reveal>Templates</h2>
+          <p className="section-lede" data-reveal>
             Five templates to start with. Pick one and the builder opens with it selected.
             Everything renders on your device at the exact store size.
           </p>
-          <div className="landing-tiles">
+          <div className="landing-tiles" data-reveal-group>
             {FEATURED.map((item, index) => (
               <a
                 key={item.id}
@@ -283,9 +439,9 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
         </section>
 
         <section className="section-pad" aria-labelledby="steps-heading">
-          <h2 id="steps-heading">How it works</h2>
-          <p className="section-lede">Three steps. All of them in this tab.</p>
-          <ol className="steps3">
+          <h2 id="steps-heading" data-reveal>How it works</h2>
+          <p className="section-lede" data-reveal>Three steps. All of them in this tab.</p>
+          <ol className="steps3" data-reveal-group>
             {STEPS.map(([n, title, body]) => (
               <li key={n} className="step">
                 <span className="step-num" aria-hidden="true">
@@ -301,12 +457,12 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
 
       <section className="sizes-band" id="sizes" aria-labelledby="sizes-heading">
         <div className="container">
-          <h2 id="sizes-heading">Sizes in the ZIP</h2>
-          <p className="section-lede" style={{ color: "inherit" }}>
+          <h2 id="sizes-heading" data-reveal>Sizes in the ZIP</h2>
+          <p className="section-lede" style={{ color: "inherit" }} data-reveal>
             The default ZIP has the iPhone sizes Apple requires, the larger iPhone size,
             and the Google Play sizes.
           </p>
-          <ul className="sizes-list">
+          <ul className="sizes-list" data-reveal-group>
             {SIZES.map(([label, px]) => (
               <li key={label}>
                 <span>{label}</span>
@@ -327,9 +483,9 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
 
       <div className="container">
         <section className="section-pad" aria-labelledby="proof-heading">
-          <h2 id="proof-heading">Good to know</h2>
-          <p className="section-lede">What it does, and what it doesn't.</p>
-          <ul className="proof-rows">
+          <h2 id="proof-heading" data-reveal>Good to know</h2>
+          <p className="section-lede" data-reveal>What it does, and what it doesn't.</p>
+          <ul className="proof-rows" data-reveal-group>
             {PROOF.map(([title, body]) => (
               <li key={title}>
                 <strong>{title}</strong>
@@ -340,9 +496,9 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
         </section>
 
         <section className="section-pad" id="faq" aria-labelledby="faq-heading">
-          <h2 id="faq-heading">Questions</h2>
-          <p className="section-lede">Short answers, no fine print.</p>
-          <div className="landing-faq2">
+          <h2 id="faq-heading" data-reveal>Questions</h2>
+          <p className="section-lede" data-reveal>Short answers, no fine print.</p>
+          <div className="landing-faq2" data-reveal-group>
             {FAQ.map(([q, a]) => (
               <details key={q}>
                 <summary>{q}</summary>
@@ -355,7 +511,7 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
 
       <div className="final-cta">
         <div className="container">
-          <div className="final-cta-inner">
+          <div className="final-cta-inner" data-reveal>
             <h2>Your first set takes a minute.</h2>
             <a href="#/build" onClick={() => onBuild()} className="button primary">
               Make a set

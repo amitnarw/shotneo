@@ -117,13 +117,13 @@ export const bold01: TemplateMeta = {
           {
             family: bodyType.fontFamily,
             weight: bodyType.fontWeight,
-            fontSize: 40 * s * style.scale,
+            fontSize: 58 * s * style.scale,
             lineHeight: bodyType.lineHeight,
             letterSpacing: bodyType.letterSpacing,
             align: g.align,
           },
           { x: g.head.x, y: subheadTop, w: g.head.w, h: 150 * s },
-          { min: 26 * s, max: 40 * s, maxLines: 2, color: bodyColor },
+          { min: 40 * s, max: 58 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.35;
       },

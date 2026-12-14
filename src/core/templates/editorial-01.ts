@@ -117,13 +117,13 @@ export const editorial01: TemplateMeta = {
           {
             family: bodyType.fontFamily,
             weight: bodyType.fontWeight,
-            fontSize: 38 * s * style.scale,
+            fontSize: 56 * s * style.scale,
             lineHeight: bodyType.lineHeight,
             letterSpacing: bodyType.letterSpacing,
             align: g.align,
           },
           { x: g.head.x, y: subheadTop, w: g.head.w * 0.94, h: 160 * s },
-          { min: 24 * s, max: 38 * s, maxLines: 2, color: bodyColor },
+          { min: 38 * s, max: 58 * s, maxLines: 2, color: bodyColor },
         );
         return subheadTop + sub.lines.length * sub.fontSize * 1.5;
       },
