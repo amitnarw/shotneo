@@ -152,6 +152,9 @@ const textFxSchema = z.object({
   gradient: z.tuple([hexColour, hexColour]).nullable(),
   emphasis: z.string().max(80).nullable(),
   emphasisColour: hexColour.nullable(),
+  emphasisFamily: z.string().max(120).nullable().default(null),
+  chip: z.boolean().default(false),
+  chipRotate: z.number().min(-12).max(12).default(-4),
   rotate: z.number().min(-15).max(15),
 });
 
@@ -166,10 +169,10 @@ const stickerSchema = z.object({
 });
 
 const badgeSchema = z.object({
-  kind: z.enum(["laurel", "stars", "ribbon", "shield"]),
+  kind: z.enum(["laurel", "stars", "ribbon", "shield", "stamp"]),
   value: z.string().max(40),
   label: z.string().max(60),
-  position: z.enum(["top-left", "top-right", "bottom-left"]),
+  position: z.enum(["top-left", "top-right", "bottom-left", "bottom-right"]),
   invert: z.boolean(),
 });
 
@@ -191,6 +194,9 @@ const panelMediaSchema = z.object({
     gradient: null,
     emphasis: null,
     emphasisColour: null,
+    emphasisFamily: null,
+    chip: false,
+    chipRotate: -4,
     rotate: 0,
   }),
   stickers: z.array(stickerSchema).max(8).default([]),

@@ -14,6 +14,29 @@ export function captionSink(spec: RenderSpec, x: number, y: number) {
   };
 }
 
+/**
+ * Per-panel seed: decor that should vary across a set (confetti, bubbles)
+ * derives from this instead of the project seed alone, which is identical on
+ * every panel. Template-side by design so `set.ts`'s seed flow (and the P7
+ * scene seeds) stay untouched; single renders (no panelIndex) get a stable
+ * offset of the project seed.
+ */
+export function panelSeed(spec: RenderSpec, salt: number): number {
+  const index = spec.panelIndex ?? 0;
+  return spec.seed + index * 7919 + salt;
+}
+
+/**
+ * Last alphabetic word of the headline — the deterministic emphasis target
+ * flagship templates use for their default chip/mixed-voice word. Returns
+ * null for one-word headlines (emphasis must never be the whole line).
+ */
+export function lastWord(text: string): string | null {
+  const words = text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? [];
+  if (words.length < 2) return null;
+  return words[words.length - 1] as string;
+}
+
 /** A warm paper tint pulled toward the app's accent. */
 export function paperTone(accent: string, amount = 0.06): string {
   return mixHex("#faf7f1", accent, amount);

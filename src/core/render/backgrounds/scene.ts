@@ -77,7 +77,11 @@ function drawTemplateDefault(
   shot?: Drawable,
 ): void {
   const scene = template.scene;
-  const base = scene?.base(spec) ?? spec.theme.bg;
+  // backgroundBase (ColourStyle) is the user's explicit ground colour; it
+  // wins over the template base only when set, so default renders are
+  // pixel-identical (Batch 0 wiring of a previously dead knob).
+  const userBase = spec.colour?.backgroundBase ?? null;
+  const base = userBase ?? scene?.base(spec) ?? spec.theme.bg;
   fillOpaque(ctx, spec.width, spec.height, base);
 
   if (!scene?.legacy) return;
@@ -105,7 +109,8 @@ function drawPreset(
 ): void {
   const { width, height } = spec;
   // Opaque safety net: a preset never gets to leave the canvas transparent.
-  fillOpaque(ctx, width, height, template.scene?.base(spec) ?? spec.theme.bg);
+  const userBase = spec.colour?.backgroundBase ?? null;
+  fillOpaque(ctx, width, height, userBase ?? template.scene?.base(spec) ?? spec.theme.bg);
 
   if (preset.family === "art" && art) {
     drawCover(ctx, art, 0, 0, width, height);

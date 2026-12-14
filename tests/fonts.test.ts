@@ -9,8 +9,8 @@ import {
 import { ensureFonts, resetFontCache } from "../src/core/render/fonts/loader";
 
 describe("FONT_CATALOG metadata", () => {
-  it("has 16 families", () => {
-    expect(FONT_CATALOG.length).toBe(16);
+  it("has 4 bundled families", () => {
+    expect(FONT_CATALOG.length).toBe(4);
   });
 
   it("every family has id, label, class, weights, asset, licence", () => {
@@ -27,6 +27,8 @@ describe("FONT_CATALOG metadata", () => {
   it("includes Inter and Instrument Serif (bundled families)", () => {
     expect(FONT_CATALOG.some((f) => f.id === "inter")).toBe(true);
     expect(FONT_CATALOG.some((f) => f.id === "instrument-serif")).toBe(true);
+    expect(FONT_CATALOG.some((f) => f.id === "archivo")).toBe(true);
+    expect(FONT_CATALOG.some((f) => f.id === "fraunces")).toBe(true);
   });
 
   it("every weight is a valid CSS weight", () => {
@@ -51,9 +53,8 @@ describe("fontFamily lookup", () => {
 });
 
 describe("fontAssetUrl", () => {
-  it("returns a URL for a known family+weight", () => {
-    const url = fontAssetUrl("inter", 400);
-    expect(url).toContain("/assets/fonts/inter/400.woff2");
+  it("bundled families throw the bundled error, not a fake URL", () => {
+    expect(() => fontAssetUrl("inter", 400)).toThrow(/bundled via @fontsource/);
   });
 
   it("throws on unknown family", () => {
@@ -61,14 +62,14 @@ describe("fontAssetUrl", () => {
   });
 
   it("throws on unavailable weight", () => {
-    // Anton only has 400
-    expect(() => fontAssetUrl("anton", 800)).toThrow(/not available/);
+    // Instrument Serif only ships 400
+    expect(() => fontAssetUrl("instrument-serif", 800)).toThrow(/bundled via @fontsource/);
   });
 });
 
 describe("PAIRINGS", () => {
-  it("has 8 pairings", () => {
-    expect(PAIRINGS.length).toBe(8);
+  it("has 4 pairings", () => {
+    expect(PAIRINGS.length).toBe(4);
   });
 
   it("every pairing has unique id", () => {
@@ -117,7 +118,9 @@ describe("ensureFonts", () => {
     }
   });
 
-  it("throws on unknown pairing", async () => {
-    await expect(ensureFonts("nope-pairing")).rejects.toThrow(/Unknown pairing/);
+  it("unknown pairing falls back to the default instead of throwing", async () => {
+    // Saved projects may reference retired pairings; rendering must not fail.
+    await ensureFonts("nope-pairing");
+    expect(true).toBe(true);
   });
 });

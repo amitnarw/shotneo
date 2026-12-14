@@ -3,11 +3,12 @@ import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
 import { textFxFor } from "../render/text-fx";
 import { drawStickerLayer } from "../render/media/stickers";
+import { drawWordmark } from "../render/wordmark";
 import { resolveType, typeColour } from "../render/type";
 import { mix, saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { mulberry32 } from "../render/rng";
-import { captionSink } from "./util";
+import { captionSink, lastWord, panelSeed } from "./util";
 
 /**
  * "Bubble" — playful with depth.
@@ -51,11 +52,16 @@ export const bubble01: TemplateMeta = {
 
     const random = mulberry32(spec.seed + 29);
     const tints = [theme.accent, "#ffffff", mix(theme.accent, "#ffffff", 0.4)];
+    // Radii and palette stay identical across the set (the designed-field
+    // promise); centres drift a little more with each panel so the set is
+    // composed, not photocopied. Panel 0 keeps the canonical field.
+    const driftRng = mulberry32(panelSeed(spec, 101));
+    const driftScale = Math.min(1, spec.panelIndex ?? 0);
     for (let i = 0; i < 7; i++) {
-      const cx = random() * width;
-      const cy = random() * height;
+      const cx = random() * width + (driftRng() - 0.5) * width * 0.07 * driftScale;
+      const cy = random() * height + (driftRng() - 0.5) * height * 0.05 * driftScale;
       const r = (0.12 + random() * 0.22) * width;
-      ctx.fillStyle = withAlpha(tints[i % tints.length] as string, 0.1 + random() * 0.1);
+      ctx.fillStyle = withAlpha(tints[i % tints.length] as string, 0.14 + random() * 0.12);
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
@@ -77,9 +83,16 @@ export const bubble01: TemplateMeta = {
         tilt: 0,
         radius: 28 * s,
         shadow: true,
+        bleed: 0.12,
         scrim: ground,
       },
       (g) => {
+        if (g.media && g.kind !== "media") {
+          drawWordmark(ctx, spec, {
+            alpha: 0.09,
+            centerY: g.media.y + g.media.h * 0.58,
+          });
+        }
         const headlineText =
           style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
         drawStickerLayer(ctx, spec);
@@ -100,7 +113,11 @@ export const bubble01: TemplateMeta = {
             max: 164 * s,
             maxLines: 2,
             color: headColor,
-            fx: textFxFor(spec, null, headColor),
+            fx: textFxFor(
+              spec,
+              { emphasis: lastWord(headlineText), chip: true, chipRotate: -3 },
+              headColor,
+            ),
             fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },

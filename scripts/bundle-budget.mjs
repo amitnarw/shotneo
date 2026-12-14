@@ -4,6 +4,9 @@
  * Parses `dist/` after `npm run build` and asserts:
  *   - main JS bundle < 420 KB
  *   - each font asset < 120 KB
+ *   - each WebP image < 350 KB, and the 14 art backgrounds actually emitted
+ *     (Batch 0: a variable dynamic import once shipped zero art files
+ *     silently — this assertion would have caught it)
  *
  * Exits non-zero if any budget is exceeded.
  */
@@ -14,6 +17,8 @@ import { join } from "path";
 const DIST = join(process.cwd(), "dist");
 const MAIN_JS_BUDGET_KB = 420;
 const FONT_ASSET_BUDGET_KB = 120;
+const IMAGE_ASSET_BUDGET_KB = 350;
+const EXPECTED_ART_BACKGROUNDS = 14;
 
 function dirSize(dir) {
   let total = 0;
@@ -76,6 +81,24 @@ async function main() {
     } else {
       console.log(`OK: ${file} is ${sizeKB.toFixed(1)} KB`);
     }
+  }
+
+  const imageFiles = findFiles(DIST, (name) => name.endsWith(".webp"));
+  for (const file of imageFiles) {
+    const sizeKB = statSync(file).size / 1024;
+    if (sizeKB > IMAGE_ASSET_BUDGET_KB) {
+      console.error(`FAIL: ${file} is ${sizeKB.toFixed(1)} KB (budget: ${IMAGE_ASSET_BUDGET_KB} KB)`);
+      failures++;
+    }
+  }
+  const artEmitted = imageFiles.filter((f) => /art-\d\d\.webp$/.test(f)).length;
+  if (artEmitted < EXPECTED_ART_BACKGROUNDS) {
+    console.error(
+      `FAIL: only ${artEmitted} art background(s) in dist (expected ${EXPECTED_ART_BACKGROUNDS}) — static asset imports broken?`,
+    );
+    failures++;
+  } else {
+    console.log(`OK: ${artEmitted} art backgrounds emitted, all WebP within ${IMAGE_ASSET_BUDGET_KB} KB`);
   }
 
   if (failures > 0) {

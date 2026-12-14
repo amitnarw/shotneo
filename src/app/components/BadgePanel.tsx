@@ -59,6 +59,7 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
               <option value="stars">Star row</option>
               <option value="ribbon">Ribbon</option>
               <option value="shield">Shield</option>
+              <option value="stamp">Circular stamp</option>
             </select>
           </label>
           <label className="field">
@@ -91,6 +92,7 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
               <option value="top-left">Top left</option>
               <option value="top-right">Top right</option>
               <option value="bottom-left">Bottom left</option>
+              <option value="bottom-right">Bottom right</option>
             </select>
           </label>
           <div className="check">

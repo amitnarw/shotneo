@@ -61,9 +61,11 @@ export const split01: TemplateMeta = {
 
     ctx.save();
 
-    // The media half. A backdrop is already on canvas; only a generated half
-    // needs painting here.
-    if (!spec.backdrop && !spec.panorama) {
+    // The media half. A backdrop, panorama slice or catalogue preset is
+    // already on canvas; only the generated half needs painting here.
+    // (Batch 0 fix: the catalogue-preset case was missing, so the sky used
+    // to paint over a user-chosen preset's top half.)
+    if (!spec.backdrop && !spec.panorama && !spec.background) {
       const sky = ctx.createLinearGradient(0, 0, width * 0.4, seam);
       sky.addColorStop(0, mix("#1a1c3a", theme.accent, 0.30));
       sky.addColorStop(0.46, mix("#6a5a78", theme.accent, 0.2));

@@ -48,6 +48,14 @@ export interface LayoutSpec {
   radius?: number;
   shadow?: boolean;
   /**
+   * Premium bleed: fraction of the media height the hero device is pushed
+   * below its anchored position, cropping its bottom by the canvas edge.
+   * 0..0.35, hero layout only. The screenshot viewport itself is never
+   * cropped by more than this frame overflow (stores judge panels on the
+   * app being in use, so templates keep bleed modest by default).
+   */
+  bleed?: number;
+  /**
    * How the screenshot is shown. `device` wraps it in the hardware shell; `plate`
    * is a frameless card. Play is always `plate`, because frameless reads better
    * there; iOS templates choose.
@@ -99,6 +107,8 @@ export function renderLayout(
     if (spec.kind === "hero") {
       // The device is anchored to the bottom, but it must never sit on the headline.
       geometry.media.y = Math.max(geometry.media.y, copyBottom + spec.height * 0.025);
+      const bleed = Math.min(0.35, Math.max(0, spec.bleed ?? 0));
+      if (bleed > 0) geometry.media.y += bleed * geometry.media.h;
     }
     drawMedia(ctx, spec, geometry.media);
   }

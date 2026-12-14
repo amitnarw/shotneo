@@ -1,11 +1,15 @@
 import type { TemplateMeta } from "../schema/template";
 import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
+import { textFxFor } from "../render/text-fx";
+import { drawStickerLayer } from "../render/media/stickers";
+import { drawWordmark } from "../render/wordmark";
+import { FONT_FRAUNCES_ITALIC } from "../render/fonts";
 import { resolveType, typeColour } from "../render/type";
 import { withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { roundRect } from "../render/canvas";
-import { captionSink } from "./util";
+import { captionSink, lastWord } from "./util";
 
 /**
  * "Air" — the minimal baseline.
@@ -64,9 +68,18 @@ export const minimal01: TemplateMeta = {
         deviceScale: 0.606,
         radius: 28 * s,
         shadow: false,
+        bleed: 0.16,
         scrim: theme.bg,
       },
       (g) => {
+        // Giant wordmark behind the device (premium Batch 1): whisper-quiet
+        // here, Air stays restrained. Never on the full-bleed media layout.
+        if (g.media && g.kind !== "media") {
+          drawWordmark(ctx, spec, {
+            alpha: 0.07,
+            centerY: g.media.y + g.media.h * 0.58,
+          });
+        }
         // Soft accent glow behind the device.
         if (profile === "ios" && g.media) {
           const cx = g.media.x + g.media.w / 2;
@@ -89,6 +102,7 @@ export const minimal01: TemplateMeta = {
 
         const headlineText =
           style.uppercase === "headline" ? spec.headline.toUpperCase() : spec.headline;
+        drawStickerLayer(ctx, spec);
         const headline = drawFitted(
           ctx,
           headlineText,
@@ -106,6 +120,14 @@ export const minimal01: TemplateMeta = {
             max: 172 * s,
             maxLines: 2,
             color: headColor,
+            // Mixed-voice default: last word in serif italic inside the grotesk
+            // headline. Colour-only emphasis if the user set their own fx.
+            fx: textFxFor(
+              spec,
+              { emphasis: lastWord(headlineText), emphasisFamily: FONT_FRAUNCES_ITALIC },
+              headColor,
+            ),
+            fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
         );

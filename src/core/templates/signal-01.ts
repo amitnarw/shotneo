@@ -3,11 +3,13 @@ import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
 import { textFxFor } from "../render/text-fx";
 import { drawStickerLayer } from "../render/media/stickers";
+import { badgeRect } from "../render/badges";
+import { FONT_FRAUNCES_ITALIC } from "../render/fonts";
 import { resolveType, typeColour } from "../render/type";
-import { saturation, withAlpha } from "../render/color";
+import { luminance, saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
 import { roundRect } from "../render/canvas";
-import { captionSink } from "./util";
+import { captionSink, lastWord } from "./util";
 
 /**
  * "Signal" — bold with a broadcast motif.
@@ -63,22 +65,37 @@ export const signal01: TemplateMeta = {
         deviceScale: 0.62,
         radius: 22 * s,
         shadow: true,
+        bleed: 0.12,
         scrim: theme.bg,
       },
       (g) => {
         if (g.kind === "hero" || g.kind === "device-top") {
-          for (let i = 0; i < 5; i++) {
-            const barW = width * (0.26 - i * 0.04);
-            ctx.fillStyle = withAlpha(theme.accent, 0.5 - i * 0.07);
-            roundRect(
-              ctx,
-              width - pad - barW,
-              height * 0.045 + i * 24 * s,
-              barW,
-              9 * s,
-              4.5 * s,
-            );
-            ctx.fill();
+          // Level-meter bars as set-progress steps: bars fill one by one as
+          // the carousel advances (honest set position, not a claim). When a
+          // proof badge occupies the top-right corner, the bars yield to it.
+          const badgeSlot = badgeRect(spec);
+          const yieldToBadge = badgeSlot !== null && spec.badge?.position === "top-right";
+          if (!yieldToBadge) {
+            const filled = Math.min(5, (spec.panelIndex ?? 0) + 1);
+            const numeralInk = luminance(theme.accent) > 0.45 ? "#17141a" : "#ffffff";
+            for (let i = 0; i < 5; i++) {
+              const barW = width * (0.26 - i * 0.04);
+              const barX = width - pad - barW;
+              const barY = height * 0.045 + i * 30 * s;
+              const isFilled = i < filled;
+              ctx.fillStyle = withAlpha(theme.accent, isFilled ? 0.95 - i * 0.04 : 0.16);
+              roundRect(ctx, barX, barY, barW, 16 * s, 8 * s);
+              ctx.fill();
+              if (isFilled) {
+                ctx.save();
+                ctx.fillStyle = numeralInk;
+                ctx.font = `700 ${Math.max(9, 13 * s)}px Inter, system-ui, sans-serif`;
+                ctx.textAlign = "left";
+                ctx.textBaseline = "middle";
+                ctx.fillText(String(i + 1).padStart(2, "0"), barX + 12 * s, barY + 8.5 * s);
+                ctx.restore();
+              }
+            }
           }
         }
 
@@ -102,7 +119,11 @@ export const signal01: TemplateMeta = {
             max: 184 * s,
             maxLines: 2,
             color: headColor,
-            fx: textFxFor(spec, null, headColor),
+            fx: textFxFor(
+              spec,
+              { emphasis: lastWord(headlineText), emphasisFamily: FONT_FRAUNCES_ITALIC },
+              headColor,
+            ),
             fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },

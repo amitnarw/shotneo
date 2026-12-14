@@ -3,11 +3,13 @@ import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
 import { textFxFor } from "../render/text-fx";
 import { drawStickerLayer } from "../render/media/stickers";
+import { drawWordmark } from "../render/wordmark";
+import { drawFlat } from "../render/frames";
 import { resolveType, typeColour } from "../render/type";
-import { FONT_SERIF } from "../render/fonts";
+import { FONT_FRAUNCES, FONT_FRAUNCES_ITALIC, FONT_SERIF } from "../render/fonts";
 import { luminance, mix } from "../render/color";
 import { renderLayout } from "../render/layouts";
-import { captionSink } from "./util";
+import { captionSink, lastWord } from "./util";
 
 /**
  * "Masthead" — the editorial one.
@@ -76,6 +78,15 @@ export const editorial01: TemplateMeta = {
         scrim: paper,
       },
       (g) => {
+        // Giant serif wordmark behind the plate (Batch 1), whisper contrast.
+        if (g.media && g.kind !== "media") {
+          drawWordmark(ctx, spec, {
+            alpha: 0.1,
+            centerY: g.media.y + g.media.h * 0.55,
+            family: FONT_FRAUNCES,
+            weight: 900,
+          });
+        }
         // Masthead rule.
         const ruleY = (profile === "play" ? 84 : 120) * s;
         ctx.fillStyle = rule;
@@ -101,7 +112,11 @@ export const editorial01: TemplateMeta = {
             max: 206 * s,
             maxLines: 2,
             color: headColor,
-            fx: textFxFor(spec, null, headColor),
+            fx: textFxFor(
+              spec,
+              { emphasis: lastWord(headlineText), emphasisFamily: FONT_FRAUNCES_ITALIC },
+              headColor,
+            ),
             fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },
@@ -139,6 +154,35 @@ export const editorial01: TemplateMeta = {
         geometry.media.w,
         Math.max(1, 1.5 * s),
       );
+
+      // Satellite crop-cards (Batch 1, Editorial Floating Cards archetype):
+      // two small tilted copies of the same screenshot peel off the plate's
+      // top-right and bottom-left corners. Same-capture crops only — the
+      // provenance-locked floating-fragment move from the pro references.
+      if (geometry.kind !== "media") {
+        const shotAspect = spec.screenshot.height / Math.max(1, spec.screenshot.width);
+        const satellites = [
+          { fx: 0.92, fy: 0.14, rotate: -0.1 },
+          { fx: 0.06, fy: 0.88, rotate: 0.08 },
+        ] as const;
+        for (const sat of satellites) {
+          const satW = geometry.media.w * 0.24;
+          const satH = satW * shotAspect;
+          const satX = geometry.media.x + geometry.media.w * sat.fx - satW / 2;
+          const satY = geometry.media.y + geometry.media.h * sat.fy - satH / 2;
+          ctx.save();
+          ctx.translate(satX + satW / 2, satY + satH / 2);
+          ctx.rotate(sat.rotate);
+          ctx.translate(-(satX + satW / 2), -(satY + satH / 2));
+          drawFlat(
+            ctx,
+            spec.screenshot,
+            { x: satX, y: satY, w: satW, h: satH, radius: 18 * s },
+            { shadow: true },
+          );
+          ctx.restore();
+        }
+      }
     }
 
     ctx.restore();

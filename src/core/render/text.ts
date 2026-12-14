@@ -428,6 +428,9 @@ export interface TextFxLike {
   gradient: [string, string] | null;
   emphasis: string | null;
   emphasisColour: string | null;
+  emphasisFamily?: string | null;
+  chip?: boolean;
+  chipRotate?: number;
   rotate: number;
 }
 
@@ -551,17 +554,85 @@ function drawLine(
 
   // Manual path: reset native tracking so it is not applied twice.
   if (nativeSpacing) ctx.letterSpacing = "0px";
-  const widths = chars.map((ch) => ctx.measureText(ch).width);
+
+  // Mixed-voice emphasis: the emphasis run switches family (serif italic inside
+  // a sans headline). Widths must be measured in the run font or the cursor
+  // would drift; the block-level fit still uses the base voice, which is close
+  // enough for a one-word run and keeps fit behaviour deterministic.
+  const emFamily = paint.fx?.emphasisFamily ?? null;
+  const baseFont = `${style.weight} ${style.fontSize}px ${style.family}`;
+  const emFont = emFamily ? `italic 600 ${style.fontSize}px ${emFamily}` : null;
+  const fontSetter = ctx as TextCtx & { font: string };
+  const widths = chars.map((ch, i) => {
+    if (emFont && inRanges(i, ranges)) {
+      fontSetter.font = emFont;
+      const w = ctx.measureText(ch).width;
+      fontSetter.font = baseFont;
+      return w;
+    }
+    return ctx.measureText(ch).width;
+  });
+
+  // Sticker-chip emphasis: a rotated saturated plate behind the emphasis run,
+  // drawn before the glyphs so the word sits on it like a physical sticker.
+  const chip = Boolean(paint.fx?.chip && ranges.length > 0);
+  let chipInk: string | null = null;
+  if (chip) {
+    const [start, end] = ranges[0] as [number, number];
+    let spanX = x;
+    for (let i = 0; i < start; i++) spanX += (widths[i] as number) + tracking;
+    let spanW = 0;
+    for (let i = start; i < end; i++) spanW += (widths[i] as number) + tracking;
+    spanW = Math.max(0, spanW - tracking);
+    const chipColour = paint.fx?.emphasisColour ?? "#c9005f";
+    chipInk = luminance(chipColour) > 0.45 ? "#17141a" : "#ffffff";
+    const padX = style.fontSize * 0.22;
+    const chipW = spanW + padX * 2;
+    const chipH = style.fontSize * 1.08;
+    const cx = spanX + spanW / 2;
+    const cy = y + style.fontSize * 0.58;
+    const chipCtx = ctx as TextCtx & {
+      shadowColor?: string; shadowBlur?: number; shadowOffsetX?: number; shadowOffsetY?: number;
+      strokeStyle?: string; lineWidth?: number; save?: () => void; restore?: () => void;
+      translate?: (x: number, y: number) => void; rotate?: (a: number) => void; fill?: () => void; stroke?: () => void;
+    };
+    chipCtx.save?.();
+    if (chipCtx.translate && chipCtx.rotate) {
+      chipCtx.translate(cx, cy);
+      chipCtx.rotate(((paint.fx?.chipRotate ?? -4) * Math.PI) / 180);
+      chipCtx.translate(-cx, -cy);
+    }
+    if (chipCtx.shadowColor !== undefined) {
+      chipCtx.shadowColor = "rgba(23,20,16,0.28)";
+      chipCtx.shadowBlur = style.fontSize * 0.14;
+      chipCtx.shadowOffsetX = 0;
+      chipCtx.shadowOffsetY = style.fontSize * 0.07;
+    }
+    ctx.fillStyle = chipColour;
+    roundRectPath(ctx, spanX - padX, cy - chipH / 2, chipW, chipH, chipH * 0.32);
+    chipCtx.fill?.();
+    if (chipCtx.shadowColor !== undefined) chipCtx.shadowBlur = 0;
+    if (chipCtx.stroke) {
+      chipCtx.strokeStyle = "rgba(255,255,255,0.92)";
+      chipCtx.lineWidth = Math.max(1, style.fontSize * 0.045);
+      chipCtx.stroke();
+    }
+    chipCtx.restore?.();
+  }
+
   let cursor = x;
 
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i] as string;
     const em = inRanges(i, ranges);
-    setFill(em);
+    if (emFont) fontSetter.font = em ? emFont : baseFont;
+    if (em && chip && chipInk) ctx.fillStyle = chipInk;
+    else setFill(em);
     if (outline) ctx.strokeText?.(ch, cursor, y);
     ctx.fillText(ch, cursor, y);
     cursor += (widths[i] as number) + tracking;
   }
+  if (emFont) fontSetter.font = baseFont;
 
   ctx.restore();
 }

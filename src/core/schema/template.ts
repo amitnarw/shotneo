@@ -39,6 +39,11 @@ export interface RenderSpec {
   profile: Profile;
   headline: string;
   subhead?: string;
+  /**
+   * User-supplied app name for the giant background wordmark layer
+   * (see render/wordmark.ts). Null/absent = no wordmark, pixels unchanged.
+   */
+  wordmark?: string | null;
   screenshot: Drawable;
   palette: string[];
   theme: Theme;

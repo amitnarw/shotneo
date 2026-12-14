@@ -88,6 +88,20 @@ export interface TextFx {
   /** Exact substring (case-insensitive) painted in `emphasisColour`. */
   emphasis: string | null;
   emphasisColour: string | null;
+  /**
+   * Mixed-voice emphasis: when set, the emphasis word is drawn in this font
+   * stack (serif italic inside a sans headline is the premium tell) instead of
+   * merely recoloured. Null keeps the headline voice.
+   */
+  emphasisFamily: string | null;
+  /**
+   * Sticker-chip emphasis: the emphasis word sits on a rotated saturated chip
+   * (the "Sound / Explore / Place" device from pro screenshot sets) instead of
+   * a flat colour swap. Requires `emphasis`.
+   */
+  chip: boolean;
+  /** Chip rotation, degrees -12..12. */
+  chipRotate: number;
   /** Degrees, -15..15. Rotates the whole type block. */
   rotate: number;
 }
@@ -107,14 +121,14 @@ export interface StickerSetting {
   stickerStyle: boolean;
 }
 
-export type BadgeKind = "laurel" | "stars" | "ribbon" | "shield";
+export type BadgeKind = "laurel" | "stars" | "ribbon" | "shield" | "stamp";
 
 export interface BadgeSetting {
   kind: BadgeKind;
   /** Always typed by the user. Empty hides the badge. */
   value: string;
   label: string;
-  position: "top-left" | "top-right" | "bottom-left";
+  position: "top-left" | "top-right" | "bottom-left" | "bottom-right";
   /** Light marks for dark grounds; dark marks for light grounds. */
   invert: boolean;
 }
@@ -156,6 +170,9 @@ export const EMPTY_TEXT_FX: TextFx = {
   gradient: null,
   emphasis: null,
   emphasisColour: null,
+  emphasisFamily: null,
+  chip: false,
+  chipRotate: -4,
   rotate: 0,
 };
 
@@ -262,6 +279,13 @@ export function normaliseTextFx(value: Partial<TextFx> | null | undefined): Text
       gradient && gradient.length === 2 ? [hexOrNull(gradient[0]) ?? "#ffffff", hexOrNull(gradient[1]) ?? "#000000"] : null,
     emphasis: typeof fx.emphasis === "string" ? fx.emphasis.slice(0, 80) : null,
     emphasisColour: hexOrNull(fx.emphasisColour),
+    emphasisFamily:
+      typeof fx.emphasisFamily === "string" &&
+      /^(Fraunces|Instrument Serif|Archivo|Inter)\b/.test(fx.emphasisFamily)
+        ? fx.emphasisFamily.slice(0, 120)
+        : null,
+    chip: Boolean(fx.chip),
+    chipRotate: clamp(Number(fx.chipRotate), -12, 12, EMPTY_TEXT_FX.chipRotate),
     rotate: clamp(Number(fx.rotate), -15, 15, 0),
   };
 }
@@ -293,8 +317,8 @@ export function badgeVisible(badge: BadgeSetting | null | undefined): badge is B
 
 export function normaliseBadge(value: BadgeSetting | null | undefined): BadgeSetting | null {
   if (!value) return null;
-  const kinds: BadgeKind[] = ["laurel", "stars", "ribbon", "shield"];
-  const positions: BadgeSetting["position"][] = ["top-left", "top-right", "bottom-left"];
+  const kinds: BadgeKind[] = ["laurel", "stars", "ribbon", "shield", "stamp"];
+  const positions: BadgeSetting["position"][] = ["top-left", "top-right", "bottom-left", "bottom-right"];
   return {
     kind: kinds.includes(value.kind) ? value.kind : "laurel",
     value: typeof value.value === "string" ? value.value.slice(0, 40) : "",

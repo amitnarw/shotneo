@@ -88,6 +88,68 @@ the owner re-rates.
 Estimated Round 1 scores (pending owner): samples 6–7, hero 6, motion 6,
 templates 5. The loop continues regardless — the gate is the owner's rating.
 
+## Premium rebuild — Batch 0 + Batch 1 (owner-approved plan, in progress)
+
+Owner supplied 12 premium reference screenshot sets and 20 website
+UI/design references, and locked three decisions: **keep all 22 templates**
+(supersedes the Round 2 "cut templates" idea), freely-licensed/custom
+premium assets allowed, giant background wordmark approved. Four further
+research agents deconstructed the references (composition, type/colour,
+device depth) and audited the engine (fonts, assets, compliance). Findings
+that reshaped the plan:
+
+- The engine was ~6/10 with ~2/10 defaults; three foundations were fake:
+  the 16-family font catalogue (78-byte stubs, silent fallback), the 14 art
+  backgrounds (identical files — the generator seeded noise by `id.length`,
+  always 6, and overwrote its own blobs), and `tilt3d` (a label; every tilt
+  is a 2D rotate). Compliance: Apple counts panels (>50% per device/locale
+  must show the app in use; no official 60% rule), Google's 20% tagline is
+  guidance with no published counting method, perspective/floating/no-UI
+  panels must never carry the majority or open slots 1–3, floating cards
+  only from the user's own capture (provenance lock), and proof badges are
+  policy-hostile on Google (default-off, user-typed only, never fabricated).
+
+Batch 0 (shared engine, no template pixels should have changed):
+
+- **Real fonts:** Archivo 700/800/900 + Fraunces 600/500i/600i/900 + Instrument
+  Serif italic, Latin statics via @fontsource; catalogue trimmed to the four
+  bundled families and four pairings; loader fixed (label→id resolution was
+  broken, italic style was hardcoded normal). Fontshare faces rejected —
+  their licence bans redistribution/subsetting.
+- **Art family fixed:** per-preset FNV seeds, grain composited at low alpha,
+  files now served lazily from `public/art/` (static imports crashed
+  Node/tsx consumers); bundle budget asserts all 14 emit, each WebP ≤350KB.
+- Dead `backgroundBase` knob wired into the scene compositor (null = the
+  old pixels); split-01 catalogue-preset guard fixed.
+- New devices: **wordmark layer** (`render/wordmark.ts`, app-name field,
+  sliced across panels, ink-ratio metrics for compliance accounting),
+  **per-word sticker chip** + **mixed-voice emphasis** in `drawLine`
+  (serif-italic run inside a sans headline), circular **stamp** badge +
+  bottom-right position + reusable `badgeRect` slot reservation,
+  `panelSeed`/`lastWord` template helpers, and a layout `bleed` option.
+  Schema/zod updated so the new TextFx fields persist.
+
+Batch 1 (flagship proof batch — signal → bubble → minimal → bold →
+editorial): progress bars that fill by panel index with badge yield,
+bubble drift by panel, minimal wired to stickers/textFx with faint
+wordmark, bold's disc committed solid under the wordmark with a signature
+sticker chip, editorial's serif wordmark + satellite crop-cards peeling
+off the plate corners (same-capture crops only). The same five templates
+were deliberately rebaselined in `tests/fixtures/background-baseline.ts`;
+the other seven legacy templates are still byte-identical to pre-P7
+(verified). Landing tiles regenerated (demo wordmark "Northstar").
+
+Verification for Batch 0+1: `tsc` clean, 568/568 tests, build clean,
+bundle budget PASS (main JS ~306KB), background parity 12/12, visual QA
+via `public/landing/*` tiles and `scripts/ui-shots.mjs` in both themes.
+**Owner rating gate for Batch 1 is pending** — Batches 2–4 (remaining 17
+templates in the audited order) and the website-ui phase (warm-neutral +
+one-accent system from the owner's 20 references; hero fan of template
+cards, giant cropped footer wordmark, bento sections) follow only after
+the gate. Remaining known gaps: perspective warp (helper designed,
+templates adopt bleed/floating first), builder habit-phrase coherence,
+hands deferred to an optional own-shoot pilot.
+
 ## Round 2 backlog (in order)
 
 1. **Builder copy coherence.** The builder's auto-headlines still come from

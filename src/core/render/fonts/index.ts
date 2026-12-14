@@ -24,3 +24,12 @@ export const FONT_TEXT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-se
 
 /** Bundled Instrument Serif stack (always available). */
 export const FONT_SERIF = '"Instrument Serif", Georgia, "Times New Roman", serif';
+
+/** Bundled Archivo stack — heavy display grotesk and giant wordmarks. */
+export const FONT_ARCHIVO = '"Archivo", "Inter", system-ui, sans-serif';
+
+/** Bundled Fraunces stack — editorial serif. */
+export const FONT_FRAUNCES = '"Fraunces", Georgia, "Times New Roman", serif';
+
+/** Fraunces stack for mixed-voice emphasis words (drawn italic 600 by the renderer). */
+export const FONT_FRAUNCES_ITALIC = '"Fraunces", Georgia, "Times New Roman", serif';

@@ -3,10 +3,11 @@ import { DEFAULT_TYPE_STYLE, DEFAULT_COLOUR_STYLE } from "../schema/style";
 import { drawFitted } from "../render/text";
 import { textFxFor } from "../render/text-fx";
 import { drawStickerLayer } from "../render/media/stickers";
+import { drawWordmark } from "../render/wordmark";
 import { resolveType, typeColour } from "../render/type";
 import { saturation, withAlpha } from "../render/color";
 import { renderLayout } from "../render/layouts";
-import { captionSink } from "./util";
+import { captionSink, lastWord } from "./util";
 
 /**
  * "Pulse" — the loud one.
@@ -65,20 +66,24 @@ export const bold01: TemplateMeta = {
         tilt: -0.055,
         radius: 26 * s,
         shadow: true,
+        bleed: 0.15,
         scrim: theme.bg,
       },
       (g) => {
-        // Saturated disc, centred on wherever the device went.
+        // Saturated disc, centred on wherever the device went. Batch 1:
+        // committed solid field (hard edge) instead of the radial wash, with
+        // the giant wordmark printed across it behind the device.
         if (g.media) {
           const discCx = g.media.x + g.media.w / 2;
           const discCy = g.media.y + g.media.h * 0.5;
-          const discR = Math.max(width * 0.72, g.media.w * 1.35);
-          const disc = ctx.createRadialGradient(discCx, discCy, discR * 0.1, discCx, discCy, discR);
-          disc.addColorStop(0, withAlpha(theme.accent, 0.95));
-          disc.addColorStop(0.62, withAlpha(theme.accent, 0.55));
-          disc.addColorStop(1, withAlpha(theme.accent, 0));
-          ctx.fillStyle = disc;
-          ctx.fillRect(0, 0, width, height);
+          const discR = Math.max(width * 0.62, g.media.w * 1.18);
+          ctx.fillStyle = withAlpha(theme.accent, 0.96);
+          ctx.beginPath();
+          ctx.arc(discCx, discCy, discR, 0, Math.PI * 2);
+          ctx.fill();
+          if (g.kind !== "media") {
+            drawWordmark(ctx, spec, { alpha: 0.16, centerY: discCy });
+          }
         }
 
         const headlineText =
@@ -101,7 +106,12 @@ export const bold01: TemplateMeta = {
             max: 200 * s,
             maxLines: 2,
             color: headColor,
-            fx: textFxFor(spec, null, headColor),
+            // Signature device: the emphasis word rides a rotated sticker chip.
+            fx: textFxFor(
+              spec,
+              { emphasis: lastWord(headlineText), chip: true, chipRotate: -5 },
+              headColor,
+            ),
             fxScale: s,
             onMeasure: captionSink(spec, g.head.x, g.head.y),
           },

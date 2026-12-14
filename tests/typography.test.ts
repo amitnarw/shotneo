@@ -189,10 +189,10 @@ describe("measureTextBox", () => {
 });
 
 describe("pairing integrity", () => {
-  it("all 8 pairings are unique", () => {
+  it("all 4 pairings are unique", () => {
     const ids = PAIRINGS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(8);
+    expect(ids.length).toBe(4);
   });
 
   it("every pairing id exists in PAIRING_BY_ID", () => {

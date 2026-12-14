@@ -250,6 +250,8 @@ export function drawProofBadge(
     const labelSize = fitFont(ctx, badge.label, 600, Math.max(10, h * 0.13), w * 0.7);
     ctx.font = `600 ${labelSize}px ${BADGE_FONT}`;
     ctx.fillText(badge.label, x + w / 2, y + h * 0.56);
+  } else if (badge.kind === "stamp") {
+    drawStamp(ctx, badge, rect, palette);
   } else {
     drawPlate(ctx, x, y, w, h, palette.plate);
     drawShield(ctx, x + w / 2, y + h * 0.42, h * 0.38, accent);
@@ -357,6 +359,66 @@ function drawLaurelBranch(
   ctx.restore();
 }
 
+/**
+ * Circular stamp: a rotated seal with the user-typed value inside and the
+ * label beneath it. Frame only — the claim text always comes from the user,
+ * and the whole block hides when either field is empty (badgeVisible).
+ */
+function drawStamp(
+  ctx: Ctx2D,
+  badge: BadgeSetting,
+  rect: ProofBadgeRect,
+  palette: ProofBadgePalette,
+): void {
+  const { x, y, w, h } = rect;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const r = Math.min(w, h) / 2;
+  const ground = palette.ground ?? palette.plate;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-12 * Math.PI) / 180);
+  ctx.translate(-cx, -cy);
+
+  // Seal plate + ring.
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = palette.plate;
+  ctx.fill();
+  ctx.strokeStyle = ensureContrast(palette.accent, ground, 3);
+  ctx.lineWidth = Math.max(2, r * 0.045);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+  ctx.lineWidth = Math.max(1.5, r * 0.022);
+  ctx.globalAlpha = 0.55;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  const ink = badgeInk(palette.plate, badge.invert);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const valueSize = fitFont(ctx, badge.value, 800, Math.max(14, r * 0.52), r * 1.25);
+  ctx.font = `800 ${valueSize}px ${BADGE_FONT}`;
+  ctx.fillText(badge.value, cx, cy - r * 0.16);
+
+  // Separator ticks either side of the label.
+  ctx.fillStyle = ensureContrast(palette.accent, ground, 3);
+  for (const side of [-1, 1] as const) {
+    ctx.beginPath();
+    ctx.arc(cx + side * r * 0.42, cy + r * 0.3, Math.max(2, r * 0.045), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const labelSize = fitFont(ctx, badge.label.toUpperCase(), 600, Math.max(10, r * 0.24), r * 1.3);
+  ctx.fillStyle = mix(ink, palette.accent, 0.3);
+  ctx.font = `600 ${labelSize}px ${BADGE_FONT}`;
+  ctx.fillText(badge.label.toUpperCase(), cx, cy + r * 0.32);
+  ctx.restore();
+}
+
 function drawPlate(ctx: Ctx2D, x: number, y: number, w: number, h: number, colour: string): void {
   ctx.save();
   ctx.fillStyle = colour;
@@ -422,7 +484,12 @@ function drawShield(ctx: Ctx2D, cx: number, cy: number, size: number, colour: st
  * Badge layer, drawn by the render pipeline after the type and before the logo
  * so it is present on every template and panel without per-renderer copies.
  */
-export function drawBadgeLayer(ctx: Ctx2D, spec: RenderSpec): ProofBadgeRect | null {
+/**
+ * The rect the badge layer will occupy for this spec, or null when no badge
+ * is visible. Templates call this to reserve the slot (yield their own decor)
+ * instead of colliding with pipeline-drawn proof.
+ */
+export function badgeRect(spec: RenderSpec): ProofBadgeRect | null {
   const badge = spec.badge;
   if (!badgeVisible(badge)) return null;
 
@@ -431,12 +498,24 @@ export function drawBadgeLayer(ctx: Ctx2D, spec: RenderSpec): ProofBadgeRect | n
   const marginY = Math.max(24, 64 * s);
   const w = Math.min(spec.width * 0.42, 420 * s);
   // A laurel is a wide lockup; a fixed aspect keeps the branches and the value
-  // optically the same at every output size.
-  const h = badge.kind === "laurel" ? w / LAUREL_ASPECT : w * 0.3;
-  const x =
-    badge.position === "top-right" ? spec.width - w - marginX : marginX;
-  const y = badge.position === "bottom-left" ? spec.height - h - marginY : Math.max(24, 38 * s);
-  const rect = { x, y, w, h };
+  // optically the same at every output size. A stamp is near-circular.
+  const h =
+    badge.kind === "laurel" ? w / LAUREL_ASPECT : badge.kind === "stamp" ? w * 0.72 : w * 0.3;
+  const right = badge.position === "top-right" || badge.position === "bottom-right";
+  const x = right ? spec.width - w - marginX : marginX;
+  const y =
+    badge.position === "bottom-left" || badge.position === "bottom-right"
+      ? spec.height - h - marginY
+      : Math.max(24, 38 * s);
+  return { x, y, w, h };
+}
+
+export function drawBadgeLayer(ctx: Ctx2D, spec: RenderSpec): ProofBadgeRect | null {
+  const badge = spec.badge;
+  if (!badgeVisible(badge)) return null;
+
+  const rect = badgeRect(spec);
+  if (!rect) return null;
 
   const plate = badge.invert ? "#17161c" : "#fbf7ee";
   const ink = badge.kind === "laurel" ? badgeInk(spec.theme.bg, badge.invert) : badgeInk(plate, badge.invert);

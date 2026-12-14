@@ -146,15 +146,61 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
         />
       </label>
       {value.emphasis && (
-        <label className="field">
-          <span>Emphasis colour</span>
-          <input
-            type="color"
-            value={value.emphasisColour ?? "#7c6cf0"}
-            aria-label={`Emphasis colour for panel ${slot}`}
-            onChange={(e) => patch({ emphasisColour: e.target.value })}
-          />
-        </label>
+        <>
+          <label className="field">
+            <span>Emphasis colour</span>
+            <input
+              type="color"
+              value={value.emphasisColour ?? "#7c6cf0"}
+              aria-label={`Emphasis colour for panel ${slot}`}
+              onChange={(e) => patch({ emphasisColour: e.target.value })}
+            />
+          </label>
+          <div className="check">
+            <input
+              id={`fx-chip-${slot}`}
+              type="checkbox"
+              checked={value.chip}
+              aria-label={`Sticker chip behind emphasis word on panel ${slot}`}
+              onChange={(e) => patch({ chip: e.target.checked })}
+            />
+            <label htmlFor={`fx-chip-${slot}`}>Sticker chip behind the word</label>
+          </div>
+          {value.chip && (
+            <label className="field">
+              <span>
+                Chip tilt <span className="field-value">{(value.chipRotate ?? -4).toFixed(1)}°</span>
+              </span>
+              <input
+                type="range"
+                min={-12}
+                max={12}
+                step={0.5}
+                value={value.chipRotate ?? -4}
+                aria-label={`Emphasis chip rotation for panel ${slot}`}
+                onChange={(e) => patch({ chipRotate: Number.parseFloat(e.target.value) })}
+              />
+            </label>
+          )}
+          <label className="field">
+            <span>Emphasis voice</span>
+            <select
+              value={value.emphasisFamily ?? ""}
+              aria-label={`Emphasis font voice for panel ${slot}`}
+              onChange={(e) =>
+                patch({ emphasisFamily: e.target.value ? e.target.value : null })
+              }
+            >
+              <option value="">Same as headline</option>
+              <option value={'"Fraunces", Georgia, "Times New Roman", serif'}>
+                Serif italic (Fraunces)
+              </option>
+              <option value={'"Instrument Serif", Georgia, "Times New Roman", serif'}>
+                Serif italic (Instrument)
+              </option>
+            </select>
+          </label>
+        </>
       )}
 
       <label className="field">
@@ -181,6 +227,9 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
             outline: false,
             gradient: null,
             emphasis: null,
+            emphasisFamily: null,
+            chip: false,
+            chipRotate: -4,
             rotate: 0,
           })
         }

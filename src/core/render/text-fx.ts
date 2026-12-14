@@ -25,6 +25,9 @@ export interface TextFxDefaults {
   gradient?: [string, string] | null;
   emphasis?: string | null;
   emphasisColour?: string | null;
+  emphasisFamily?: string | null;
+  chip?: boolean;
+  chipRotate?: number;
   rotate?: number;
 }
 
@@ -53,6 +56,9 @@ export function textFxFor(
     gradient: defaults.gradient ?? null,
     emphasis: defaults.emphasis ?? null,
     emphasisColour: defaults.emphasisColour ?? null,
+    emphasisFamily: defaults.emphasisFamily ?? null,
+    chip: defaults.chip ?? false,
+    chipRotate: defaults.chipRotate ?? EMPTY_TEXT_FX.chipRotate,
     rotate: defaults.rotate ?? 0,
   };
   return fillColours(merged, spec, ink);

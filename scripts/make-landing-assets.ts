@@ -26,6 +26,25 @@ for (const weight of [400, 500, 600, 700, 800]) {
     join(files("inter"), `inter-latin-${weight}-normal.woff`),
   );
 }
+// Batch 1 flagships need Archivo (wordmarks/display) and Fraunces (serif
+// wordmark + italic emphasis) registered so node renders match the browser.
+for (const weight of [700, 800, 900]) {
+  GlobalFonts.registerFromPath(
+    join(files("archivo"), `archivo-latin-${weight}-normal.woff`),
+  );
+}
+GlobalFonts.registerFromPath(
+  join(files("fraunces"), "fraunces-latin-600-normal.woff"),
+);
+GlobalFonts.registerFromPath(
+  join(files("fraunces"), "fraunces-latin-600-italic.woff"),
+);
+GlobalFonts.registerFromPath(
+  join(files("fraunces"), "fraunces-latin-500-italic.woff"),
+);
+GlobalFonts.registerFromPath(
+  join(files("fraunces"), "fraunces-latin-900-normal.woff"),
+);
 
 type Ctx = {
   beginPath(): void; moveTo(x: number, y: number): void; arcTo(a: number, b: number, c: number, d: number, e: number): void;
@@ -323,6 +342,8 @@ function renderTemplate(id: string, width: number, height: number) {
     profile: "ios",
     headline,
     subhead,
+    // Demo app name for the giant wordmark layer on flagship templates.
+    wordmark: "Northstar",
     screenshot: fakeScreenshot(),
     palette,
     theme: themeFromPalette(palette, "dark"),

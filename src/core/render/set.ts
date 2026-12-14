@@ -99,6 +99,8 @@ export interface RenderOneInput {
   template: TemplateMeta;
   headline: string;
   subhead: string | null;
+  /** App name for the giant background wordmark; null hides the layer. */
+  wordmark?: string | null;
   screenshot: Drawable;
   target: RenderTarget;
   palette: string[];
@@ -162,6 +164,7 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
       profile: target.profile,
       headline: input.headline,
       ...(input.subhead ? { subhead: input.subhead } : {}),
+      wordmark: input.wordmark ?? null,
       screenshot: input.screenshot,
       palette: input.palette,
       theme,
@@ -207,6 +210,8 @@ export async function renderOne(input: RenderOneInput): Promise<Blob> {
 export interface RenderSetInput {
   template: TemplateMeta;
   content: ContentSpec;
+  /** App name for the giant background wordmark on every panel; null hides it. */
+  wordmark?: string | null;
   /** Keyed by ContentSlot.screenId. */
   screens: Map<string, Drawable>;
   targets: RenderTarget[];
@@ -284,6 +289,7 @@ export async function renderSet(input: RenderSetInput): Promise<RenderedAsset[]>
       template: input.template,
       headline: slot.headline,
       subhead: slot.subhead,
+      wordmark: input.wordmark ?? null,
       screenshot,
       target,
       palette: input.palette,

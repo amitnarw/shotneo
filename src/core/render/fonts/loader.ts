@@ -1,69 +1,51 @@
 /**
- * Lazy font loading.
+ * Font loading.
  *
- * `ensureFonts(pairingId)` loads exactly the two families + two weights a pairing
- * needs, via `FontFace`, then awaits `document.fonts.ready`. The main bundle keeps
- * only Inter + Instrument Serif (bundled by @fontsource); everything else is
- * fetched on demand. Idempotent: calling twice for the same pairing is a no-op.
+ * Every catalogue family is bundled via @fontsource CSS imports in
+ * `src/main.tsx` (Batch 0: the old lazy `/assets/fonts/*.woff2` files were
+ * 78-byte stubs that 404'd and silently fell back to system-ui). So there is
+ * nothing to fetch per pairing anymore: `ensureFonts` resolves the pairing
+ * (unknown ids — e.g. retired pairings in saved projects — fall back to the
+ * default pairing instead of failing the render), warms the document font
+ * cache for the faces this render path needs (including the serif italics
+ * used by mixed-voice emphasis), and awaits `document.fonts.ready` so the
+ * first canvas draw uses real metrics in both Chrome and headless runs.
+ *
+ * In Node (tests, asset scripts) there is no document: registration is the
+ * caller's job via @napi-rs/canvas, and this resolves immediately.
  */
 
-import { FONT_ASSET, PAIRING_BY_ID } from "./catalog";
+import { DEFAULT_PAIRING_ID, PAIRING_BY_ID } from "./catalog";
 
-const loaded = new Set<string>();
+/** Faces canvas code can ask for; warmed opportunistically, never fatal. */
+const WARM_FACES = [
+  '800 40px Inter',
+  '400 40px Inter',
+  '600 40px Inter',
+  '700 40px Archivo',
+  '800 40px Archivo',
+  '900 40px Archivo',
+  '600 40px Fraunces',
+  '900 40px Fraunces',
+  'italic 500 40px Fraunces',
+  'italic 600 40px Fraunces',
+  '400 40px "Instrument Serif"',
+  'italic 400 40px "Instrument Serif"',
+] as const;
 
-/** Cache key: "family@weight". */
-function cacheKey(family: string, weight: number): string {
-  return `${family}@${weight}`;
-}
-
-/** Load a single @font-face into the document, then wait for it to be ready. */
-async function loadFamily(family: string, weight: number): Promise<void> {
-  if (typeof document === "undefined" || !document.fonts) return;
-  const key = cacheKey(family, weight);
-  if (loaded.has(key)) return;
-
-  const url = FONT_ASSET[family]?.[weight];
-  if (!url) throw new Error(`No font asset for ${family} weight ${weight}`);
-
-  const face = new FontFace(family, `url(${url})`, {
-    style: "normal",
-    weight: String(weight),
-    display: "swap",
-  });
-
-  await face.load();
-  document.fonts.add(face);
-  loaded.add(key);
-}
-
-/**
- * Load both families + both weights for a pairing, then await
- * `document.fonts.ready` so the first render uses real metrics.
- */
 export async function ensureFonts(pairingId: string): Promise<void> {
-  const pairing = PAIRING_BY_ID.get(pairingId);
-  if (!pairing) throw new Error(`Unknown pairing: ${pairingId}`);
+  const pairing = PAIRING_BY_ID.get(pairingId) ?? PAIRING_BY_ID.get(DEFAULT_PAIRING_ID);
+  void pairing;
 
-  const families = new Set([pairing.heading, pairing.body]);
-  const weights = new Set<number>([pairing.headingWeight, pairing.bodyWeight]);
+  if (typeof document === "undefined" || !document.fonts) return;
 
-  const loadPromises = Array.from(families).flatMap((family) =>
-    Array.from(weights).map((weight) => loadFamily(family, weight)),
-  );
-
-  // Wait for every font in the pairing to load (or definitively fail) before
-  // rendering. Headless Chrome can be slow, but fonts are small local files and
-  // should load within a few seconds. We do not impose a timeout here because a
-  // timeout would let the render proceed with fallback fonts, producing
-  // non-deterministic output that breaks pixel-identical project restore.
-  await Promise.all(loadPromises).catch(() => undefined);
-
-  if (typeof document !== "undefined" && document.fonts) {
-    await document.fonts.ready;
-  }
+  // Opportunistic warm-up: failures here must never fail a render (the faces
+  // are bundled; a slow device simply draws on the next frame with them).
+  await Promise.allSettled(WARM_FACES.map((face) => document.fonts.load(face)));
+  await document.fonts.ready;
 }
 
-/** Reset the load cache (tests only). */
+/** Reset the load cache (tests only). Kept for API compatibility. */
 export function resetFontCache(): void {
-  loaded.clear();
+  // No lazy cache anymore — bundled faces are registered by @fontsource CSS.
 }

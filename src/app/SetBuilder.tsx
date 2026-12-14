@@ -637,6 +637,7 @@ export default function SetBuilder() {
               template: getTemplate(templateId),
               headline: slot.headline,
               subhead: slot.subhead,
+              wordmark: appNameSource === "user" ? appName.trim() || null : null,
               screenshot: screenshot ?? blankCanvas(),
               target: small,
               palette,
@@ -680,7 +681,7 @@ export default function SetBuilder() {
       clearTimeout(timer);
       if (!committed) for (const url of created) URL.revokeObjectURL(url);
     };
-  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour, panelMedia, mediaDrawables, setFx]);
+  }, [orderedScreens, renderContent, templateId, store, seed, palette, background, logo, style, colour, panelMedia, mediaDrawables, setFx, appName, appNameSource]);
 
   useEffect(
     () => () => {
@@ -1254,6 +1255,7 @@ export default function SetBuilder() {
       const assets = await renderSet({
         template: getTemplate(templateId),
         content: renderContent,
+        wordmark: appNameSource === "user" ? appName.trim() || null : null,
         screens: new Map(screens.map((s) => [s.id, s.canvas])),
         targets: chosen,
         palette,

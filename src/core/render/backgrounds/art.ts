@@ -5,9 +5,10 @@
  * iridescent / ore forms. NO text, NO logos, NO trademarks, NO faces.
  *
  * Generation provenance: each `src/assets/art/art-*.webp` was produced by
- * `scripts/generate-art.mjs` — a deterministic noise + soft-blob composition at
- * 1320×2868, WebP quality 0.88 (~700 KB each). The assets are abstract colour
- * fields only; no third-party artwork, brand marks, or likenesses are used.
+ * `scripts/generate-art.mjs` — a deterministic seeded soft-field composition
+ * plus low-alpha grain at 1320×2868, WebP quality 0.82 (~215 KB each). The
+ * assets are abstract colour fields only; no third-party artwork, brand
+ * marks, or likenesses are used.
  *
  * `src` URLs are resolved via `new URL()` — Vite turns these into resolved
  * public asset URLs at build time, and constructing a URL never reads the
@@ -21,6 +22,7 @@
  */
 
 import type { BackgroundPreset } from "./index.ts";
+import { ART_URLS } from "../../../assets/art/index.ts";
 
 const ART_IDS = [
   "art-01", "art-02", "art-03", "art-04", "art-05", "art-06", "art-07",
@@ -62,7 +64,11 @@ const SWATCHES: Record<string, string[]> = {
 };
 
 function srcUrl(file: string): string {
-  return new URL(`./${file}`, import.meta.url).href;
+  // Batch 0 fix: the old `new URL('./<file>', import.meta.url)` pointed at
+  // this folder (backgrounds/) where no webp files live. Resolve through the
+  // static asset map in src/assets/art instead.
+  const id = file.replace(/\.webp$/, "");
+  return ART_URLS[id] ?? id;
 }
 
 const SRC_BY_ID: Record<string, string> = {
