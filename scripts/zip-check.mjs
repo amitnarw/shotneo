@@ -197,7 +197,7 @@ try {
     behavior: "allow",
     downloadPath: DOWNLOAD_DIR,
   });
-  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  await cdp.send("Page.navigate", { url: URL + "build" });
   await sleep(2500);
 
   const started = await cdp.send("Runtime.evaluate", {

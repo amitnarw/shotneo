@@ -1,28 +1,79 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import LandingScreen from "../src/app/LandingScreen";
+import { MemoryRouter } from "react-router";
+import LandingScreen, {
+  LAUNCH_PHOTOS,
+  LAUNCH_SPIRAL,
+  LAUNCH_TILE_ASPECT,
+  launchSpiralAlpha,
+  launchSpiralPoint,
+  launchSpiralScale,
+  launchWhirlOffset,
+} from "../src/app/LandingScreen";
+import { SHOWCASE_TEMPLATE_COUNT } from "../src/app/components/LandingShowcase";
+import { TEMPLATES } from "../src/core/templates/registry";
 
 /**
  * The landing page is pure marketing copy: it must render without canvas, without
  * network, and without signup language. The "Build a set" CTA is the door into
- * the tool at `#/build`.
+ * the tool at `/build`.
  */
 
 describe("landing screen", () => {
-  const html = renderToStaticMarkup(<LandingScreen onBuild={() => {}} />);
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <LandingScreen />
+    </MemoryRouter>,
+  );
 
   it("renders the hero", () => {
     expect(html).toContain("shotneo");
-    // Hero-A headline (owner-picked direction): inline tile + serif "sell".
+    // Reference hero headline: two lines, line two opens with serif "sell".
     expect(html).toMatch(/Screenshots that/);
-    expect(html).toMatch(/<em>sell<\/em> the app\./);
+    expect(html).toMatch(/<em>sell<\/em> your app\./);
     expect(html).toMatch(/sizes the stores ask for/i);
+    // Sticker pills + the fan CTA pill overlapping the centre card.
+    expect(html).toContain("Raw screenshot");
+    expect(html).toContain("Store-ready");
+    expect(html).toContain("fan-cta");
   });
 
-  it("describes upload → review → download with no signup language", () => {
-    expect(html).toMatch(/Add screenshots/i);
-    expect(html).toMatch(/Pick a look/i);
-    expect(html).toMatch(/Download the ZIP/i);
+  it("renders the Scaling Successful Companies bento with no signup language", () => {
+    // The old three-step list is gone; the section is the reference bento.
+    expect(html).toContain('id="how-it-works"');
+    expect(html).toContain("Scaling Successful Companies");
+    expect(html).toContain("scaling-grid");
+    expect(html).not.toContain("steps3");
+    expect(html).not.toMatch(/Three steps\. All of them/);
+    // Team card: caption, split CTA, and the four local portraits.
+    expect(html).toContain("Get to know our dream team");
+    expect(html).toContain("Chat with Manu");
+    for (const n of [1, 2, 3, 4]) {
+      expect(html).toContain(`/scaling/portrait-${n}.webp`);
+    }
+    // Stat card, verbatim from the reference.
+    expect(html).toMatch(/scaling-stat-num">100\+</);
+    expect(html).toContain("Companies served");
+    expect(html).toMatch(/We design and build websites that drive results/);
+    expect(html).toContain("No Calls. No BS. Just Results.");
+    // Client rail.
+    for (const name of ["Acebuilder", "Aceternity UI", "Algochurn"]) {
+      expect(html).toContain(name);
+    }
+    // Testimonial, verbatim.
+    expect(html).toContain("Primer");
+    expect(html).toMatch(/Since adding the AI assistant to our store/);
+    expect(html).toMatch(/nearly 60% Customers now get instant answers about/);
+    expect(html).toContain("James Finley");
+    expect(html).toContain("Founder, Primer");
+    // Tech rail with local brand marks and sr-only names.
+    expect(html).toContain("Technologies we use");
+    for (const name of ["OpenAI", "Supabase", "React", "AWS", "Firebase"]) {
+      expect(html).toContain(name);
+      expect(html).toContain(`/scaling/logos/${name.toLowerCase() === "aws" ? "aws" : name.toLowerCase()}.svg`);
+    }
+    // The flow is still described in the hero subcopy.
+    expect(html).toMatch(/Add your phone screenshots, pick a template/);
     expect(html).not.toMatch(/signup/i);
     expect(html).not.toMatch(/sign ?in/i);
     expect(html).not.toMatch(/create an account/i);
@@ -33,31 +84,210 @@ describe("landing screen", () => {
     expect(html).toMatch(/never leave it/i);
   });
 
-  it("links the primary CTA to #/build", () => {
+  it("links the primary CTA to /build", () => {
     expect(html).toContain("Make a set");
-    expect(html).toContain('href="#/build"');
+    expect(html).toContain('href="/build"');
   });
 
-  it("links the standalone validator to #/validate", () => {
-    expect(html).toContain('href="#/validate"');
+  it("links the standalone validator to /validate", () => {
+    expect(html).toContain('href="/validate"');
     expect(html).toMatch(/Check sizes/i);
   });
 
-  it("lists real templates with the names the builder uses", () => {
-    for (const name of ["Air", "Masthead", "Pulse", "Bubble", "Signal"]) {
-      expect(html).toContain(name);
-    }
+  it("names templates as the builder does, under an icon-only rail", () => {
+    // The old text marquee under the hero is gone (owner call): store marks
+    // and feature icons drift past with no visible words, and the meaning
+    // is carried by one sr-only sentence. Template names are no longer
+    // listed as text here; the showcase still names Masthead, and the
+    // template count is pinned to the real registry above.
+    expect(html).toContain("icon-rail");
+    expect(html).toContain("Template · Masthead");
+    expect(html).toMatch(/nothing uploaded, no watermark, free forever/i);
+    expect(html).not.toContain("marquee");
     expect(html).not.toMatch(/Preview of the Editorial template/);
     expect(html).not.toMatch(/Preview of the Bold template/);
   });
 
   it("renders on the server with static pre-rendered template images", () => {
-    expect(html).toContain("landing-tile");
-    expect(html).toContain("/landing/minimal-01.png");
-    // Hero-A fan + inline tile serve the 2x WebP; no raw before.png hero.
-    expect(html).toContain("/landing/hero-front.webp");
-    expect(html).toContain("/landing/burst-01.png");
+    expect(html).toContain("showcase-card");
+    expect(html).not.toContain("landing-tile");
+    // The showcase mosaic carries no images; only the hero fan does.
+    expect(html).not.toContain("/landing/minimal-01.png");
+    expect(html).not.toContain("/landing/editorial-01.png");
+    // Hero fan serves the per-slot palette renders; no raw before.png hero.
+    expect(html).toContain("/landing/fan/bold-01.png");
+    expect(html).toContain("/landing/fan/pop-01.png");
     expect(html).not.toContain("data:");
+  });
+
+  it("showcases the template library in the second section", () => {
+    expect(html).toMatch(/Pick a template\./);
+    expect(html).toMatch(/Drop in your screenshots\. Download the ZIP\./);
+    expect(html).toContain('href="#how-it-works"');
+    // The green stat card advertises the real template count.
+    expect(SHOWCASE_TEMPLATE_COUNT).toBe(TEMPLATES.length);
+    expect(html).toMatch(new RegExp(`showcase-stat">${SHOWCASE_TEMPLATE_COUNT}<`));
+    expect(html).toMatch(/templates for every kind of app/);
+    expect(html).toMatch(/Browse templates/);
+    expect(html).toMatch(/Nothing leaves/);
+    expect(html).toMatch(/this tab\./);
+    // Shape card (Air) and data card (Masthead): copy, shapes and data only.
+    expect(html).toMatch(/In the builder/);
+    expect(html).toMatch(/Pick a template\./);
+    expect(html).toMatch(/Add your shots\./);
+    expect(html).toMatch(/Template · Masthead/);
+    expect(html).toMatch(/Big headlines that/);
+    expect(html).toContain("showcase-aa");
+    expect(html).toContain("showcase-spec-rows");
+    // One composition: the actions overlay the mosaic stage between the
+    // tall outer cards instead of sitting in a block above it.
+    expect(html).toContain("showcase-stage");
+    expect(html).toContain("showcase-actions-anchor");
+    // The mosaic itself contains no <img> at all (hero fan is outside it).
+    const showcaseHtml = html.slice(
+      html.indexOf('class="showcase"'),
+      html.indexOf('id="how-it-works"'),
+    );
+    expect(showcaseHtml.length).toBeGreaterThan(0);
+    expect(showcaseHtml).not.toContain("<img");
+    // Centre card links to the sizes band.
+    expect(html).toMatch(/All store sizes/);
+    expect(html).toMatch(/in one ZIP/);
+    expect(html).toContain('href="#sizes"');
+    // Lime card carries the free message (the green card owns the builder
+    // link) and fans abstract sheets — no preview images.
+    expect(showcaseHtml).toContain("showcase-sheet-fan");
+    expect(html).toMatch(/Free forever\./);
+    expect(html).toMatch(/See what.{0,6}s included/);
+    expect(html).toContain('href="#good-to-know"');
+    expect(html).toContain('id="good-to-know"');
+    // Right-hand short card links to the FAQ.
+    expect(html).toMatch(/Help when you/);
+    expect(html).toMatch(/need it\./);
+    expect(html).toContain('href="#faq"');
+  });
+
+  it("renders the launch band above the footer with a spiral whirl", () => {
+    expect(html).toContain("Announcing our Launch");
+    expect(html).toMatch(/Connecting you to/);
+    expect(html).toMatch(/experiences/);
+    expect(html).toContain("Browse Venues");
+    expect(html).toContain("Contact Us");
+    expect(html).toContain("launch-band");
+    // Live whirl canvas over a static fallback layer of DOM tiles
+    // under two fade masks (radial around the text, vertical at the
+    // band's top/bottom edges).
+    expect(html).toContain("<canvas");
+    expect(html).toContain("launch-whirl");
+    expect(html).toContain("launch-card");
+    expect(html).toContain("launch-orbit");
+    expect(html).toContain("launch-fade-center");
+    expect(html).toContain("launch-fade-y");
+    expect(html).not.toContain("launch-lane-");
+    expect(html).not.toContain("launch-ring");
+    // Fallback tiles are the photographic /launch thumbnails,
+    // nothing inline. Exactly the 26 photos, each used once.
+    expect(html).toContain("/launch/party-dance.webp");
+    expect(html).toContain("/launch/dj.webp");
+    expect(html).toContain("/launch/wedding-dance.webp");
+    const srcs = html.match(/\/launch\/[a-z-]+\.webp/g) ?? [];
+    expect(srcs).toHaveLength(26);
+    expect(new Set(srcs).size).toBe(26);
+    expect(html).not.toContain("data:");
+  });
+
+  it("samples the spiral by arc length from the outer edge to the centre", () => {
+    expect(LAUNCH_PHOTOS).toHaveLength(26);
+    expect(new Set(LAUNCH_PHOTOS).size).toBe(26);
+    // Exactly three visible circles, one slot per photo.
+    expect(LAUNCH_SPIRAL.turns).toBe(3);
+    expect(LAUNCH_SPIRAL.slots).toBe(26);
+    expect(LAUNCH_SPIRAL.slots).toBe(LAUNCH_PHOTOS.length);
+    // Tiles are portrait (3:4), cover-cropping the landscape photos.
+    expect(LAUNCH_TILE_ASPECT).toBeLessThan(1);
+    expect(LAUNCH_TILE_ASPECT).toBeCloseTo(0.75, 6);
+    // Frac 0 is the outer edge at angle 0 (right, y down); the last
+    // fraction lands essentially on the centre.
+    const start = launchSpiralPoint(0);
+    expect(start.x).toBeCloseTo(1, 6);
+    expect(start.y).toBeCloseTo(0, 6);
+    expect(start.radius).toBeCloseTo(1, 6);
+    expect(launchSpiralPoint(0.999999).radius).toBeLessThan(0.001);
+    // Radius shrinks monotonically along the path.
+    let prevRadius = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 100; i++) {
+      const p = launchSpiralPoint(i / 100);
+      expect(p.radius).toBeLessThanOrEqual(prevRadius + 1e-9);
+      expect(Math.hypot(p.x, p.y)).toBeCloseTo(p.radius, 6);
+      prevRadius = p.radius;
+    }
+    // Equal arc fractions cover equal path length: slots spaced by
+    // arc length keep even pitch all the way in.
+    const arcLength = (a: number, b: number, steps = 240) => {
+      let length = 0;
+      let prev = launchSpiralPoint(a);
+      for (let i = 1; i <= steps; i++) {
+        // Frac 1 wraps to the outer edge; stop just short of it.
+        const f = Math.min(a + ((b - a) * i) / steps, 1 - 1e-9);
+        const p = launchSpiralPoint(f);
+        length += Math.hypot(p.x - prev.x, p.y - prev.y);
+        prev = p;
+      }
+      return length;
+    };
+    const total = arcLength(0, 1);
+    for (const [a, b] of [
+      [0, 0.25],
+      [0.25, 0.5],
+      [0.5, 0.75],
+      [0.75, 1],
+    ] as const) {
+      expect(Math.abs(arcLength(a, b) - total / 4)).toBeLessThan(total * 0.03);
+    }
+    // Fractions wrap around the loop.
+    const wrapped = launchSpiralPoint(0.25);
+    for (const f of [1.25, -0.75, 2.25]) {
+      const p = launchSpiralPoint(f);
+      expect(p.x).toBeCloseTo(wrapped.x, 6);
+      expect(p.y).toBeCloseTo(wrapped.y, 6);
+    }
+    // Tiles orient along the tangent: unit tangent everywhere, and
+    // at the rightmost entry point travel is clockwise (downward).
+    for (let i = 0; i < 40; i++) {
+      const p = launchSpiralPoint(i / 40);
+      expect(Math.hypot(p.tx, p.ty)).toBeCloseTo(1, 6);
+    }
+    expect(start.ty).toBeGreaterThan(0.95);
+  });
+
+  it("shrinks and fades tiles toward the centre as the whirl advances", () => {
+    // Size attenuation: full size at the edge, strictly smaller
+    // inward, vanishing at the centre.
+    expect(launchSpiralScale(1)).toBeCloseTo(1, 6);
+    expect(launchSpiralScale(0.5)).toBeCloseTo(0.5 ** LAUNCH_SPIRAL.attenuation, 6);
+    expect(launchSpiralScale(0.25)).toBeLessThan(launchSpiralScale(0.5));
+    expect(launchSpiralScale(0)).toBe(0);
+    // Alpha: invisible at both ends of the path, solid in between,
+    // half-way through each fade window.
+    const { fade } = LAUNCH_SPIRAL;
+    expect(launchSpiralAlpha(0)).toBe(0);
+    expect(launchSpiralAlpha(fade / 2)).toBeCloseTo(0.5, 6);
+    expect(launchSpiralAlpha(0.5)).toBe(1);
+    expect(launchSpiralAlpha(1 - fade / 2)).toBeCloseTo(0.5, 6);
+    // The whirl is a rigid advance along the path: one full period
+    // returns every tile to its start, and intermediate offsets
+    // move every slot by the same arc amount.
+    expect(launchWhirlOffset(0)).toBeCloseTo(LAUNCH_SPIRAL.start, 6);
+    expect(launchWhirlOffset(LAUNCH_SPIRAL.period)).toBeCloseTo(
+      LAUNCH_SPIRAL.start,
+      6,
+    );
+    for (const t of [0, 3.7, 41.9, 200.5]) {
+      const at = launchSpiralPoint(0.3 + launchWhirlOffset(t));
+      const expected = launchSpiralPoint(0.3 + LAUNCH_SPIRAL.start + t / LAUNCH_SPIRAL.period);
+      expect(at.x).toBeCloseTo(expected.x, 6);
+      expect(at.y).toBeCloseTo(expected.y, 6);
+    }
   });
 
   it("names the exact export sizes and answers common questions", () => {
@@ -82,7 +312,11 @@ describe("landing screen network", () => {
       return Promise.resolve(new Response("")) as any;
     }) as typeof fetch;
     try {
-      renderToStaticMarkup(<LandingScreen onBuild={() => {}} />);
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <LandingScreen />
+        </MemoryRouter>,
+      );
     } finally {
       globalThis.fetch = realFetch;
     }

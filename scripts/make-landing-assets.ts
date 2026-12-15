@@ -3,7 +3,8 @@
  * landing page and the in-app template gallery paint instantly without running
  * the canvas renderer in every visitor's browser.
  *
- *   npx tsx scripts/make-landing-assets.ts
+ *   npx tsx scripts/make-landing-assets.ts          (every template)
+ *   npx tsx scripts/make-landing-assets.ts burst-01 (only those tiles)
  *
  * Node canvas writes colour-type 6 (alpha); these are decorative previews only,
  * never store uploads (the browser export asserts colour type 2).
@@ -12,7 +13,8 @@ import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getFrame, type Ctx2D } from "../src/core/render/frames";
-import { themeFromPalette } from "../src/core/render/theme";
+import { drawSceneBackground } from "../src/core/render/backgrounds/scene";
+import { themeFromPalette, type Theme } from "../src/core/render/theme";
 import { TEMPLATES } from "../src/core/templates/registry";
 import type { RenderSpec } from "../src/core/schema/template";
 import type { Drawable } from "../src/core/render/canvas";
@@ -320,6 +322,10 @@ const FEATURED_HEADLINES: Record<string, [string, string]> = {
   "bold-01": ["Spend less, save more", "Budgets that keep themselves."],
   "bubble-01": ["Goals you will actually hit", "Save a little, often."],
   "signal-01": ["Insights", "Where your money went this month."],
+  // Landing-hero fan cards: distinct from the centre card's headline so the
+  // fan never repeats the same words three times side by side.
+  "burst-01": ["Every spend, sorted.", "Budgets, cards and bills in one place."],
+  "collage-01": ["Your whole wallet, in one view.", "Accounts, cards and savings together."],
 };
 
 const OUT = join("public", "landing");
@@ -329,11 +335,80 @@ const W = 330;
 const H = 717;
 const palette = ["#0d1017", "#ffc700", "#f5f7fa", "#151923", "#9aa3b2"];
 
-function renderTemplate(id: string, width: number, height: number) {
+/**
+ * Hero-fan slots, left to right: violet / pink / teal / green / blue — the
+ * reference fan runs five saturated solid card colours, so each slot is
+ * rendered in its hue. Techniques are fan-only and per template:
+ *  - `theme` overrides the derived theme (templates whose scene base or
+ *    gradient follows theme.bg/accent: pop, bold, tint, signal);
+ *  - `ground` prefills a solid canvas and skips the scene paint (bubble,
+ *    whose render draws circles/type over whatever ground exists).
+ * Burst/editorial/collage are not used here: their grounds are fixed dark
+ * or cream mixes that no palette can saturate (burst 16% into near-black,
+ * editorial/collage paper), so violet/green/blue use pop/tint/signal.
+ * Production tiles and the builder are unaffected — gallery renders keep
+ * the standard palette above. Copy is fan-specific so the fan never
+ * repeats the centre card's words.
+ */
+interface FanSlot {
+  id: string;
+  palette: string[];
+  copy: [string, string];
+  theme?: Partial<Theme>;
+  ground?: string;
+}
+
+const FAN_SLOTS: FanSlot[] = [
+  {
+    id: "pop-01",
+    palette: ["#241a4d", "#6c5ce7", "#171233", "#1d1540", "#cfc8ff"],
+    copy: ["Every spend, sorted.", "Budgets, cards and bills in one place."],
+    theme: { bg: "#6c5ce7", accent: "#9d8fff", fg: "#ffffff", muted: "#d6d0ff", surface: "#5a48c9" },
+  },
+  {
+    id: "bubble-01",
+    palette: ["#3d1020", "#ff8fab", "#2b0a16", "#4a1226", "#ffe0ec"],
+    copy: ["Goals you will actually hit", "Save a little, often."],
+    ground: "#fb6f92",
+    theme: { bg: "#e75480", accent: "#ffc9d9", fg: "#ffffff" },
+  },
+  {
+    id: "bold-01",
+    palette: ["#06181d", "#0fb5c9", "#0a2027", "#05141a", "#d8fbff"],
+    copy: ["Spend less, save more", "Budgets that keep themselves."],
+    theme: { bg: "#00a3b4", accent: "#25cfdf", fg: "#ffffff" },
+  },
+  {
+    id: "tint-01",
+    palette: ["#0b2e1f", "#2fbf71", "#0e3a28", "#082018", "#d8ffe9"],
+    copy: ["Your money, front and centre", "Balance, spending and savings."],
+    theme: { bg: "#12a150", accent: "#3ecf6e", fg: "#ffffff" },
+  },
+  {
+    id: "signal-01",
+    palette: ["#10182e", "#2f6bff", "#0c1226", "#1b2748", "#e8efff"],
+    copy: ["Your whole wallet, in one view.", "Accounts, cards and savings together."],
+    theme: { bg: "#2f6bff", accent: "#8fb0ff", fg: "#ffffff" },
+  },
+];
+
+interface FanRenderOptions {
+  ground?: string;
+  theme?: Partial<Theme>;
+  copy?: [string, string];
+}
+
+async function renderTemplate(
+  id: string,
+  width: number,
+  height: number,
+  paletteOverride?: string[],
+  fan?: FanRenderOptions,
+) {
   const template = TEMPLATES.find((t) => t.id === id);
   if (!template) throw new Error(`Unknown template ${id}`);
   const [headline, subhead] =
-    FEATURED_HEADLINES[id] ?? ["Money, made clear", "See every dollar in one place."];
+    fan?.copy ?? FEATURED_HEADLINES[id] ?? ["Money, made clear", "See every dollar in one place."];
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   const spec: RenderSpec = {
@@ -345,25 +420,56 @@ function renderTemplate(id: string, width: number, height: number) {
     // Demo app name for the giant wordmark layer on flagship templates.
     wordmark: "Northstar",
     screenshot: fakeScreenshot(),
-    palette,
-    theme: themeFromPalette(palette, "dark"),
+    palette: paletteOverride ?? palette,
+    theme: { ...themeFromPalette(paletteOverride ?? palette, "dark"), ...(fan?.theme ?? {}) },
     seed: 11,
     frame: getFrame("generic-iphone"),
   };
+  if (fan?.ground) {
+    // Fan-only solid ground (bubble): prefill and skip the scene paint;
+    // the template draws its motif/type over the flat colour.
+    ctx.fillStyle = fan.ground;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    // Production-true: paint the template's scene base first (editorial's
+    // paper, minimal's ground), otherwise scene-based templates render onto
+    // transparency and their ink choices look broken on a dark card.
+    await drawSceneBackground(ctx as unknown as Ctx2D, spec, template);
+  }
   template.render(ctx as unknown as Ctx2D, spec);
   return canvas;
 }
 
+async function main() {
+// Fan mode (`--fan`): render only the five hero-fan cards at 2x in their
+// slot colours (see FAN_SLOTS), into public/landing/fan/.
+if (process.argv.includes("--fan")) {
+  mkdirSync(join(OUT, "fan"), { recursive: true });
+  for (const slot of FAN_SLOTS) {
+    const canvas = await renderTemplate(slot.id, 660, 1434, slot.palette, {
+      ground: slot.ground,
+      theme: slot.theme,
+      copy: slot.copy,
+    });
+    const buf = canvas.toBuffer("image/png");
+    writeFileSync(join(OUT, "fan", `${slot.id}.png`), buf);
+    console.log(`fan/${slot.id}.png ${(buf.length / 1024).toFixed(0)} KB`);
+  }
+  return;
+}
 for (const template of TEMPLATES) {
-  const canvas = renderTemplate(template.id, W, H);
+  // Optional id filter (e.g. `burst-01 collage-01`) re-renders only those
+  // tiles; with no ids every template is rendered as before.
+  if (process.argv.length > 2 && !process.argv.includes(template.id)) continue;
+  const canvas = await renderTemplate(template.id, W, H);
   const buf = canvas.toBuffer("image/png");
   writeFileSync(join(OUT, `${template.id}.png`), buf);
   console.log(`${template.id}.png ${(buf.length / 1024).toFixed(0)} KB`);
 }
 
 // Hero front: the Air template at 2x, as PNG (fallback) and WebP (preferred).
-{
-  const canvas = renderTemplate("minimal-01", 660, 1434);
+if (process.argv.length <= 2 || process.argv.includes("minimal-01")) {
+  const canvas = await renderTemplate("minimal-01", 660, 1434);
   const png = canvas.toBuffer("image/png");
   writeFileSync(join(OUT, "minimal-01.png"), png);
   const webp = canvas.toBuffer("image/webp");
@@ -374,7 +480,7 @@ for (const template of TEMPLATES) {
 // Before image: the raw fake screenshot itself, full size so the hero stays
 // crisp on 2x screens (LandingScreen declares 952x2064). Hero-back is the
 // same screen downscaled for the smaller back phone.
-{
+if (process.argv.length <= 2) {
   const shot = fakeScreenshot() as unknown as { width: number; height: number };
   const canvas = createCanvas(952, 2064);
   const ctx = canvas.getContext("2d");
@@ -390,3 +496,6 @@ for (const template of TEMPLATES) {
   writeFileSync(join(OUT, "hero-back.webp"), webp);
   console.log(`hero-back.webp ${(webp.length / 1024).toFixed(0)} KB`);
 }
+}
+
+void main();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { DeviceFramesPage, PrivacyPage } from "../src/app/LegalPages";
 import AdSlot, { SponsorSlot } from "../src/app/components/AdSlot";
 
@@ -10,7 +11,11 @@ import AdSlot, { SponsorSlot } from "../src/app/components/AdSlot";
  */
 
 describe("privacy page", () => {
-  const html = renderToStaticMarkup(<PrivacyPage onBack={() => {}} />);
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <PrivacyPage />
+    </MemoryRouter>,
+  );
 
   it("says images stay on the device", () => {
     expect(html).toMatch(/never uploaded/i);
@@ -37,7 +42,11 @@ describe("privacy page", () => {
 });
 
 describe("device frames page", () => {
-  const html = renderToStaticMarkup(<DeviceFramesPage onBack={() => {}} />);
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <DeviceFramesPage />
+    </MemoryRouter>,
+  );
 
   it("explains the generic shells", () => {
     expect(html).toMatch(/simple shape drawn in code/i);

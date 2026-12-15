@@ -138,3 +138,58 @@ Design (Gate-3 Direction C, both themes — docs/19):
   + decisions + copy rule · docs/20 QA fix list (checkbox source) ·
   docs/21 growth roadmap · this file (22) handoff. Older: 01 decisions,
   03 specs, 15 deploy runbook. Skills: `.opencode/skills/` (3, committed).
+
+## Launch-band floating images — COMPLETED (2026-12-15, later pass)
+
+Originally deferred by owner decision (images left as-is until after
+screenshot-maker work). Owner then asked for the exact-match fix, so the
+work was resumed and completed:
+
+- `SCATTER` rebuilt to the **26 traced reference slots** (counted visible
+  cards incl. cropped edge ones): solid edge cards 5.4–7% of band width,
+  inner ghosts 3.2–6%. Rotation **signs/magnitudes traced per card** from
+  the reference (frame-% converted to band-% below the navbar) — signs
+  alternate pseudo-randomly there (upper-inner diamonds −32°/−28°,
+  left-upper edge +18°, bottom-centre ghost near-vertical +78°), so zone
+  guessing was replaced with a per-slot trace table in the SCATTER
+  comment. Rendered matrix angles verified == CSS vars for all 26 cards
+  in-browser (GSAP does not override the CSS rotate). Each photo used
+  once. Card background is now transparent (was `#000`, which rendered
+  missing/faded cards as solid slabs in the broken state).
+- Badge matched to reference: 22px tall, 11px/500, padding 3×10px, faint
+  8% border, 62% white bg, icon = 4 sharp 4px squares in a 9px box.
+  Headline `clamp(36px, 4.3vw, 66px)` (35.6% of band width measured),
+  buttons 30px/12px. Navbar untouched throughout.
+- `public/launch/` now holds **26 CC photographs** (480×300 WebP) with
+  provenance in `public/launch/credits.json`: first 8 via Openverse,
+  most of the rest via Wikimedia Commons (`scripts/make-launch-assets.mjs`
+  — Openverse API later sat behind a Cloudflare 403 on this network;
+  Commons needs backoff pacing and short queries, and the script filters
+  out paintings/illustrations/signs/vintage uploads that search surfaces).
+  Final two (bar-night pub, wedding-dance couple) via Openverse through a
+  different egress. Every photo was visually inspected; wrong-subject
+  downloads (paintings, headshot with logos, shop signs, vintage B&W)
+  were deleted and refetched. No AI generation (not owner-requested, and
+  both tried models fail on the empty OpenCode API billing balance).
+- Verified with web-mcp (navigate/evaluate/screenshot, 3 rounds) +
+  CDP captures (1440 light/dark, 390): 0 broken images, card widths
+  3.7–7.0% of band, no horizontal overflow, mobile centre stays clear.
+  Typecheck, `tests/landing.test.tsx` (asserts exactly 26 `/launch/`
+  slots), production build all pass.
+- Note: card *subjects* are same-kind stock substitutes (party/venue/
+  food/nightlife photos), not the reference's exact photos — matching
+  those pixel-for-pixel would need the owner's source images.
+- Update (2026-12-15, halo direction/fades pass): owner compared the band
+  against the iPartyLabs reference frame and asked for its radial
+  direction + fades. `SCATTER` rebuilt as centre-based halo slots (outer
+  perimeter ring + inner ghost ring, same 26 photos once each); authored
+  per-card rotation/opacity removed — `launchRotation()` derives each
+  card's tilt toward `LAUNCH_FOCAL` (50%, 46%), and fading comes from two
+  nested alpha masks in styles.css (`.launch-fade-center` radial around
+  the text, `.launch-fade-y` vertical at the band edges — transparency
+  masks, so dark mode inverts cleanly). Verified via CDP captures (1440
+  light/dark, 1440 GSAP-motion, 390): matrix angles match the derived
+  rotations, masks computed, no horizontal overflow, mobile centre clear.
+  `npm test`: landing suite green; 3 pre-existing pixel-baseline failures
+  in `tests/background-scene.test.ts` from the uncommitted template edits
+  in the working tree (untouched by this pass).

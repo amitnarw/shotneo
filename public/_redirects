@@ -1,0 +1,5 @@
+# SPA fallback for the client-only routes (/build and any unknown path).
+# Cloudflare Pages serves real files first (the prerendered
+# dist/<route>/index.html pages and public/ assets), so public routes keep
+# their static HTML; everything else falls back to the app shell.
+/* /index.html 200

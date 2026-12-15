@@ -100,8 +100,8 @@ try {
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
     source: "globalThis.__SHOTNEO_ADS__ = true;",
   });
-  // The tool now lives at #/build; "/" is the landing page.
-  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  // The tool now lives at /build; "/" is the landing page.
+  await cdp.send("Page.navigate", { url: URL + "build" });
   await sleep(3000);
 
   // ------------------------------------------------------------- ad placement
@@ -156,7 +156,9 @@ try {
   const privacy = await evaluate(
     cdp,
     `(async () => {
-      location.hash = "#/privacy";
+      const link = [...document.querySelectorAll(".footer-links a")].find((a) => a.getAttribute("href") === "/privacy");
+      if (!link) return "no privacy link";
+      link.click();
       const start = performance.now();
       while (performance.now() - start < 8000) {
         await new Promise((r) => setTimeout(r, 100));
@@ -168,14 +170,16 @@ try {
   );
   assert(typeof privacy === "string" && /never uploaded/i.test(privacy), "privacy page says images are never uploaded");
   assert(/\/ai\/copy/.test(privacy), "privacy page names the one endpoint");
-  assert(/screen summaries/i.test(privacy) && /does not contain images/i.test(privacy), "privacy page scopes the payload");
+  assert(/screen summaries/i.test(privacy) && /never contains images/i.test(privacy), "privacy page scopes the payload");
   assert(/No advertising network/i.test(privacy), "privacy page states the current ad position");
 
   // ------------------------------------------------------------- device frames
   const frames = await evaluate(
     cdp,
     `(async () => {
-      location.hash = "#/legal/device-frames";
+      const link = [...document.querySelectorAll(".footer-links a")].find((a) => a.getAttribute("href") === "/legal/device-frames");
+      if (!link) return "no device-frames link";
+      link.click();
       const start = performance.now();
       while (performance.now() - start < 8000) {
         await new Promise((r) => setTimeout(r, 100));
@@ -185,32 +189,32 @@ try {
       return "no frames page";
     })()`,
   );
-  assert(/generic vector/i.test(frames), "device-frames page explains the drawn shells");
-  assert(/None of it is Apple marketing artwork/i.test(frames), "device-frames page disclaims Apple artwork");
+  assert(/simple shape drawn in code/i.test(frames), "device-frames page explains the drawn shells");
+  assert(/None of it is Apple artwork/i.test(frames), "device-frames page disclaims Apple artwork");
   assert(/not affiliated/i.test(frames), "device-frames page disclaims affiliation");
 
   const back = await evaluate(
     cdp,
     `(async () => {
-      const button = [...document.querySelectorAll(".legal button")].find((b) => /Back to the tool/i.test(b.textContent || ""));
-      if (!button) return "no back button";
-      button.click();
+      const link = [...document.querySelectorAll(".legal a")].find((b) => /Back to the tool/i.test(b.textContent || ""));
+      if (!link) return "no back link";
+      link.click();
       const start = performance.now();
       while (performance.now() - start < 5000) {
         await new Promise((r) => setTimeout(r, 100));
-        if (document.querySelector(".controls")) return location.hash;
+        if (document.querySelector(".controls")) return location.pathname;
       }
       return "did not return";
     })()`,
   );
-  assert(back === "#/build", "the legal page returns to the builder");
+  assert(back === "/build", "the legal page returns to the builder");
 
   const footer = await evaluate(
     cdp,
     `[...document.querySelectorAll(".footer-links a")].map((a) => a.getAttribute("href"))`,
   );
   assert(
-    Array.isArray(footer) && footer.includes("#/privacy") && footer.includes("#/legal/device-frames"),
+    Array.isArray(footer) && footer.includes("/privacy") && footer.includes("/legal/device-frames"),
     "the footer links both pages",
   );
 

@@ -7,13 +7,15 @@
  * shipping Apple artwork.
  */
 
-export function PrivacyPage({ onBack }: { onBack: () => void }) {
+import { Link } from "react-router";
+
+export function PrivacyPage() {
   return (
     <article className="panel legal">
       <p className="muted small">
-        <button type="button" className="link" onClick={onBack}>
+        <Link to="/build" className="link">
           Back to the tool
-        </button>
+        </Link>
       </p>
 
       <h2>Privacy</h2>
@@ -62,13 +64,13 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function DeviceFramesPage({ onBack }: { onBack: () => void }) {
+export function DeviceFramesPage() {
   return (
     <article className="panel legal">
       <p className="muted small">
-        <button type="button" className="link" onClick={onBack}>
+        <Link to="/build" className="link">
           Back to the tool
-        </button>
+        </Link>
       </p>
 
       <h2>Device frames</h2>
@@ -101,13 +103,13 @@ export function DeviceFramesPage({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function TermsPage({ onBack }: { onBack: () => void }) {
+export function TermsPage() {
   return (
     <article className="panel legal">
       <p className="muted small">
-        <button type="button" className="link" onClick={onBack}>
+        <Link to="/build" className="link">
           Back to the tool
-        </button>
+        </Link>
       </p>
 
       <h2>Terms of use</h2>

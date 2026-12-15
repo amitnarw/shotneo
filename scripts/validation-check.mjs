@@ -89,7 +89,7 @@ async function openPage({ downloadDir, fault }) {
     });
   }
 
-  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  await cdp.send("Page.navigate", { url: URL + "build" });
   await sleep(2500);
   return cdp;
 }

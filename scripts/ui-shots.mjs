@@ -154,7 +154,9 @@ try {
     const settle = await cdp.send("Runtime.evaluate", {
       awaitPromise: true,
       returnByValue: true,
-      expression: waitForImages(".landing-tiles img", 1, ""),
+      // The showcase mosaic has no images; wait for the track itself.
+      expression:
+        "(async () => { const start = performance.now(); while (performance.now() - start < 20000) { if (document.querySelector('.showcase-track')) { await new Promise((r) => setTimeout(r, 300)); return 'ok'; } await new Promise((r) => setTimeout(r, 80)); } return 'timed out waiting for showcase'; })()",
     });
     if (settle.exceptionDetails) throw new Error(`landing ${view.name}: ${JSON.stringify(settle.exceptionDetails)}`);
     if (settle.result?.value !== "ok") throw new Error(`landing ${view.name}: ${JSON.stringify(settle.result)}`);
@@ -171,7 +173,7 @@ try {
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  await cdp.send("Page.navigate", { url: URL + "build" });
   await sleep(6000);
 
   const clickSample = await cdp.send("Runtime.evaluate", {
@@ -297,7 +299,7 @@ try {
         deviceScaleFactor: 1,
         mobile: false,
       });
-      await cdp.send("Page.navigate", { url: URL + "#/build" });
+      await cdp.send("Page.navigate", { url: URL + "build" });
       await sleep(2000);
       await evalPage(`(() => { localStorage.clear(); location.reload(); return "ok"; })()`);
       await sleep(2000);

@@ -186,6 +186,150 @@ website direction approved ("ok from all 3"). Corrected plan executed:
   the trio renders** (`out/qa-trio/*.png`). Nothing committed, merged,
   or deployed.
 
+## Reference hero implemented (owner-supplied screenshot, both themes)
+
+The hero was rebuilt to match the owner's reference screenshot exactly in
+layout, with shotneo content: transparent nav row over the hero field
+(wordmark left, centred pill nav, theme toggle + inverse pill CTA right),
+eyebrow with yellow asterisk mark, two-line headline opening line two with
+a Fraunces-italic word, quiet subcopy, teal/pink name stickers with cursor
+arrows, and a five-card template fan clipped straight at the hero's bottom
+edge with the "Make screenshots" pill overlapping the centre card. The same
+geometry serves both themes via `--hero-*` tokens (dark = reference
+palette, light = its inverse); the nav is transparent over the hero and
+gains a frosted bar (IntersectionObserver) only after the hero scrolls
+past. Fan tiles burst/collage got distinct finance headlines (generator
+map + per-template filter in `scripts/make-landing-assets.ts`, only those
+tiles + bold regenerated); burst/collage wordmarks gated to multi-panel
+sets and collage emphasis contrast-guarded against its paper ground,
+following the trio patterns. Old hero CSS (phone pair, hero-A) removed;
+the shared `.crop-corner` rules were relocated, not deleted (builder
+dropzone uses them). Verified with 1440/390 × light/dark screenshots
+(`out/hero-ref-*.png`, no overflow, no page errors) plus a scrolled-nav
+capture. Pixel baselines for the trio + Batch-2 templates remain
+deliberately un-rebaselined, gated on owner approval of those renders.
+
+## Reference exactness pass (measured against the screenshot)
+
+Owner asked for 100% exact, including the fan images. Geometry was measured
+as fractions of the reference frame and matched: nav row at ~8.5% hero
+height, eyebrow ~20%, headline block 26.5%→41.9% (Inter 500 at 76px,
+Fraunces-italic `sell`), subcopy ~47%, stickers at 32.5%/43% height,
+centre fan card 27% wide starting at 60% height, CTA pill overlapping its
+top-right corner at ~62.5%. The quiet sample-screenshots link was removed
+(the reference has none; the builder keeps its own sample button).
+
+Fan images: each card now renders in its reference slot hue via a `--fan`
+mode in `scripts/make-landing-assets.ts` (purple burst, pink bubble,
+teal-disc bold centre, cream editorial, blue collage) into
+`public/landing/fan/` at 660×1434, full-bleed cover crops showing tile
+headline + device. Tile generation is now production-true: it paints the
+template's scene background first (editorial's paper was previously
+missing, leaving transparent tiles with dark-on-dark ink). Bubble and
+editorial wordmarks were gated to multi-panel sets, joining the trio as
+deliberate rebaseline debt (parity: 11 of 12 pinned templates now drift,
+all awaiting the same owner-approval rebaseline; no new test failures —
+566/569, the same 3 background-scene tests stopping at minimal-01).
+
+## Owner-feedback hero round (two-tone headline, full-frame fit, cursor wander)
+
+Owner decisions: autonomous sticker wander, line-2 at ~58% softness, and the
+hero must show everything at once in the first viewport. Implemented:
+
+- Headline is two-tone: explicit `.hero-line` spans, line 2 (italic `sell`
+  included) at `color-mix(in srgb, var(--hero-fg) 58%, transparent)` — soft
+  grey on black in dark, warm grey on cream in light. Verified computed:
+  dark line 1 `rgb(255,255,255)`, line 2 white at 0.58 alpha.
+- Hero is exactly one viewport tall (`min-height: 100svh`, flex column):
+  the fan is pinned to the bottom (`margin-top: auto`) with an svh-clamped
+  height (base `clamp(290px, 42svh, 470px)`, similarly scaled at smaller
+  breakpoints), so hero bottom == viewport bottom (900 at 1440×900, 1080 at
+  1920×1080, 844 at 390×844 — all verified). Every fan title is complete
+  and devices show on all five cards at desktop sizes.
+- `.fan-cta` rotation removed (computed angle 0° at 1920×1080), raised to
+  straddle the centre card's top edge (`top: -18px`), fully in frame.
+- Stickers: CSS bob deleted; GSAP wander timelines (per-sticker waypoint
+  paths with hesitation pauses, trailing rotation, offset phases/delays,
+  transform-only) inside the existing reduced-motion gate. CDP probe
+  (`out/probe-wander.mjs`) sampled both stickers drifting asynchronously
+  over 10s; web-mcp side-by-side screenshots confirm movement live.
+
+Verification: typecheck clean, landing tests 10/10, build + bundle budget
+PASS, full suite unchanged at 566/569 (the same 3 pre-existing
+background-scene baseline tests; no template code touched this round).
+
+## Owner-feedback round 2 (fluid-width fan, tighter upper space)
+
+Owner: spread the fan width-wise and reduce the upper space. The fixed-px
+fan (1360px cap, px offsets) clustered mid-frame on wide monitors. Now on
+desktop (≥1150px) card widths are vw clamps (centre `clamp(392px, 27vw,
+520px)` — the reference's 27% centre-card share — inner/outer similarly,
+heights at the shared 1.347 aspect) and side offsets are vw (±20.8/±21.2vw
+inner, ±37.8vw outer), with the 1360px container cap removed. At 1440px
+these resolve to the previously approved px values. Measured fan span
+2.5%→97.5% of viewport width at 1920px, centre card 27%.
+
+Upper stack compressed ~46px: nav top padding 40→26px (`--hero-nav-h`
+106→92px), hero top padding +54→+36px, headline margin 32→24px, subcopy
+26→20px; eyebrow now at ~12–14% of viewport height. The fan's svh clamp
+rose to `clamp(290px, 46svh, 560px)` so freed space shows more card.
+Verified at 1920×1080, 1920×950 (short-wide: hero bottom == vh, CTA clears
+subcopy by 82px), 1440×900, 390×844 — zero overflow, zero page errors
+(`out/hero-wide.mjs`, captures in `out/hero-wide-*.png`). Typecheck and
+landing tests (10/10) clean, build PASS. CSS-only; ≤1149px px layout
+unchanged.
+
+## Owner-feedback round 3 (smaller fan, saturated slot colours, blur-only navbar)
+
+- Fan cards ~20% smaller on desktop: centre `clamp(320px, 22vw, 430px)`
+  (was 27vw), inner/outer scaled likewise; side offsets now derive from
+  neighbouring card widths (constant 20px/8px overlaps) so the fan stays
+  tight at any width; fan height `clamp(260px, 40svh, 480px)`. Measured
+  centre 22% of width, span 9.1%→90.9% at 1920px, hero bottom == vh at
+  1920×1080 / 1920×950 / 1440×900 / 390×844, zero overflow.
+- Saturated slot colours like the reference (violet/pink/teal/green/blue),
+  fan-assets only: generator gained `FAN_SLOTS` with per-slot theme
+  overrides (pop violet, bold teal, tint green, signal blue — templates
+  whose grounds follow `theme.bg`) and a solid prefill for bubble pink.
+  Burst/editorial/collage can't saturate (fixed dark/cream ground mixes),
+  so violet/green/blue slots swapped to pop/tint/signal; stale fan assets
+  removed. No production template code touched — no baseline drift.
+- Navbar background colour removed everywhere: `.nav-solid` is now
+  transparent, the centre pill tint is gone, and legibility on scroll
+  comes from a `::before` blur layer (`blur(14px) saturate(140%)`) with a
+  vertical mask fade, opacity-tied to `.nav-solid`. Verified in scrolled
+  captures (no bar, soft fade edge, links legible over white/yellow
+  sections) and at page top (fully transparent). The blur layer is flush
+  to viewport edges (-24px) — wider caused 8px horizontal overflow on
+  mobile, caught and fixed.
+
+Verification: typecheck clean, landing tests 10/10, build PASS; captures
+`out/hero-wide-1920x1080-*.png`, `hero-wide-1920x950-light.png`,
+`hero-ref-1440-*.png`, `hero-ref-390-*.png`, `hero-ref-scrolled.png`.
+
+Navbar shape follow-up (owner reference crop): the centre nav is a pill
+container again (translucent fill + hairline border via `--hero-pill-bg`,
+strengthened to 8%/12%), and the theme toggle lost its bordered pill —
+plain icon+text like the reference's "Login", with the solid nav CTA
+unchanged. The full-width strip stays colourless (blur veil only), so
+this is the pill *shape* without a bar background. Verified computed:
+pill bg `white 12%` + 1px border in dark, toggle border `0px none`;
+captures refreshed (`out/hero-ref-1440-*.png`). Follow-up round: pill
+border removed and its fill made solid (`#232327` dark / `#eae4d6` light,
+solid hover colours); navbar width is animated — centred 1300px column at
+the top, `width: 100%` once `.nav-solid` engages on scroll (inner padding
+eases to `clamp(16px, 2.5vw, 32px)`, blur veil inset to the nav box so
+full-width never overflows). Verified in top/scrolled captures both
+themes, zero overflow at 1440 and 390. Veil strengthened on owner
+follow-up: blur 16px, veil extends 56px below the nav with the mask fade
+running 40%->100% (computed: `blur(16px) saturate(1.4)`, veil 148px,
+opacity 0->1 with `.nav-solid`, nav width 1300->1920 in probe), plus a
+page-colour text-shadow halo in the scrolled state so bare nav text stays
+legible over dark tiles — declared directly on the toggle button because
+buttons do not inherit `text-shadow`. Scrolled capture over the template
+tiles shows both effects distinctly (blurred tile tops dissolving into
+sharp content below).
+
 ## Round 2 backlog (in order)
 
 1. **Builder copy coherence.** The builder's auto-headlines still come from

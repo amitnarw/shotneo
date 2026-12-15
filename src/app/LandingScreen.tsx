@@ -4,58 +4,262 @@
  * Everything below is static: pre-rendered template images in /landing (made by
  * scripts/make-landing-assets.ts), no canvas work and no network calls, so first
  * paint is instant and the page reads correctly even before/without JavaScript
- * doing anything clever. Clicking a template tile remembers the choice and the
- * builder opens with it preselected; the sample link does the same with sample
- * screenshots loaded. Both keys are consumed once by the builder.
+ * doing anything clever. Showcase cards link straight to the builder.
  */
 
-import { useEffect, useRef, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  BadgeCheck,
+  Gift,
+  Layers,
+  Moon,
+  PackageCheck,
+  Play,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+} from "lucide-react";
+import { Link } from "react-router";
+import LandingFooter from "./components/LandingFooter";
+import LandingScaling from "./components/LandingScaling";
+import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
 
-interface LandingScreenProps {
-  onBuild: () => void;
-}
-
-interface FeaturedTemplate {
-  id: string;
-  name: string;
-  family: string;
-}
-
-const FEATURED: FeaturedTemplate[] = [
-  { id: "minimal-01", name: "Air", family: "minimal" },
-  { id: "editorial-01", name: "Masthead", family: "editorial" },
-  { id: "bold-01", name: "Pulse", family: "bold" },
-  { id: "bubble-01", name: "Bubble", family: "playful" },
-  { id: "signal-01", name: "Signal", family: "dark" },
-];
-
-const PRESELECT_KEY = "shotneo.template.preselect";
-const SAMPLE_KEY = "shotneo.ui.samples";
 export const THEME_KEY = "shotneo.ui.theme";
 
-/** Landing hero tile (Air at 2x) for the inline headline tile and fan centre. */
-const HERO_FRONT = { src: "/landing/minimal-01.png", width: 660, height: 1434 };
 const TILE_W = 330;
 const TILE_H = 717;
 
-function preselectAndBuild(id: string, onBuild: () => void) {
-  try {
-    window.localStorage.setItem(PRESELECT_KEY, id);
-  } catch {
-    /* storage blocked: builder will use the taste default */
-  }
-  onBuild();
+/** Spiral-whirl halo for the launch band above the footer (after
+ *  the Cosmos hero): small photographic tiles (public/launch, CC
+ *  photos via scripts/make-launch-assets.mjs) distributed evenly
+ *  by arc length along an inward spiral around the centred
+ *  badge/headline/CTAs. Tiles enter at the outer edge, whirl
+ *  clockwise inward while shrinking (size attenuation) and the
+ *  inner ones fade out — the airy depth of the reference comes
+ *  from that attenuation plus a radial centre mask, not from
+ *  crisp full-size cards everywhere. The whirl is drawn on a
+ *  canvas (see the effect in LandingScreen below); the DOM tiles
+ *  in markup are the static fallback for no-JS and small screens,
+ *  placed on the same spiral. Decorative only (aria-hidden). */
+export const LAUNCH_PHOTOS: readonly string[] = [
+  "/launch/neon-party.webp",
+  "/launch/dj.webp",
+  "/launch/food-spread.webp",
+  "/launch/toast-friends.webp",
+  "/launch/rooftop-party.webp",
+  "/launch/festival-crowd.webp",
+  "/launch/bar-night.webp",
+  "/launch/balloons-party.webp",
+  "/launch/dinner-table.webp",
+  "/launch/venue-lights.webp",
+  "/launch/concert.webp",
+  "/launch/live-band.webp",
+  "/launch/wine-glasses.webp",
+  "/launch/restaurant.webp",
+  "/launch/dessert.webp",
+  "/launch/cocktails.webp",
+  "/launch/picnic-spread.webp",
+  "/launch/rooftop-sunset.webp",
+  "/launch/chef-plating.webp",
+  "/launch/market-food.webp",
+  "/launch/cake-sparkler.webp",
+  "/launch/singer-stage.webp",
+  "/launch/wedding-dance.webp",
+  "/launch/party-dance.webp",
+  "/launch/wedding-bokeh.webp",
+  "/launch/coffee-friends.webp",
+];
+
+/** Portrait tile aspect (width/height, 3:4). The launch photos
+ *  are landscape; sprites cover-crop them into portrait tiles
+ *  like the reference, and the fallback markup uses the same
+ *  aspect so both layers compose identically. */
+export const LAUNCH_TILE_ASPECT = 0.75;
+
+/** Whirl tuning. `period` is seconds for a tile to travel the full
+ *  spiral (outer edge to centre); `start` is the arc offset at
+ *  rest, chosen so the first frame composes like the reference.
+ *  Three turns = three visible circles; 26 slots = one per photo,
+ *  so the live whirl and the static fallback carry the same tiles. */
+export const LAUNCH_SPIRAL = {
+  turns: 3,
+  slots: 26,
+  period: 158,
+  start: 0.11,
+  /** Fraction of the path over which tiles fade in/out at the ends. */
+  fade: 0.08,
+  /** Exponent shrinking tiles toward the centre. */
+  attenuation: 0.35,
+};
+
+/** Focal point of the halo, in band-%: the centre of the
+ *  badge/headline/button block. The canvas centre mask in
+ *  styles.css is centred on the same point — keep the two in sync. */
+export const LAUNCH_FOCAL = { x: 50, y: 46 };
+
+function wrap01(value: number): number {
+  return ((value % 1) + 1) % 1;
 }
 
-function sampleAndBuild(onBuild: () => void) {
-  try {
-    window.localStorage.setItem(SAMPLE_KEY, "1");
-  } catch {
-    /* storage blocked: builder opens empty, same as Browse */
-  }
-  onBuild();
+/** Arc-length tables for the unit spiral, built once. The spiral
+ *  is Archimedean: radius shrinks linearly with the parameter u
+ *  while the angle winds `turns` times (clockwise on screen,
+ *  since y is down). Slots are spaced by arc length, not by u,
+ *  so tiles keep an even pitch all the way in. */
+const SPIRAL_SAMPLES = 1024;
+let spiralTable: { params: number[]; cum: number[]; total: number } | null = null;
+
+function spiralParamPoint(u: number): { x: number; y: number } {
+  const r = 1 - u;
+  const a = u * LAUNCH_SPIRAL.turns * Math.PI * 2;
+  return { x: r * Math.cos(a), y: r * Math.sin(a) };
 }
+
+function getSpiralTable(): { params: number[]; cum: number[]; total: number } {
+  if (spiralTable) return spiralTable;
+  const params: number[] = [];
+  const cum: number[] = [];
+  let total = 0;
+  let prev = spiralParamPoint(0);
+  for (let i = 0; i <= SPIRAL_SAMPLES; i++) {
+    const u = i / SPIRAL_SAMPLES;
+    const p = spiralParamPoint(u);
+    if (i > 0) total += Math.hypot(p.x - prev.x, p.y - prev.y);
+    params.push(u);
+    cum.push(total);
+    prev = p;
+  }
+  spiralTable = { params, cum, total };
+  return spiralTable;
+}
+
+export interface LaunchSpiralPoint {
+  /** Unit-spiral coordinates (outer radius = 1), y down. */
+  x: number;
+  y: number;
+  /** Unit tangent along the spiral (direction of travel). */
+  tx: number;
+  ty: number;
+  /** Distance from centre in outer-radius units (1 at edge, 0 at centre). */
+  radius: number;
+}
+
+/** Point on the spiral at arc-length fraction `frac` (0 = outer
+ *  edge, 1 = centre; wraps). Pure, so tests/renderer share it. */
+export function launchSpiralPoint(frac: number): LaunchSpiralPoint {
+  const table = getSpiralTable();
+  const target = wrap01(frac) * table.total;
+  let lo = 0;
+  let hi = table.cum.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((table.cum[mid] as number) <= target) lo = mid;
+    else hi = mid - 1;
+  }
+  const i = Math.min(lo, table.cum.length - 2);
+  const segStart = table.cum[i] as number;
+  const segLen = (table.cum[i + 1] as number) - segStart;
+  const t = segLen > 0 ? (target - segStart) / segLen : 0;
+  const u =
+    (table.params[i] as number) +
+    ((table.params[i + 1] as number) - (table.params[i] as number)) * t;
+  const p = spiralParamPoint(u);
+  const omega = LAUNCH_SPIRAL.turns * Math.PI * 2;
+  const r = 1 - u;
+  const a = omega * u;
+  const dx = -Math.cos(a) - r * Math.sin(a) * omega;
+  const dy = -Math.sin(a) + r * Math.cos(a) * omega;
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: p.x, y: p.y, tx: dx / len, ty: dy / len, radius: r };
+}
+
+/** Opacity of a tile at arc fraction `frac`: fades in over the
+ *  outer `fade` of the path and out over the inner `fade`. */
+export function launchSpiralAlpha(frac: number): number {
+  const f = wrap01(frac);
+  const { fade } = LAUNCH_SPIRAL;
+  return Math.max(0, Math.min(1, f / fade, (1 - f) / fade));
+}
+
+/** Size multiplier for a tile at `radius` (outer units): outer
+ *  tiles full size, shrinking toward the centre. */
+export function launchSpiralScale(radius: number): number {
+  const r = Math.max(0, Math.min(1, radius));
+  return r ** LAUNCH_SPIRAL.attenuation;
+}
+
+/** Arc offset of the whirl after `elapsedSeconds` of motion. */
+export function launchWhirlOffset(elapsedSeconds = 0): number {
+  return wrap01(LAUNCH_SPIRAL.start + elapsedSeconds / LAUNCH_SPIRAL.period);
+}
+
+interface LaunchSprite {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+}
+
+function traceRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Pre-rendered rounded tile for one photo at one area class:
+ *  cover-cropped to the class area at the fixed portrait aspect
+ *  (LAUNCH_TILE_ASPECT), with the reference's faint dark border.
+ *  Sprites are drawn rotated/scaled per frame instead of
+ *  clipping images live. */
+function createLaunchSprite(
+  img: HTMLImageElement,
+  area: number,
+  supersample: number,
+): LaunchSprite | null {
+  if (!img.naturalWidth || !img.naturalHeight) return null;
+  const srcAspect = img.naturalWidth / img.naturalHeight;
+  const w = Math.sqrt(area * LAUNCH_TILE_ASPECT);
+  const h = w / LAUNCH_TILE_ASPECT;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(w * supersample));
+  canvas.height = Math.max(1, Math.ceil(h * supersample));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.scale(supersample, supersample);
+  const radius = Math.min(10, h * 0.18);
+  traceRoundRect(ctx, 0, 0, w, h, radius);
+  ctx.clip();
+  let dw = w;
+  let dh = h;
+  if (srcAspect > LAUNCH_TILE_ASPECT) dw = h * srcAspect;
+  else dh = w / srcAspect;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  traceRoundRect(ctx, 1, 1, w - 2, h - 2, Math.max(0, radius - 1));
+  ctx.strokeStyle = "rgba(0,0,0,0.12)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  return { canvas, width: w, height: h };
+}
+
+/** Tile areas (CSS px² at desktop scale) for the three size
+ *  classes, cycled across slots like the reference. */
+const LAUNCH_TILE_AREAS = [4400, 6000, 3000];
+
+/** Elliptical reach of the spiral in band-% from the focal point:
+ *  x radius as % of band width, y radius as % of band height.
+ *  The canvas renderer uses the same proportions in px, so the
+ *  static fallback and the live whirl compose the same way. */
+export const LAUNCH_REACH = { x: 52, y: 66 };
 
 function initialTheme(): "light" | "dark" {
   if (typeof document === "undefined" || typeof window === "undefined") return "light";
@@ -109,12 +313,6 @@ const SIZES: Array<[string, string]> = [
   ["Feature graphic", "1024×500"],
 ];
 
-const STEPS: Array<[string, string, string]> = [
-  ["1", "Add screenshots", "Add your phone screenshots. They stay in this tab and nothing gets uploaded."],
-  ["2", "Pick a look", "Pick a template. Fix the headlines if you need to. Check the sizes look right."],
-  ["3", "Download the ZIP", "Download one ZIP. Every PNG in it is the exact size the stores want."],
-];
-
 const PROOF: Array<[string, string]> = [
   [
     "Free, with no account and no watermark",
@@ -157,18 +355,206 @@ const FAQ: Array<[string, string]> = [
   ],
 ];
 
-const MARQUEE: string[] = [
-  ...FEATURED.map((item) => item.name),
-  "1206×2622",
-  "1320×2868",
-  "1080×1920",
-  "1024×500",
-  "No watermark",
-  "Nothing uploaded",
+/** App Store mark. Lucide has no brand logo (its `Apple` is a fruit
+ *  outline), so the filled apple silhouette is drawn inline; it inherits
+ *  the rail colour via currentColor in both themes. */
+function AppleLogo() {
+  return (
+    <svg width="18" height="24" viewBox="0 0 384 512" aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"
+      />
+    </svg>
+  );
+}
+
+/** The quiet rail under the hero — marks and icons only, no visible text.
+ *  `label` is the hover title and the screen-reader sentence below the
+ *  hero; every claim is also made in full elsewhere on the page. */
+const ICON_RAIL: Array<{ label: string; icon: ReactNode }> = [
+  { label: "App Store", icon: <AppleLogo /> },
+  {
+    label: "Google Play",
+    icon: <Play size={22} fill="currentColor" strokeWidth={1.25} aria-hidden="true" />,
+  },
+  {
+    label: "Exact store sizes",
+    icon: <Smartphone size={23} strokeWidth={1.8} aria-hidden="true" />,
+  },
+  {
+    label: `${SHOWCASE_TEMPLATE_COUNT} templates`,
+    icon: <Layers size={23} strokeWidth={1.8} aria-hidden="true" />,
+  },
+  {
+    label: "Nothing uploaded",
+    icon: <ShieldCheck size={23} strokeWidth={1.8} aria-hidden="true" />,
+  },
+  {
+    label: "No watermark",
+    icon: <BadgeCheck size={23} strokeWidth={1.8} aria-hidden="true" />,
+  },
+  { label: "Free forever", icon: <Gift size={23} strokeWidth={1.8} aria-hidden="true" /> },
+  {
+    label: "ZIP download",
+    icon: <PackageCheck size={23} strokeWidth={1.8} aria-hidden="true" />,
+  },
 ];
 
-export default function LandingScreen({ onBuild }: LandingScreenProps) {
+/** Repeats of ICON_RAIL inside each loop half. Four keeps a half wider
+ *  than any viewport, so the -50% loop never shows an empty stretch. */
+const ICON_RAIL_REPEATS = 4;
+
+export default function LandingScreen() {
   const rootRef = useRef<HTMLElement | null>(null);
+  const whirlRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Launch-band spiral whirl on canvas: tiles travel the inward
+  // spiral (see launchSpiralPoint), rotated along the tangent and
+  // shrinking/fading as they near the centre. Runs independently
+  // of the GSAP intro below (no chunk wait) and of reduced motion:
+  // under reduced motion it draws a single static spiral frame.
+  // The DOM tiles in markup stay visible until every photo has
+  // loaded and the canvas fades in over them (no-JS fallback).
+  useEffect(() => {
+    const canvas = whirlRef.current;
+    if (!canvas) return;
+    const band = canvas.closest<HTMLElement>(".launch-band");
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx || !band) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const supersample = Math.min(2, window.devicePixelRatio || 1);
+    const sprites = new Map<string, LaunchSprite>();
+    let cancelled = false;
+    let viewW = 0;
+    let viewH = 0;
+    let dpr = 1;
+
+    const sizeCanvas = () => {
+      viewW = canvas.clientWidth;
+      viewH = canvas.clientHeight;
+      if (!viewW || !viewH) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+    };
+
+    const draw = (elapsed: number) => {
+      if (!viewW || !viewH) return;
+      const scale = Math.max(0.45, Math.min(1.05, viewW / 1440));
+      // Wide bands fit the spiral as an ellipse (LAUNCH_REACH);
+      // tall bands keep it circular at a radius that pushes the
+      // outer turns offscreen, so the visible arcs stay diagonal
+      // instead of compressing into rows beside the headline.
+      let rx = (LAUNCH_REACH.x / 100) * viewW;
+      let ry = (LAUNCH_REACH.y / 100) * viewH;
+      if (viewW < viewH) {
+        rx = viewH * 0.62;
+        ry = viewH * 0.62;
+      }
+      const cx = (LAUNCH_FOCAL.x / 100) * viewW;
+      const cy = (LAUNCH_FOCAL.y / 100) * viewH;
+      const offset = launchWhirlOffset(elapsed);
+      const slots = LAUNCH_SPIRAL.slots;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, viewW, viewH);
+      for (let i = 0; i < slots; i++) {
+        const frac = (i / slots + offset) % 1;
+        const alpha = launchSpiralAlpha(frac);
+        if (alpha < 0.01) continue;
+        const sprite = sprites.get(
+          `${i % LAUNCH_PHOTOS.length}:${i % LAUNCH_TILE_AREAS.length}`,
+        );
+        if (!sprite) continue;
+        const p = launchSpiralPoint(frac);
+        const atten = launchSpiralScale(p.radius);
+        const dw = sprite.width * scale * atten;
+        const dh = sprite.height * scale * atten;
+        const x = cx + p.x * rx;
+        const y = cy + p.y * ry;
+        const cull = Math.max(dw, dh) * 0.75;
+        if (x + cull < 0 || x - cull > viewW || y + cull < 0 || y - cull > viewH) continue;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(p.ty * ry, p.tx * rx));
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprite.canvas, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    let elapsed = 0;
+    let lastTick = -1;
+    let visible = false;
+    let raf = 0;
+    const tick = (now: number) => {
+      if (cancelled) return;
+      raf = requestAnimationFrame(tick);
+      if (lastTick < 0) {
+        lastTick = now;
+        return;
+      }
+      const dt = Math.min((now - lastTick) / 1000, 0.1);
+      lastTick = now;
+      if (!visible || document.hidden) return;
+      elapsed += dt;
+      draw(elapsed);
+    };
+
+    sizeCanvas();
+    const bandObserver = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry?.isIntersecting ?? false;
+      },
+      { threshold: 0.02 },
+    );
+    bandObserver.observe(band);
+    const resizeObserver = new ResizeObserver(() => {
+      sizeCanvas();
+      draw(elapsed);
+    });
+    resizeObserver.observe(canvas);
+
+    let settled = 0;
+    let live = false;
+    const markLive = () => {
+      if (live || cancelled) return;
+      live = true;
+      canvas.classList.add("launch-whirl-ready");
+      band.classList.add("launch-whirl-live");
+      draw(elapsed);
+      if (!reduced) raf = requestAnimationFrame(tick);
+    };
+    LAUNCH_PHOTOS.forEach((src, photoIndex) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+      let done = false;
+      const settle = () => {
+        if (done || cancelled) return;
+        done = true;
+        LAUNCH_TILE_AREAS.forEach((area, classIndex) => {
+          const sprite = createLaunchSprite(img, area, supersample);
+          if (sprite) sprites.set(`${photoIndex}:${classIndex}`, sprite);
+        });
+        settled += 1;
+        draw(elapsed);
+        if (settled === LAUNCH_PHOTOS.length) markLive();
+      };
+      img.addEventListener("load", settle, { once: true });
+      img.addEventListener("error", settle, { once: true });
+      if (img.complete) settle();
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      bandObserver.disconnect();
+      resizeObserver.disconnect();
+    };
+  }, []);
 
   // Motion (docs/24): GSAP + ScrollTrigger + Lenis, loaded only here so the
   // builder never pays for it. Phones lead the intro, then type, then chrome.
@@ -177,7 +563,25 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // The nav is transparent over the hero field; once the hero's bottom
+    // scrolls past the viewport top it gains its frosted bar. Independent
+    // of GSAP/reduced-motion: legibility must not depend on animation.
+    const navEl = root.querySelector(".landing-nav");
+    const heroEl = root.querySelector(".hero-ref");
+    const navObserver =
+      heroEl && navEl
+        ? new IntersectionObserver(([entry]) => {
+            if (entry) {
+              navEl.classList.toggle("nav-solid", entry.boundingClientRect.bottom <= 0);
+            }
+          })
+        : null;
+    if (heroEl && navObserver) navObserver.observe(heroEl);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return () => navObserver?.disconnect();
+    }
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;
@@ -203,19 +607,63 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
         // ~1.4s total, transform/opacity only.
         const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
         intro
-          .from(".hero-fan figure", { y: 64, opacity: 0, duration: 0.8, stagger: 0.07 }, 0)
-          .from(".hero-band h1", { y: 34, opacity: 0, duration: 0.7 }, 0.18)
-          .from(".hero-eyebrow", { y: 14, opacity: 0, duration: 0.5 }, 0.3)
-          .from(".hero-sub", { y: 22, opacity: 0, duration: 0.55 }, 0.38)
-          .from(".hero-actions", { y: 18, opacity: 0, duration: 0.5 }, 0.52)
-          .from(".hero-proof", { opacity: 0, duration: 0.45 }, 0.66);
+          .from(".hero-fan figure", { y: 56, opacity: 0, duration: 0.75, stagger: 0.07 }, 0)
+          .from(".hero-ref h1", { y: 30, opacity: 0, duration: 0.7 }, 0.12)
+          .from(".hero-eyebrow", { y: 14, opacity: 0, duration: 0.5 }, 0.24)
+          .from(".hero-sub", { y: 20, opacity: 0, duration: 0.55 }, 0.34)
+          .from(
+            ".hero-sticker",
+            { scale: 0.55, opacity: 0, duration: 0.45, ease: "back.out(1.7)", stagger: 0.12 },
+            0.5,
+          )
+          .from(".fan-cta", { y: 10, opacity: 0, duration: 0.4 }, 0.62);
+
+        // Cursor stickers wander like a person exploring the page: eased
+        // moves between waypoints in their own side zone, with human
+        // hesitations (empty tweens) between moves and a slight tilt that
+        // trails each move. Paths/phases differ so they never move in sync.
+        // Transform/rotation only; never created under reduced motion (the
+        // effect returns early above), so the stickers then sit still.
+        const wanderLeft = gsap.timeline({
+          repeat: -1,
+          repeatDelay: 1.4,
+          delay: 1.7,
+          defaults: { ease: "power2.inOut" },
+        });
+        wanderLeft
+          .to(".sticker-left", { x: 52, y: -20, rotation: 3, duration: 1.6 })
+          .to(".sticker-left", { duration: 0.9 })
+          .to(".sticker-left", { x: 16, y: 14, rotation: -2, duration: 1.3 })
+          .to(".sticker-left", { duration: 1.5 })
+          .to(".sticker-left", { x: 48, y: 36, rotation: 4, duration: 1.8 })
+          .to(".sticker-left", { duration: 0.7 })
+          .to(".sticker-left", { x: 20, y: -8, rotation: -3, duration: 1.5 })
+          .to(".sticker-left", { duration: 1.1 })
+          .to(".sticker-left", { x: 0, y: 0, rotation: 0, duration: 1.4 });
+        const wanderRight = gsap.timeline({
+          repeat: -1,
+          repeatDelay: 1.9,
+          delay: 2.6,
+          defaults: { ease: "power2.inOut" },
+        });
+        wanderRight
+          .to(".sticker-right", { x: -58, y: -16, rotation: -3, duration: 1.9 })
+          .to(".sticker-right", { duration: 1.2 })
+          .to(".sticker-right", { x: -20, y: 18, rotation: 2, duration: 1.4 })
+          .to(".sticker-right", { duration: 0.8 })
+          .to(".sticker-right", { x: -66, y: 34, rotation: -4, duration: 1.7 })
+          .to(".sticker-right", { duration: 1.6 })
+          .to(".sticker-right", { x: -28, y: -6, rotation: 3, duration: 1.5 })
+          .to(".sticker-right", { x: 0, y: 0, rotation: 0, duration: 1.6 });
 
         // Gentle parallax as the hero leaves the viewport.
         gsap.to(".hero-fan", {
           y: -24,
           ease: "none",
-          scrollTrigger: { trigger: ".hero-band", start: "top top", end: "bottom top", scrub: 1 },
+          scrollTrigger: { trigger: ".hero-ref", start: "top top", end: "bottom top", scrub: 1 },
         });
+
+        // (The nav's frosted-bar toggle lives in the effect body above.)
 
         // Section reveals and staggered groups.
         gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
@@ -238,27 +686,10 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
           });
         });
 
-        // Template tiles: quiet tilt toward the cursor (fine pointers only).
-        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-          gsap.utils.toArray<HTMLElement>(".landing-tile").forEach((tile) => {
-            const rx = gsap.quickTo(tile, "rotationX", { duration: 0.4, ease: "power2.out" });
-            const ry = gsap.quickTo(tile, "rotationY", { duration: 0.4, ease: "power2.out" });
-            gsap.set(tile, { transformPerspective: 700 });
-            tile.addEventListener("mousemove", (event) => {
-              const rect = tile.getBoundingClientRect();
-              ry(((event.clientX - rect.left) / rect.width - 0.5) * 5);
-              rx(-((event.clientY - rect.top) / rect.height - 0.5) * 5);
-            });
-            tile.addEventListener("mouseleave", () => {
-              rx(0);
-              ry(0);
-            });
-          });
-        }
       }, root);
 
-      // In-page anchors (#templates etc.) glide via Lenis; route hashes
-      // (#/build) are the router's business, not ours.
+      // In-page anchors (#templates etc.) glide via Lenis; route links are
+      // real paths (/build), not #-anchors, so they never reach this handler.
       const onClick = (event: MouseEvent) => {
         const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>(
           'a[href^="#"]',
@@ -285,6 +716,7 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
 
     return () => {
       cancelled = true;
+      navObserver?.disconnect();
       cleanup?.();
     };
   }, []);
@@ -293,85 +725,106 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
     <section className="landing" ref={rootRef}>
       <header className="landing-nav">
         <div className="container nav-inner">
-          <a className="wordmark" href="#/" aria-label="shotneo home">
+          <Link className="wordmark" to="/" aria-label="shotneo home">
             shotneo<span className="wordmark-dot" aria-hidden="true">.</span>
-          </a>
+          </Link>
           <nav aria-label="Landing">
             <a href="#templates">Templates</a>
             <a href="#sizes">Sizes</a>
             <a href="#faq">FAQ</a>
+            <Link to="/build">Builder</Link>
           </nav>
-          <ThemeToggle />
-          <a href="#/build" onClick={() => onBuild()} className="nav-cta">
-            Make screenshots
-          </a>
+          <div className="nav-actions">
+            <ThemeToggle />
+            <Link to="/build" className="btn btn-primary">
+              Make screenshots
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* Hero-A (owner-picked direction): warm paper ground, huge grotesk
-          headline with an inline template tile and a serif-italic accent
-          word, then a fan of template cards cropped by the hero's bottom
-          edge. The fan tiles are store-listing previews, not devices, so
-          there is no phone-in-phone. */}
-      <div className="hero-band hero-a">
-        <div className="container hero-a-inner">
+      {/* Reference hero (owner-supplied screenshot): wordmark left, centred
+          pill nav, toggle + inverse CTA right, all over the hero field; an
+          eyebrow, a two-line headline whose second line opens with a
+          serif-italic word, quiet subcopy, two name stickers with cursor
+          arrows, and a fan of template cards clipped straight at the hero's
+          bottom edge. Geometry is identical in both themes — only the
+          --hero-* colour tokens invert. The fan tiles are store-listing
+          previews, not devices, so there is no phone-in-phone. */}
+      <div className="hero-ref">
+        <div className="hero-stars" aria-hidden="true">
+          <span className="hero-star s1">+</span>
+          <span className="hero-star s2">+</span>
+          <span className="hero-star s3">+</span>
+          <span className="hero-star s4">+</span>
+          <span className="hero-star s5">+</span>
+          <span className="hero-star s6">+</span>
+          <span className="hero-star s7">+</span>
+          <span className="hero-star s8">+</span>
+        </div>
+
+        <div className="container hero-ref-inner">
           <span className="hero-eyebrow" aria-hidden="true">
-            <b />
-            For the App Store and Google Play
+            <span className="eyebrow-icon">
+              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                <rect width="16" height="16" rx="4" fill="#ffc700" />
+                <path
+                  d="M8 3.2v9.6M3.8 5.6l8.4 4.8M12.2 5.6l-8.4 4.8"
+                  stroke="#171410"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            Free forever — for the App Store &amp; Google Play
           </span>
           <h1>
-            Screenshots that
-            <br />
-            <span className="hero-inline-tile" aria-hidden="true">
-              <img
-                src={HERO_FRONT.src}
-                srcSet="/landing/hero-front.webp 660w"
-                sizes="120px"
-                width={TILE_W}
-                height={TILE_H}
-                alt=""
-                loading="eager"
-                decoding="async"
-              />
+            <span className="hero-line hero-line-1">Screenshots that</span>
+            <span className="hero-line hero-line-2">
+              <em>sell</em> your app.
             </span>
-            <em>sell</em> the app.
           </h1>
           <p className="hero-sub">
             Add your phone screenshots, pick a template, then download one ZIP at the exact
             sizes the stores ask for.
           </p>
-          <div className="hero-actions">
-            <a href="#/build" onClick={() => onBuild()} className="button primary">
-              Make screenshots →
-            </a>
-            <button
-              type="button"
-              className="hero-sample"
-              onClick={() => sampleAndBuild(onBuild)}
-            >
-              See it with sample screenshots
-            </button>
-          </div>
-          <p className="hero-proof">
-            <b>Free forever</b>
-            <span className="proof-dot" aria-hidden="true">·</span>no account
-            <span className="proof-dot" aria-hidden="true">·</span>no watermark
-            <span className="proof-dot" aria-hidden="true">·</span>nothing uploaded
-          </p>
         </div>
 
-        <div className="hero-fan" aria-hidden="true">
-          <figure className="fan-c3">
-            <img src="/landing/burst-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+        <span className="hero-sticker sticker-left" aria-hidden="true">
+          Raw screenshot
+          <svg className="sticker-cursor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 3l14 7-6.2 1.8L10 18z"
+              fill="currentColor"
+              stroke="rgba(10, 8, 6, 0.35)"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        <span className="hero-sticker sticker-right" aria-hidden="true">
+          Store-ready
+          <svg className="sticker-cursor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 3l14 7-6.2 1.8L10 18z"
+              fill="currentColor"
+              stroke="rgba(10, 8, 6, 0.35)"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+
+        <div className="hero-fan">
+          <figure className="fan-c3" aria-hidden="true">
+            <img src="/landing/fan/pop-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
           </figure>
-          <figure className="fan-c1">
-            <img src="/landing/bubble-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+          <figure className="fan-c1" aria-hidden="true">
+            <img src="/landing/fan/bubble-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
           </figure>
-          <figure className="fan-c0">
+          <figure className="fan-c0" aria-hidden="true">
             <img
-              src={HERO_FRONT.src}
-              srcSet="/landing/hero-front.webp 660w"
-              sizes="240px"
+              src="/landing/fan/bold-01.png"
               width={TILE_W}
               height={TILE_H}
               alt=""
@@ -379,78 +832,56 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
               decoding="async"
             />
           </figure>
-          <figure className="fan-c2">
-            <img src="/landing/editorial-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+          <figure className="fan-c2" aria-hidden="true">
+            <img src="/landing/fan/tint-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
           </figure>
-          <figure className="fan-c4">
-            <img src="/landing/collage-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
+          <figure className="fan-c4" aria-hidden="true">
+            <img src="/landing/fan/signal-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
           </figure>
+          <Link to="/build" className="fan-cta">
+            <span>Make screenshots</span>
+            <span className="fan-cta-arrow" aria-hidden="true">
+              ↗
+            </span>
+          </Link>
         </div>
       </div>
 
-      <div className="marquee" aria-hidden="true">
-        <div className="marquee-track">
+      {/* Icon rail under the hero: store marks and feature icons drifting
+          past, no visible words. The sentence carries the same meaning for
+          screen readers; the icons themselves are decorative. */}
+      <div className="icon-rail">
+        <span className="sr-only">
+          App Store and Google Play: exact store sizes, {SHOWCASE_TEMPLATE_COUNT} templates,
+          nothing uploaded, no watermark, free forever, ZIP download.
+        </span>
+        <div className="icon-rail-track" aria-hidden="true">
           {[0, 1].map((copy) => (
-            <div className="marquee-group" key={copy}>
-              {MARQUEE.map((item) => (
-                <span className="marquee-item" key={`${copy}-${item}`}>
-                  {item}
-                </span>
-              ))}
+            <div className="icon-rail-group" key={copy}>
+              {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
+                ICON_RAIL.map((item) => (
+                  <span
+                    className="icon-rail-item"
+                    key={`${seq}-${item.label}`}
+                    title={item.label}
+                  >
+                    {item.icon}
+                  </span>
+                )),
+              )}
             </div>
           ))}
         </div>
       </div>
 
-      <div className="container">
-        <section className="section-pad" id="templates" aria-labelledby="templates-heading">
-          <h2 id="templates-heading" data-reveal>Templates</h2>
-          <p className="section-lede" data-reveal>
-            Five templates to start with. Pick one and the builder opens with it selected.
-            Everything renders on your device at the exact store size.
-          </p>
-          <div className="landing-tiles" data-reveal-group>
-            {FEATURED.map((item, index) => (
-              <a
-                key={item.id}
-                href="#/build"
-                onClick={() => preselectAndBuild(item.id, onBuild)}
-                className="landing-tile"
-                title={`${item.name} — open in the builder`}
-              >
-                <img
-                  src={`/landing/${item.id}.png`}
-                  width={TILE_W}
-                  height={TILE_H}
-                  alt={`Preview of the ${item.name} template`}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="tile-name">
-                  {item.name}
-                  {index === 0 && <span className="rec-badge">Recommended</span>}
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
+      {/* Templates showcase: full-bleed mosaic (outside .container so the
+          outer cards crop at the viewport edges like the reference). */}
+      <LandingShowcase />
 
-        <section className="section-pad" aria-labelledby="steps-heading">
-          <h2 id="steps-heading" data-reveal>How it works</h2>
-          <p className="section-lede" data-reveal>Three steps. All of them in this tab.</p>
-          <ol className="steps3" data-reveal-group>
-            {STEPS.map(([n, title, body]) => (
-              <li key={n} className="step">
-                <span className="step-num" aria-hidden="true">
-                  {n}
-                </span>
-                <h3>{title}</h3>
-                <p>{body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
+      {/* "Scaling Successful Companies" proof bento (owner-supplied
+          reference), replacing the old three-step list. Full-bleed band;
+          keeps id="how-it-works" for the nav/footer anchors. */}
+      <LandingScaling />
 
       <section className="sizes-band" id="sizes" aria-labelledby="sizes-heading">
         <div className="container">
@@ -469,7 +900,7 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
           </ul>
           <div className="sizes-foot">
             <span className="sizes-stamp">Specs checked December 2026</span>
-            <a href="#/validate">Check sizes</a>
+            <Link to="/validate">Check sizes</Link>
           </div>
           <p className="sizes-note">
             Phone screenshots only. iPad, tablet, and desktop sets are coming soon. The
@@ -479,7 +910,7 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
       </section>
 
       <div className="container">
-        <section className="section-pad" aria-labelledby="proof-heading">
+        <section className="section-pad" id="good-to-know" aria-labelledby="proof-heading">
           <h2 id="proof-heading" data-reveal>Good to know</h2>
           <p className="section-lede" data-reveal>What it does, and what it doesn't.</p>
           <ul className="proof-rows" data-reveal-group>
@@ -510,15 +941,94 @@ export default function LandingScreen({ onBuild }: LandingScreenProps) {
         <div className="container">
           <div className="final-cta-inner" data-reveal>
             <h2>Your first set takes a minute.</h2>
-            <a href="#/build" onClick={() => onBuild()} className="button primary">
+            <Link to="/build" className="button primary">
               Make a set
-            </a>
+            </Link>
             <p className="final-proof">
               It&rsquo;s free. No account or watermark, and your screenshots stay in this tab.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Launch band: cream field, centred badge, plain two-line
+          headline and a black/white pill pair, with a spiral-whirl
+          halo of photo tiles around the text (Cosmos-style: tiles
+          travel an inward spiral on the canvas above the static
+          DOM fallback tiles below, which sit on the same spiral so
+          the composition reads correctly before JS or without it).
+          The canvas carries a radial centre mask keeping the text
+          block clear; the fallback sits under its own radial +
+          vertical fade masks. Content below the nav only — the
+          landing nav above is unchanged. Decorative tiles are the
+          CC photos in public/launch (see
+          scripts/make-launch-assets.mjs). */}
+      <section className="launch-band" aria-labelledby="launch-heading">
+        <div className="launch-fade-y" aria-hidden="true">
+          <div className="launch-fade-center">
+            <div className="launch-scatter">
+              {LAUNCH_PHOTOS.map((src, index) => {
+                const frac = (index + 0.5) / LAUNCH_PHOTOS.length;
+                const p = launchSpiralPoint(frac + LAUNCH_SPIRAL.start);
+                const baseW = [4.0, 4.7, 3.3][index % 3] as number;
+                return (
+                  <div
+                    key={`${src}-${index}`}
+                    className="launch-orbit"
+                    style={
+                      {
+                        left: `${LAUNCH_FOCAL.x + p.x * LAUNCH_REACH.x}%`,
+                        top: `${LAUNCH_FOCAL.y + p.y * LAUNCH_REACH.y}%`,
+                        "--launch-w": `${baseW * launchSpiralScale(p.radius)}`,
+                      } as CSSProperties
+                    }
+                  >
+                    <figure
+                      className="launch-card"
+                      style={
+                        {
+                          opacity: launchSpiralAlpha(frac + LAUNCH_SPIRAL.start),
+                          "--launch-r": `${(Math.atan2(p.ty, p.tx) * 180) / Math.PI}deg`,
+                          "--launch-ar": `${LAUNCH_TILE_ASPECT}`,
+                        } as CSSProperties
+                      }
+                    >
+                      <img src={src} width={480} height={300} alt="" loading="lazy" decoding="async" />
+                    </figure>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <canvas ref={whirlRef} className="launch-whirl" aria-hidden="true" />
+        <div className="container launch-inner" data-reveal>
+          <span className="launch-badge">
+            <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
+              <rect x="0" y="0" width="4" height="4" rx="0.8" fill="currentColor" />
+              <rect x="6" y="0" width="4" height="4" rx="0.8" fill="currentColor" />
+              <rect x="0" y="6" width="4" height="4" rx="0.8" fill="currentColor" />
+              <rect x="6" y="6" width="4" height="4" rx="0.8" fill="currentColor" />
+            </svg>
+            Announcing our Launch
+          </span>
+          <h2 id="launch-heading">
+            Connecting you to
+            <br />
+            experiences
+          </h2>
+          <div className="launch-actions">
+            <Link to="/build" className="launch-btn launch-btn-primary">
+              Browse Venues
+            </Link>
+            <a href="#faq" className="launch-btn launch-btn-secondary">
+              Contact Us
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <LandingFooter />
     </section>
   );
 }

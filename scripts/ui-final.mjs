@@ -272,7 +272,7 @@ try {
         deviceScaleFactor: 1,
         mobile: false,
       });
-      await cdp.send("Page.navigate", { url: URL + "#/build" });
+      await cdp.send("Page.navigate", { url: URL + "build" });
       await sleep(2000);
       await evaluate(cdp, `(() => { localStorage.clear(); location.reload(); return "ok"; })()`);
       await sleep(2000);

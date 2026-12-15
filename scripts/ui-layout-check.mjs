@@ -279,7 +279,7 @@ try {
         deviceScaleFactor: 1,
         mobile: false,
       });
-      await cdp.send("Page.navigate", { url: URL + "#/build" });
+      await cdp.send("Page.navigate", { url: URL + "build" });
       await sleep(2500);
       // Every viewport starts from the same fresh-storage state as a first visit.
       await evaluate(cdp, `(() => { localStorage.clear(); location.reload(); return "reloading"; })()`);

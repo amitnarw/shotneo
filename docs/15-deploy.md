@@ -56,10 +56,15 @@ There is intentionally no root `wrangler.toml` (it would collide with
 
 ## Routing
 
-shotneo uses hash routing (`#/`, `#/build`, `#/validate`, `#/privacy`, `#/terms`,
-`#/legal/device-frames`). The hash is never sent to the server, so a static
-host serves `index.html` for every path and no SPA rewrite/fallback is
-needed. On Cloudflare Pages no `_redirects` is required.
+shotneo uses React Router v7 (library mode) with real paths: `/`, `/build`,
+`/validate`, `/privacy`, `/terms`, `/legal/device-frames`. `npm run build`
+prerenders every public route to its own `dist/<route>/index.html` with
+route-specific title/description/canonical/OG tags (see
+`scripts/prerender.mjs`); `/build` stays a client-only shell. Cloudflare
+Pages serves the prerendered files first, and `public/_redirects`
+(`/* /index.html 200`) falls back to the app shell for `/build` and unknown
+paths. Old hash URLs (`#/build`, ...) are rewritten to real paths on load
+in `src/main.tsx`.
 
 ## Offline testing
 

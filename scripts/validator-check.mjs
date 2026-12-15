@@ -4,7 +4,7 @@
  *   npm run dev
  *   node scripts/validator-check.mjs
  *
- * Opens /#/validate, drops three PNGs made in the page (one opaque, one with an alpha
+ * Opens /validate, drops three PNGs made in the page (one opaque, one with an alpha
  * channel, one absurdly wide), and asserts the report covers size, alpha, aspect,
  * bytes, count and both stores. No file leaves the browser.
  */
@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const PORT = 9337;
-const URL = (process.env.APP_URL ?? "http://localhost:5173/") + "#/validate";
+const URL = (process.env.APP_URL ?? "http://localhost:5173/") + "validate";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -100,16 +100,16 @@ try {
   await cdp.send("Page.navigate", { url: URL });
   await sleep(3000);
 
-  const route = await evaluate(cdp, `location.hash`);
-  assert(route === "#/validate", "the validator has a shareable URL");
+  const route = await evaluate(cdp, `location.pathname`);
+  assert(route === "/validate", "the validator has a shareable URL");
   const active = await evaluate(
     cdp,
     `(() => {
-      const tab = [...document.querySelectorAll("nav button")].find((b) => b.classList.contains("active"));
+      const tab = [...document.querySelectorAll("nav a")].find((b) => b.classList.contains("active"));
       return tab ? tab.textContent.trim() : null;
     })()`,
   );
-  assert(active === "Check sizes", "the validator tab is selected from the hash");
+  assert(active === "Check sizes", "the validator tab is selected from the URL");
 
   const drop = `(async () => {
     const make = async (width, height, opaque, corner) => {

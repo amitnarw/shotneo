@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import LandingScreen from "../src/app/LandingScreen";
 
 /**
@@ -48,7 +49,11 @@ describe("static files", () => {
     }>;
     expect(questions).toHaveLength(5);
 
-    const visible = renderToStaticMarkup(<LandingScreen onBuild={() => {}} />);
+    const visible = renderToStaticMarkup(
+      <MemoryRouter>
+        <LandingScreen />
+      </MemoryRouter>,
+    );
     for (const question of questions) {
       expect(visible).toContain(question.name);
     }
@@ -61,8 +66,14 @@ describe("static files", () => {
     expect(questions[0]?.acceptedAnswer.text).toContain("landscape, iPad sizes, and iPhone Duo");
   });
 
-  it("keeps the sitemap at the root until the landing page is prerendered", () => {
-    const locs = [...sitemap.matchAll(/<loc>/g)];
-    expect(locs).toHaveLength(1);
+  it("lists every prerendered public route in the sitemap (not the builder)", () => {
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "https://shotneo.com/",
+      "https://shotneo.com/validate",
+      "https://shotneo.com/privacy",
+      "https://shotneo.com/terms",
+      "https://shotneo.com/legal/device-frames",
+    ]);
   });
 });

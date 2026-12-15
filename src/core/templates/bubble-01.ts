@@ -87,7 +87,9 @@ export const bubble01: TemplateMeta = {
         scrim: ground,
       },
       (g) => {
-        if (g.media && g.kind !== "media") {
+        // Wordmark only in set context (panelCount > 1): on a single panel
+        // it crops to stray letter fragments at the canvas edges.
+        if (g.media && g.kind !== "media" && (spec.panelCount ?? 1) > 1) {
           drawWordmark(ctx, spec, {
             alpha: 0.09,
             centerY: g.media.y + g.media.h * 0.58,

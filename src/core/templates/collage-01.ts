@@ -9,7 +9,7 @@ import { resolveType, typeColour } from "../render/type";
 import { deviceFrame, drawFlat } from "../render/frames";
 import { roundRect } from "../render/canvas";
 import type { Drawable } from "../render/canvas";
-import { luminance, mix, withAlpha } from "../render/color";
+import { ensureContrast, luminance, mix, withAlpha } from "../render/color";
 import { mulberry32 } from "../render/rng";
 import { drawStickerLayer } from "../render/media/stickers";
 import { captionSink, lastWord, panelSeed } from "./util";
@@ -277,8 +277,9 @@ function renderCollage(ctx: Ctx, spec: Spec, alt: boolean): void {
   }
 
   // Giant wordmark in ink on the paper (skipped on the media layout, where
-  // the screenshot itself is the ground and type sits over a scrim).
-  if (!mediaGround) {
+  // the screenshot itself is the ground and type sits over a scrim; also
+  // skipped on single panels, where it crops to stray letter fragments).
+  if (!mediaGround && (spec.panelCount ?? 1) > 1) {
     drawWordmarkInk(ctx, spec, ink, alt ? 0.14 : 0.09, height * (alt ? 0.46 : 0.5));
   }
 
@@ -415,7 +416,13 @@ function renderCollage(ctx: Ctx, spec: Spec, alt: boolean): void {
         spec,
         alt
           ? { emphasis: lastWord(headlineText), chip: true, chipRotate: -5 }
-          : { emphasis: lastWord(headlineText), emphasisFamily: FONT_FRAUNCES_ITALIC },
+          : {
+              emphasis: lastWord(headlineText),
+              emphasisFamily: FONT_FRAUNCES_ITALIC,
+              // The shared fallback guards against theme.bg, but this ground
+              // is paper: guard against it so a yellow accent stays legible.
+              emphasisColour: ensureContrast(theme.accent, ground, 3),
+            },
         headColor,
       ),
       fxScale: s,

@@ -144,7 +144,7 @@ async function openPage({ injectEndpoint }) {
     });
   }
 
-  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  await cdp.send("Page.navigate", { url: URL + "build" });
   await sleep(3000);
   return cdp;
 }

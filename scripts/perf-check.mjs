@@ -373,7 +373,7 @@ try {
   await cdp.send("DOM.enable");
   await cdp.send("HeapProfiler.enable");
   await cdp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: DOWNLOAD_DIR });
-  await cdp.send("Page.navigate", { url: URL + "#/build" });
+  await cdp.send("Page.navigate", { url: URL + "build" });
   await sleep(3000);
 
   // ------------------------------------------------------------- cold first result

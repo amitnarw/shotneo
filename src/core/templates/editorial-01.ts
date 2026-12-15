@@ -84,7 +84,8 @@ export const editorial01: TemplateMeta = {
       },
       (g) => {
         // Giant serif wordmark behind the plate (Batch 1), whisper contrast.
-        if (g.media && g.kind !== "media") {
+        // Set context only (panelCount > 1): singles crop it to fragments.
+        if (g.media && g.kind !== "media" && (spec.panelCount ?? 1) > 1) {
           drawWordmark(ctx, spec, {
             alpha: 0.1,
             centerY: g.media.y + g.media.h * 0.55,

@@ -74,8 +74,9 @@ function renderBurst(ctx: Parameters<TemplateMeta["render"]>[0], spec: Parameter
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Giant wordmark behind the rays/device (never on the media layout).
-  if (spec.layout !== "media") {
+  // Giant wordmark behind the rays/device (never on the media layout, and
+  // only in set context — on a single panel it crops to stray fragments).
+  if (spec.layout !== "media" && (spec.panelCount ?? 1) > 1) {
     drawWordmark(ctx, spec, { alpha: bleed ? 0.1 : 0.08, centerY: cy });
   }
 
