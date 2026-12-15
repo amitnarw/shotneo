@@ -23,6 +23,7 @@ import { Link } from "react-router";
 import LandingFooter from "./components/LandingFooter";
 import LandingScaling from "./components/LandingScaling";
 import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
+import LandingTransform from "./components/LandingTransform";
 
 export const THEME_KEY = "shotneo.ui.theme";
 
@@ -873,6 +874,11 @@ export default function LandingScreen() {
           ))}
         </div>
       </div>
+
+      {/* Raw → Play Store transformation fan: plain phone screenshots on
+          the left becoming finished Google Play renders on the right,
+          under the reference-style headline + CTA. */}
+      <LandingTransform />
 
       {/* Templates showcase: full-bleed mosaic (outside .container so the
           outer cards crop at the viewport edges like the reference). */}

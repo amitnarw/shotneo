@@ -5,6 +5,7 @@
  *
  *   npx tsx scripts/make-landing-assets.ts          (every template)
  *   npx tsx scripts/make-landing-assets.ts burst-01 (only those tiles)
+ *   npx tsx scripts/make-landing-assets.ts --transform (raw→Play fan WebPs)
  *
  * Node canvas writes colour-type 6 (alpha); these are decorative previews only,
  * never store uploads (the browser export asserts colour type 2).
@@ -316,6 +317,329 @@ function fakeScreenshot(): Drawable {
   return canvas as unknown as Drawable;
 }
 
+/** Shared chrome for the extra raw demo screens (Insights / Profile),
+ *  matching fakeScreenshot's palette and geometry. */
+function fakeScreenChrome(ctx: Ctx, activeTab: number) {
+  const w = 952;
+  const h = 2064;
+  const INK = "#f5f7fa";
+  const MUTED = "#9aa3b2";
+  const LINE = "#262e40";
+  const ACCENT = "#ffc700";
+
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#0d1017");
+  bg.addColorStop(1, "#090b0f");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Status bar
+  ctx.fillStyle = INK;
+  ctx.font = "600 34px Inter, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("9:41", 64, 108);
+  for (let i = 0; i < 4; i++) ctx.fillRect(w - 216 + i * 18, 96 - i * 6, 10, 14 + i * 6);
+  ctx.strokeStyle = MUTED;
+  ctx.lineWidth = 3;
+  roundRect(ctx, w - 128, 82, 52, 26, 8);
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  roundRect(ctx, w - 122, 88, 36, 14, 4);
+  ctx.fill();
+
+  // Tab bar (labels only — glyphs would be noise at fan size)
+  const top = h - 168;
+  ctx.fillStyle = "#0c0e13";
+  ctx.fillRect(0, top, w, 168);
+  ctx.fillStyle = LINE;
+  ctx.fillRect(0, top, w, 2);
+  ctx.font = "600 27px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ["Home", "Insights", "Card", "You"].forEach((label, i) => {
+    ctx.fillStyle = i === activeTab ? ACCENT : "#5b6474";
+    ctx.fillText(label, 150 + i * 217, top + 126);
+  });
+  ctx.textAlign = "left";
+}
+
+function fakeHeader(ctx: Ctx, title: string, sub: string) {
+  ctx.fillStyle = "#f5f7fa";
+  ctx.font = "700 72px Inter, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(title, 48, 246);
+  ctx.fillStyle = "#9aa3b2";
+  ctx.font = "400 38px Inter, sans-serif";
+  ctx.fillText(sub, 48, 302);
+}
+
+/** The Insights screen, matching src/app/sample.ts (sampleInsights). */
+function fakeInsightsScreenshot(): Drawable {
+  const w = 952;
+  const canvas = createCanvas(w, 2064);
+  const ctx = canvas.getContext("2d") as unknown as Ctx;
+  const INK = "#f5f7fa";
+  const MUTED = "#9aa3b2";
+  const SURFACE = "#151923";
+  const SURFACE_2 = "#1c2230";
+  const LINE = "#262e40";
+  const ACCENT = "#ffc700";
+  const POSITIVE = "#34d399";
+  fakeScreenChrome(ctx, 1);
+  fakeHeader(ctx, "Insights", "Where the money went in June");
+
+  ctx.fillStyle = SURFACE;
+  roundRect(ctx, 48, 336, w - 96, 300, 40);
+  ctx.fill();
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = MUTED;
+  ctx.font = "400 34px Inter, sans-serif";
+  ctx.fillText("Spent in June", 92, 418);
+  ctx.fillStyle = INK;
+  ctx.font = "800 92px Inter, sans-serif";
+  ctx.fillText("$2,184", 92, 528);
+  ctx.fillStyle = POSITIVE;
+  ctx.font = "600 32px Inter, sans-serif";
+  ctx.fillText("12% less than May", 92, 588);
+
+  const cats: Array<[string, string, number, string]> = [
+    ["Groceries", "$612", 0.82, ACCENT],
+    ["Bills & utilities", "$510", 0.68, "#5b6474"],
+    ["Dining out", "$348", 0.46, "#5b6474"],
+    ["Transport", "$290", 0.38, "#5b6474"],
+  ];
+  let y = 756;
+  for (const [label, amount, frac, color] of cats) {
+    ctx.fillStyle = INK;
+    ctx.font = "600 38px Inter, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(label, 48, y);
+    ctx.fillStyle = MUTED;
+    ctx.font = "500 36px Inter, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(amount, w - 48, y);
+    ctx.textAlign = "left";
+    ctx.fillStyle = SURFACE_2;
+    roundRect(ctx, 48, y + 26, w - 96, 22, 11);
+    ctx.fill();
+    ctx.fillStyle = color;
+    roundRect(ctx, 48, y + 26, (w - 96) * frac, 22, 11);
+    ctx.fill();
+    y += 150;
+  }
+
+  const cards: Array<[string, string, string]> = [
+    ["Saved this month", "$940", "+18%"],
+    ["Top category", "Groceries", "$612"],
+  ];
+  cards.forEach(([label, value, delta], i) => {
+    const x = 48 + i * ((w - 96) / 2 + 24);
+    const wCard = (w - 144) / 2;
+    ctx.fillStyle = SURFACE;
+    roundRect(ctx, x, y + 36, wCard, 220, 32);
+    ctx.fill();
+    ctx.fillStyle = MUTED;
+    ctx.font = "400 31px Inter, sans-serif";
+    ctx.fillText(label, x + 36, y + 108);
+    ctx.fillStyle = INK;
+    ctx.font = "700 52px Inter, sans-serif";
+    ctx.fillText(value, x + 36, y + 176);
+    ctx.fillStyle = i === 0 ? POSITIVE : MUTED;
+    ctx.font = "600 30px Inter, sans-serif";
+    ctx.fillText(delta, x + 36, y + 222);
+  });
+  return canvas as unknown as Drawable;
+}
+
+/** The Profile screen, matching src/app/sample.ts (sampleProfile). */
+function fakeProfileScreenshot(): Drawable {
+  const w = 952;
+  const canvas = createCanvas(w, 2064);
+  const ctx = canvas.getContext("2d") as unknown as Ctx;
+  const INK = "#f5f7fa";
+  const MUTED = "#9aa3b2";
+  const SURFACE = "#151923";
+  const LINE = "#262e40";
+  const ACCENT = "#ffc700";
+  fakeScreenChrome(ctx, 3);
+  fakeHeader(ctx, "Account", "Alex Morgan · since March 2024");
+
+  ctx.fillStyle = ACCENT;
+  ctx.beginPath();
+  ctx.arc(w / 2, 550, 100, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#141005";
+  ctx.font = "800 88px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("A", w / 2, 582);
+  ctx.fillStyle = INK;
+  ctx.font = "700 48px Inter, sans-serif";
+  ctx.fillText("Alex Morgan", w / 2, 730);
+  ctx.fillStyle = MUTED;
+  ctx.font = "400 34px Inter, sans-serif";
+  ctx.fillText("alex@example.com", w / 2, 780);
+  ctx.textAlign = "left";
+
+  const rows: Array<[string, string]> = [
+    ["Notifications", "Daily at 8:00"],
+    ["Appearance", "Dark"],
+    ["Card", "•• 4821"],
+    ["Export data", "CSV"],
+  ];
+  const y = 856;
+  ctx.fillStyle = SURFACE;
+  roundRect(ctx, 48, y, w - 96, rows.length * 128, 32);
+  ctx.fill();
+  rows.forEach(([label, value], i) => {
+    const rowY = y + i * 128;
+    ctx.fillStyle = INK;
+    ctx.font = "500 38px Inter, sans-serif";
+    ctx.fillText(label, 88, rowY + 80);
+    ctx.fillStyle = MUTED;
+    ctx.font = "400 34px Inter, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(value, w - 150, rowY + 80);
+    ctx.fillText("›", w - 92, rowY + 82);
+    ctx.textAlign = "left";
+    if (i < rows.length - 1) {
+      ctx.fillStyle = LINE;
+      ctx.fillRect(88, rowY + 127, w - 176, 2);
+    }
+  });
+
+  const btnY = y + rows.length * 128 + 56;
+  ctx.fillStyle = ACCENT;
+  roundRect(ctx, 48, btnY, w - 96, 104, 28);
+  ctx.fill();
+  ctx.fillStyle = "#141005";
+  ctx.font = "700 40px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Add a card", w / 2, btnY + 68);
+  ctx.textAlign = "left";
+  return canvas as unknown as Drawable;
+}
+
+/** Simple list screen for the extra transform raw captures: header, hero
+ *  stat card, then labelled rows. */
+function fakeRowsScreenshot(opts: {
+  tab: number;
+  title: string;
+  sub: string;
+  heroLabel: string;
+  heroValue: string;
+  heroDelta: string;
+  rows: Array<[string, string]>;
+}): Drawable {
+  const w = 952;
+  const canvas = createCanvas(w, 2064);
+  const ctx = canvas.getContext("2d") as unknown as Ctx;
+  const INK = "#f5f7fa";
+  const MUTED = "#9aa3b2";
+  const SURFACE = "#151923";
+  const LINE = "#262e40";
+  const POSITIVE = "#34d399";
+  fakeScreenChrome(ctx, opts.tab);
+  fakeHeader(ctx, opts.title, opts.sub);
+
+  ctx.fillStyle = SURFACE;
+  roundRect(ctx, 48, 336, w - 96, 290, 40);
+  ctx.fill();
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = MUTED;
+  ctx.font = "400 34px Inter, sans-serif";
+  ctx.fillText(opts.heroLabel, 92, 418);
+  ctx.fillStyle = INK;
+  ctx.font = "800 84px Inter, sans-serif";
+  ctx.fillText(opts.heroValue, 92, 522);
+  ctx.fillStyle = POSITIVE;
+  ctx.font = "600 32px Inter, sans-serif";
+  ctx.fillText(opts.heroDelta, 92, 578);
+
+  const y = 690;
+  ctx.fillStyle = SURFACE;
+  roundRect(ctx, 48, y, w - 96, opts.rows.length * 128, 32);
+  ctx.fill();
+  opts.rows.forEach(([label, value], i) => {
+    const rowY = y + i * 128;
+    ctx.fillStyle = INK;
+    ctx.font = "500 38px Inter, sans-serif";
+    ctx.fillText(label, 88, rowY + 80);
+    ctx.fillStyle = MUTED;
+    ctx.textAlign = "right";
+    ctx.fillText(value, w - 88, rowY + 80);
+    ctx.textAlign = "left";
+    if (i < opts.rows.length - 1) {
+      ctx.fillStyle = LINE;
+      ctx.fillRect(88, rowY + 127, w - 176, 2);
+    }
+  });
+  return canvas as unknown as Drawable;
+}
+
+/** Bar-list screen for the budget transform capture (Insights-style bars). */
+function fakeBarsScreenshot(opts: {
+  tab: number;
+  title: string;
+  sub: string;
+  heroLabel: string;
+  heroValue: string;
+  heroDelta: string;
+  bars: Array<[string, string, number]>;
+}): Drawable {
+  const w = 952;
+  const canvas = createCanvas(w, 2064);
+  const ctx = canvas.getContext("2d") as unknown as Ctx;
+  const INK = "#f5f7fa";
+  const MUTED = "#9aa3b2";
+  const SURFACE = "#151923";
+  const SURFACE_2 = "#1c2230";
+  const LINE = "#262e40";
+  const ACCENT = "#ffc700";
+  const POSITIVE = "#34d399";
+  fakeScreenChrome(ctx, opts.tab);
+  fakeHeader(ctx, opts.title, opts.sub);
+
+  ctx.fillStyle = SURFACE;
+  roundRect(ctx, 48, 336, w - 96, 290, 40);
+  ctx.fill();
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = MUTED;
+  ctx.font = "400 34px Inter, sans-serif";
+  ctx.fillText(opts.heroLabel, 92, 418);
+  ctx.fillStyle = INK;
+  ctx.font = "800 84px Inter, sans-serif";
+  ctx.fillText(opts.heroValue, 92, 522);
+  ctx.fillStyle = POSITIVE;
+  ctx.font = "600 32px Inter, sans-serif";
+  ctx.fillText(opts.heroDelta, 92, 578);
+
+  let y = 730;
+  for (const [i, [label, amount, frac]] of opts.bars.entries()) {
+    ctx.fillStyle = INK;
+    ctx.font = "600 38px Inter, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(label, 48, y);
+    ctx.fillStyle = MUTED;
+    ctx.font = "500 36px Inter, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(amount, w - 48, y);
+    ctx.textAlign = "left";
+    ctx.fillStyle = SURFACE_2;
+    roundRect(ctx, 48, y + 26, w - 96, 22, 11);
+    ctx.fill();
+    ctx.fillStyle = i === 0 ? ACCENT : "#5b6474";
+    roundRect(ctx, 48, y + 26, (w - 96) * frac, 22, 11);
+    ctx.fill();
+    y += 160;
+  }
+  return canvas as unknown as Drawable;
+}
+
 const FEATURED_HEADLINES: Record<string, [string, string]> = {
   "minimal-01": ["Money, made clear", "See every dollar in one place."],
   "editorial-01": ["Your money, front and centre", "Balance, spending and savings."],
@@ -396,6 +720,8 @@ interface FanRenderOptions {
   ground?: string;
   theme?: Partial<Theme>;
   copy?: [string, string];
+  /** Screenshot to embed instead of the default home screen (transform pairs). */
+  screenshot?: Drawable;
 }
 
 async function renderTemplate(
@@ -419,7 +745,7 @@ async function renderTemplate(
     subhead,
     // Demo app name for the giant wordmark layer on flagship templates.
     wordmark: "Northstar",
-    screenshot: fakeScreenshot(),
+    screenshot: fan?.screenshot ?? fakeScreenshot(),
     palette: paletteOverride ?? palette,
     theme: { ...themeFromPalette(paletteOverride ?? palette, "dark"), ...(fan?.theme ?? {}) },
     seed: 11,
@@ -441,6 +767,122 @@ async function renderTemplate(
 }
 
 async function main() {
+// Transform mode (`--transform`): the animated raw→Play conveyor. Seven
+// matched pairs: each raw capture is embedded in its own finished template
+// render (real 1080×1920, downscaled to 540×960 WebP), so the landing card
+// can crossfade raw → finished as it passes the centre beam. Order here is
+// the fan's initial left→right order. Into public/landing/transform/.
+if (process.argv.includes("--transform")) {
+  const dir = join(OUT, "transform");
+  mkdirSync(dir, { recursive: true });
+  const pairDefs: Array<{
+    raw: string;
+    shot: Drawable;
+    id: string;
+    palette?: string[];
+    copy?: [string, string];
+  }> = [
+    {
+      raw: "raw-budget",
+      shot: fakeBarsScreenshot({
+        tab: 1,
+        title: "Budget",
+        sub: "June, across every account",
+        heroLabel: "Left to spend",
+        heroValue: "$1,800",
+        heroDelta: "of $3,200 planned",
+        bars: [
+          ["Housing", "$1,400", 0.88],
+          ["Dining out", "$348", 0.46],
+          ["Transport", "$290", 0.38],
+          ["Fun", "$160", 0.21],
+        ],
+      }),
+      id: "dark-01",
+    },
+    {
+      raw: "raw-card",
+      shot: fakeRowsScreenshot({
+        tab: 2,
+        title: "Card",
+        sub: "Northstar debit · ••4821",
+        heroLabel: "Available balance",
+        heroValue: "$2,140",
+        heroDelta: "$860 left of $3,000 limit",
+        rows: [
+          ["Card limit", "$3,000"],
+          ["PIN", "Change ›"],
+          ["Freeze card", "Off"],
+          ["Replacement", "Order new ›"],
+        ],
+      }),
+      id: "editorial-01",
+    },
+    {
+      raw: "raw-goals",
+      shot: fakeRowsScreenshot({
+        tab: 0,
+        title: "Goals",
+        sub: "Saving on autopilot",
+        heroLabel: "Trip to Kyoto",
+        heroValue: "$1,240 of $2,000",
+        heroDelta: "62% there — on track",
+        rows: [
+          ["Flights", "$640"],
+          ["Hotel", "$380"],
+          ["Food budget", "$220"],
+          ["Kyoto rail pass", "$95"],
+        ],
+      }),
+      id: "tint-01",
+      copy: ["Every dollar, accounted for", "Balance, spending and savings."],
+    },
+    { raw: "raw-today", shot: fakeScreenshot(), id: "bold-01" },
+    { raw: "raw-insights", shot: fakeInsightsScreenshot(), id: "signal-01" },
+    { raw: "raw-profile", shot: fakeProfileScreenshot(), id: "pop-01" },
+    {
+      raw: "raw-activity",
+      shot: fakeRowsScreenshot({
+        tab: 0,
+        title: "Activity",
+        sub: "This week, all accounts",
+        heroLabel: "Spent this week",
+        heroValue: "$486.20",
+        heroDelta: "8% less than last week",
+        rows: [
+          ["Blue Bottle Coffee", "-$6.50"],
+          ["Salary — Acme Inc", "+$4,200.00"],
+          ["Whole Foods", "-$82.14"],
+          ["Metro transit", "-$12.00"],
+        ],
+      }),
+      id: "bubble-01",
+    },
+  ];
+  for (const def of pairDefs) {
+    const rawCanvas = createCanvas(540, 1170);
+    const rawCtx = rawCanvas.getContext("2d");
+    rawCtx.drawImage(def.shot as never, 0, 0, 540, 1170);
+    const rawBuf = rawCanvas.toBuffer("image/webp");
+    writeFileSync(join(dir, `${def.raw}.webp`), rawBuf);
+    console.log(`transform/${def.raw}.webp ${(rawBuf.length / 1024).toFixed(0)} KB`);
+
+    const slot = FAN_SLOTS.find((s) => s.id === def.id);
+    const full = await renderTemplate(def.id, 1080, 1920, slot?.palette ?? def.palette, {
+      ground: slot?.ground,
+      theme: slot?.theme,
+      copy: def.copy ?? slot?.copy,
+      screenshot: def.shot,
+    });
+    const canvas = createCanvas(540, 960);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(full as never, 0, 0, 540, 960);
+    const buf = canvas.toBuffer("image/webp");
+    writeFileSync(join(dir, `play-${def.id}.webp`), buf);
+    console.log(`transform/play-${def.id}.webp ${(buf.length / 1024).toFixed(0)} KB`);
+  }
+  return;
+}
 // Fan mode (`--fan`): render only the five hero-fan cards at 2x in their
 // slot colours (see FAN_SLOTS), into public/landing/fan/.
 if (process.argv.includes("--fan")) {

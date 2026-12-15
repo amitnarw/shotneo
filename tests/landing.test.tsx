@@ -11,6 +11,7 @@ import LandingScreen, {
   launchWhirlOffset,
 } from "../src/app/LandingScreen";
 import { SHOWCASE_TEMPLATE_COUNT } from "../src/app/components/LandingShowcase";
+import { TRANSFORM_PAIRS } from "../src/app/components/LandingTransform";
 import { TEMPLATES } from "../src/core/templates/registry";
 
 /**
@@ -118,6 +119,48 @@ describe("landing screen", () => {
     expect(html).toContain("/landing/fan/bold-01.png");
     expect(html).toContain("/landing/fan/pop-01.png");
     expect(html).not.toContain("data:");
+  });
+
+  it("renders the raw-to-Play conveyor before the showcase", () => {
+    // Seven matched pairs: every card carries the raw capture and the
+    // finished render built from that same screen, in conveyor order.
+    expect(TRANSFORM_PAIRS).toHaveLength(7);
+    expect(TRANSFORM_PAIRS.map((p) => p.id)).toEqual([
+      "dark-01",
+      "editorial-01",
+      "tint-01",
+      "bold-01",
+      "signal-01",
+      "pop-01",
+      "bubble-01",
+    ]);
+    for (const pair of TRANSFORM_PAIRS) {
+      expect(pair.rawSrc).toContain("/landing/transform/raw-");
+      expect(pair.playSrc).toContain("/landing/transform/play-");
+      expect(pair.rawSrc).not.toBe(pair.playSrc);
+    }
+    expect(html).toContain('id="raw-to-play"');
+    expect(html).toMatch(/From raw screenshots/);
+    expect(html).toMatch(/<em>Play Store<\/em> ready\./);
+    expect(html).toContain("Make Play screenshots");
+    for (const title of ["Raw shots in", "Store design, applied", "Sized for Google Play"]) {
+      expect(html).toContain(title);
+    }
+    // The band sits between the icon rail and the templates showcase, and
+    // serves exactly the fourteen paired WebPs (no inline data, no labels).
+    const bandHtml = html.slice(
+      html.indexOf('id="raw-to-play"'),
+      html.indexOf('id="templates"'),
+    );
+    expect(bandHtml.length).toBeGreaterThan(0);
+    const srcs = bandHtml.match(/\/landing\/transform\/(?:raw|play)-[a-z0-9-]+\.webp/g) ?? [];
+    expect(srcs).toHaveLength(14);
+    expect(new Set(srcs).size).toBe(14);
+    expect(bandHtml).toContain("t-slot-3");
+    expect(bandHtml).toContain("is-play");
+    expect(bandHtml).not.toContain("PLAY STORE ·");
+    expect(bandHtml).not.toContain("data:");
+    expect(html.indexOf('id="raw-to-play"')).toBeLessThan(html.indexOf('id="templates"'));
   });
 
   it("showcases the template library in the second section", () => {

@@ -3540,6 +3540,311 @@ main:has(.landing) .sponsor-slot {
   }
 }
 
+/* Raw → Play Store conveyor band (owner reference: full-bleed black field
+   in both themes, light-weight headline, small outlined pill, curved fan
+   of portrait cards shrinking toward a lime centre beam, three small
+   feature columns). Seven absolutely-positioned slots on a 3-pitch grid
+   around the centre; the React conveyor rotates slot classes one step
+   right per cycle (transform transitions glide the cards), and the card
+   entering the centre slot crossfades raw → finished as it crosses the
+   beam. Cards at slots 2–3 sit in the beam's dim/green zone. */
+.transform-band {
+  --tf-fg: #ffffff;
+  --tf-muted: #9c9c9c;
+  --tf-beam: #a3e635;
+  --tf-glow: rgba(150, 220, 60, 0.44);
+  --t-card-w: clamp(230px, 25vw, 360px);
+  --t-pitch: clamp(115px, 12vw, 185px);
+  position: relative;
+  padding: 104px 0 78px;
+  overflow-x: clip;
+  background: #050505;
+  color: var(--tf-fg);
+}
+
+.transform-inner {
+  padding-inline: 24px;
+}
+
+.transform-head {
+  text-align: center;
+}
+
+.transform-band .transform-title {
+  margin: 0;
+  font-size: clamp(34px, 4vw, 54px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--tf-fg);
+  text-wrap: balance;
+}
+
+.transform-title span {
+  display: block;
+}
+
+.transform-title em {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.transform-sub {
+  margin: 18px auto 0;
+  max-width: 560px;
+  font-size: clamp(15px, 1.25vw, 17.5px);
+  line-height: 1.5;
+  color: var(--tf-muted);
+}
+
+.transform-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin-top: 26px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #0b0b0b;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 242, 100, 0.55),
+    0 12px 32px rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.transform-cta:hover {
+  transform: translateY(-1px);
+  border-color: rgba(190, 242, 100, 0.65);
+}
+
+.transform-cta:focus-visible {
+  outline: 2px solid var(--tf-beam);
+  outline-offset: 3px;
+}
+
+.transform-stage {
+  position: relative;
+  height: calc(var(--t-card-w) * 1.82);
+  margin-top: 44px;
+}
+
+.transform-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(1100px, 96vw);
+  height: 92%;
+  background: radial-gradient(
+    ellipse 55% 60% at 50% 45%,
+    var(--tf-glow) 0%,
+    rgba(120, 200, 60, 0.12) 45%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.transform-fan {
+  position: absolute;
+  inset: 0;
+  /* Perspective on the fan (not preserve-3d) so slot z-index still layers
+     the centre card in front of its neighbours. */
+  perspective: 1300px;
+}
+
+.t-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--t-card-w);
+  aspect-ratio: 9 / 16;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0c0c0c;
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transform:
+    translate(calc(-50% + var(--tx, 0px)), -50%)
+    translateY(var(--arc, 0px))
+    rotateY(var(--ry, 0deg))
+    scale(var(--sc, 1));
+  transition:
+    transform 1.15s cubic-bezier(0.6, 0.05, 0.25, 1),
+    filter 1.15s ease,
+    opacity 0.55s ease;
+  will-change: transform;
+}
+
+.t-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Raw capture: plain desaturated screen. The finished render crossfades
+   in (delayed to mid-glide, as the card crosses the beam) on .is-play. */
+.t-img--raw {
+  filter: grayscale(1) brightness(0.82) contrast(0.96);
+  opacity: 1;
+  transition: opacity 0.6s ease 0.5s;
+}
+
+.t-img--play {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.5s;
+}
+
+.t-card.is-play .t-img--raw {
+  opacity: 0;
+}
+
+.t-card.is-play .t-img--play {
+  opacity: 1;
+}
+
+/* The wrapping card teleports from the right edge to slot 0 invisible,
+   then fades in as a fresh raw screenshot. */
+.t-card--wrap {
+  opacity: 0;
+  transition: none;
+}
+
+.t-card--wrap img {
+  transition: none;
+}
+
+.t-card--enter {
+  opacity: 1;
+}
+
+/* Slots: centre (3) smallest and front-most; outer slots larger, angled
+   away, and cropped by the viewport. Slots 2–3 sit in the beam's dim
+   green zone; leaving it (3 → 4) brightens into full colour. */
+.t-slot-0 { --tx: calc(var(--t-pitch) * -3); --ry: 30deg; --sc: 1.08; --arc: -12px; z-index: 4; }
+.t-slot-1 { --tx: calc(var(--t-pitch) * -2); --ry: 20deg; --sc: 0.94; --arc: -6px; z-index: 6; }
+.t-slot-2 { --tx: calc(var(--t-pitch) * -1); --ry: 11deg; --sc: 0.8; --arc: -2px; z-index: 8; filter: saturate(0.55) brightness(0.82); }
+.t-slot-3 { --tx: 0px; --ry: 0deg; --sc: 0.68; --arc: 0px; z-index: 10; filter: saturate(0.55) brightness(0.82); }
+.t-slot-4 { --tx: var(--t-pitch); --ry: -11deg; --sc: 0.8; --arc: -2px; z-index: 8; }
+.t-slot-5 { --tx: calc(var(--t-pitch) * 2); --ry: -20deg; --sc: 0.94; --arc: -6px; z-index: 6; }
+.t-slot-6 { --tx: calc(var(--t-pitch) * 3); --ry: -30deg; --sc: 1.08; --arc: -12px; z-index: 4; }
+
+.transform-beam {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  bottom: 8%;
+  z-index: 20;
+  width: 3px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--tf-beam) 18%,
+    var(--tf-beam) 82%,
+    transparent
+  );
+  box-shadow:
+    0 0 18px 3px rgba(163, 230, 53, 0.55),
+    0 0 60px 12px rgba(163, 230, 53, 0.18);
+  pointer-events: none;
+  animation: transform-beam-pulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes transform-beam-pulse {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+.transform-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  max-width: 1060px;
+  margin: 34px auto 0;
+  text-align: center;
+}
+
+.transform-feature {
+  position: relative;
+  padding-inline: 28px;
+}
+
+.transform-feature:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.transform-feature h3 {
+  margin: 0 0 7px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tf-fg);
+}
+
+.transform-feature p {
+  margin: 0 auto;
+  max-width: 30ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #8f8f8f;
+}
+
+@media (max-width: 760px) {
+  .transform-band {
+    --t-card-w: clamp(185px, 57vw, 270px);
+    --t-pitch: clamp(80px, 26vw, 115px);
+    padding: 76px 0 60px;
+  }
+
+  .transform-stage {
+    margin-top: 30px;
+  }
+
+  .transform-features {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 28px;
+  }
+
+  .transform-feature {
+    padding-inline: 0;
+  }
+
+  .transform-feature:not(:first-child)::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transform-beam {
+    animation: none;
+  }
+
+  .t-card,
+  .t-img,
+  .transform-cta {
+    transition: none;
+  }
+}
+
 .landing section[id] {
   scroll-margin-top: 80px;
 }
