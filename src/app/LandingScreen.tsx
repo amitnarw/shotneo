@@ -370,9 +370,9 @@ function AppleLogo() {
   );
 }
 
-/** The quiet rail under the hero — marks and icons only, no visible text.
- *  `label` is the hover title and the screen-reader sentence below the
- *  hero; every claim is also made in full elsewhere on the page. */
+/** The crossed-tape marquee under the hero: each entry is an icon chip
+ *  plus its mono label on the front tape, and the label alone on the back
+ *  tape. The screen-reader sentence below the hero says the same thing. */
 const ICON_RAIL: Array<{ label: string; icon: ReactNode }> = [
   { label: "App Store", icon: <AppleLogo /> },
   {
@@ -402,9 +402,10 @@ const ICON_RAIL: Array<{ label: string; icon: ReactNode }> = [
   },
 ];
 
-/** Repeats of ICON_RAIL inside each loop half. Four keeps a half wider
- *  than any viewport, so the -50% loop never shows an empty stretch. */
-const ICON_RAIL_REPEATS = 4;
+/** Repeats of ICON_RAIL inside each loop half. With labels, three keep a
+ *  half (~4,500px) wider than the tilted tape on any common viewport, so
+ *  the -50% loop never shows an empty stretch. */
+const ICON_RAIL_REPEATS = 3;
 
 export default function LandingScreen() {
   const rootRef = useRef<HTMLElement | null>(null);
@@ -604,11 +605,56 @@ export default function LandingScreen() {
       lenis.on("scroll", onScroll);
 
       const ctx = gsap.context(() => {
-        // Intro: the card fan rises first, then type, then small chrome.
-        // ~1.4s total, transform/opacity only.
+        // Intro: the card fan flies in first, then type, then small chrome.
         const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+        // Hero cards: the left pair sweeps in from the left edge, the right
+        // pair from the right, the centre card rises from below. Each card
+        // travels stretched along its motion and leaning back against it,
+        // then lands with a jelly wobble: squash/stretch and skew settle on
+        // an elastic ease that overshoots 1 a few times before resting.
+        // Driven through CSS variables (see .hero-fan figure in styles.css)
+        // so the cards' responsive calc() transforms are never overwritten.
+        // [selector, direction (-1 left, 1 right, 0 below), start time]
+        const fanEntrances: Array<[string, -1 | 0 | 1, number]> = [
+          [".fan-c0", 0, 0],
+          [".fan-c1", -1, 0.1],
+          [".fan-c2", 1, 0.1],
+          [".fan-c3", -1, 0.2],
+          [".fan-c4", 1, 0.2],
+        ];
+        for (const [selector, dir, at] of fanEntrances) {
+          const card = root.querySelector<HTMLElement>(selector);
+          if (!card) continue;
+          gsap.set(card, {
+            opacity: 0,
+            "--in-x": `${dir * 70}vw`,
+            "--in-y": dir === 0 ? "38vh" : "6vh",
+            // Stretched along the travel direction (vertical for the riser).
+            "--j-sx": dir === 0 ? 0.9 : 1.16,
+            "--j-sy": dir === 0 ? 1.14 : 0.88,
+            // Top trails the motion: a card moving right leans its top left.
+            "--j-skew": `${dir * -11}deg`,
+          });
+          intro
+            .to(card, { opacity: 1, duration: 0.35, ease: "power1.out" }, at)
+            .to(card, { "--in-x": "0vw", "--in-y": "0vh", duration: 1.05, ease: "expo.out" }, at)
+            .to(
+              card,
+              {
+                "--j-sx": 1,
+                "--j-sy": 1,
+                "--j-skew": "0deg",
+                duration: 1.5,
+                ease: "elastic.out(1, 0.32)",
+              },
+              at + 0.32,
+            );
+        }
+        // Cards are parked off-screen now: lift the pre-paint hide.
+        document.documentElement.classList.remove("fan-intro");
+
         intro
-          .from(".hero-fan figure", { y: 56, opacity: 0, duration: 0.75, stagger: 0.07 }, 0)
           .from(".hero-ref h1", { y: 30, opacity: 0, duration: 0.7 }, 0.12)
           .from(".hero-eyebrow", { y: 14, opacity: 0, duration: 0.5 }, 0.24)
           .from(".hero-sub", { y: 20, opacity: 0, duration: 0.55 }, 0.34)
@@ -848,30 +894,50 @@ export default function LandingScreen() {
         </div>
       </div>
 
-      {/* Icon rail under the hero: store marks and feature icons drifting
-          past, no visible words. The sentence carries the same meaning for
-          screen readers; the icons themselves are decorative. */}
+      {/* Crossed-tape marquee under the hero: a bold brand-yellow tape
+          (icon + mono label chips, ✦ separators) tilted one way and
+          drifting left, over a quiet outline tape tilted the other way
+          drifting right, like two strips of packing tape across the seam.
+          The band's own padding is the breathing room before the next
+          section. The sentence carries the same meaning for screen
+          readers; both tapes are decorative. */}
       <div className="icon-rail">
         <span className="sr-only">
           App Store and Google Play: exact store sizes, {SHOWCASE_TEMPLATE_COUNT} templates,
           nothing uploaded, no watermark, free forever, ZIP download.
         </span>
-        <div className="icon-rail-track" aria-hidden="true">
-          {[0, 1].map((copy) => (
-            <div className="icon-rail-group" key={copy}>
-              {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
-                ICON_RAIL.map((item) => (
-                  <span
-                    className="icon-rail-item"
-                    key={`${seq}-${item.label}`}
-                    title={item.label}
-                  >
-                    {item.icon}
-                  </span>
-                )),
-              )}
-            </div>
-          ))}
+        <div className="rail-tape rail-tape-back" aria-hidden="true">
+          <div className="icon-rail-track rail-track-reverse">
+            {[0, 1].map((copy) => (
+              <div className="icon-rail-group" key={copy}>
+                {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
+                  ICON_RAIL.map((item) => (
+                    <span className="rail-word" key={`${seq}-${item.label}`}>
+                      {item.label}
+                      <span className="rail-sep">✦</span>
+                    </span>
+                  )),
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="rail-tape rail-tape-front" aria-hidden="true">
+          <div className="icon-rail-track">
+            {[0, 1].map((copy) => (
+              <div className="icon-rail-group" key={copy}>
+                {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
+                  ICON_RAIL.map((item) => (
+                    <span className="icon-rail-item" key={`${seq}-${item.label}`}>
+                      <span className="rail-icon">{item.icon}</span>
+                      {item.label}
+                      <span className="rail-sep">✦</span>
+                    </span>
+                  )),
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

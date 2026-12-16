@@ -15,7 +15,9 @@ import {
   TRANSFORM_PAIRS,
   TRANSFORM_STEP,
   transformFanGeometry,
-  transformFigureCount,
+  TRANSFORM_CAMERA,
+  TRANSFORM_FIGURES,
+  TRANSFORM_RADIUS,
   transformFigurePairIds,
   transformSplitPercent,
   transformWrapU,
@@ -158,8 +160,7 @@ describe("landing screen", () => {
     }
     expect(html).not.toContain("transform-features");
     // The band sits between the icon rail and the templates showcase. The
-    // SSR frame renders nine figures (the count grows to the viewport on
-    // the client so wraps stay off-screen), serving the fourteen paired
+    // wall carries nine figures (the wrap is past the frame edge), serving the fourteen paired
     // WebPs with cycled duplicates (no inline data, no labels).
     const bandHtml = html.slice(
       html.indexOf('id="raw-to-play"'),
@@ -171,7 +172,7 @@ describe("landing screen", () => {
     expect(new Set(srcs).size).toBe(14);
     expect(transformFigurePairIds(9)).toHaveLength(9);
     expect(transformFigurePairIds(9)[4]).toBe("bold-01");
-    expect(bandHtml.match(/t-card/g)).toHaveLength(9);
+    expect(bandHtml.match(/class="t-card"/g)).toHaveLength(9);
     expect(bandHtml).toContain("t-img--play");
     expect(bandHtml).toContain("clip-path");
     expect(bandHtml).not.toContain("t-slot-");
@@ -181,48 +182,88 @@ describe("landing screen", () => {
   });
 
   it("drifts continuously and converts at the beam", () => {
-    // Geometry is a pure function of loop coordinate u: the centre card is
-    // smallest and farthest, cards grow, come forward and angle outward.
-    const centre = transformFanGeometry(0, 230);
+    // Geometry is a pure function of loop coordinate u: cards stand on the
+    // inside of a cylinder facing its axis, so the centre card is farthest
+    // and the wall's sides swing toward the camera.
+    const centre = transformFanGeometry(0);
     expect(centre.x).toBe(0);
-    expect(centre.scale).toBeCloseTo(0.62, 6);
-    expect(centre.depth).toBe(0);
+    expect(centre.z).toBe(0);
+    expect(centre.rotateY).toBe(0);
     // The centre card sits on the beam: raw left half, play right half.
     expect(centre.split).toBeCloseTo(50, 6);
-    const left = transformFanGeometry(-1.075, 230);
-    const right = transformFanGeometry(1.075, 230);
-    const outer = transformFanGeometry(-3.225, 230);
+    const left = transformFanGeometry(-TRANSFORM_STEP);
+    const right = transformFanGeometry(TRANSFORM_STEP);
+    const outer = transformFanGeometry(-3 * TRANSFORM_STEP);
     // Neighbours are entirely on their own side of the beam.
     expect(left.split).toBe(100);
     expect(right.split).toBe(0);
+    expect(outer.split).toBe(100);
     expect(left.x).toBeCloseTo(-right.x, 6);
-    expect(left.scale).toBeCloseTo(right.scale, 6);
-    expect(left.zIndex).toBeLessThan(centre.zIndex);
-    // The fan opens away from the viewer: the centre card is on the beam
-    // plane, the outer pair sits nearer and is scaled up.
-    expect(outer.depth).toBeGreaterThan(centre.depth);
-    expect(outer.scale).toBeGreaterThan(centre.scale);
+    expect(left.z).toBeCloseTo(right.z, 6);
+    // Outer cards are nearer (painted over) and turned harder.
+    expect(outer.z).toBeGreaterThan(left.z);
+    expect(left.zIndex).toBeGreaterThan(centre.zIndex);
     // A left card turns so its inner (right) edge recedes — positive
     // rotateY — and the right side mirrors with a negative one.
     expect(left.rotateY).toBeGreaterThan(0);
     expect(right.rotateY).toBeLessThan(0);
-    // Every card stands on the same baseline, so the row's bottoms agree
-    // and the smaller centre card leaves the arc at the top.
-    const bottom = (g: ReturnType<typeof transformFanGeometry>, w: number) =>
-      g.arcY + (g.scale * w * (16 / 9)) / 2;
-    expect(bottom(centre, 230)).toBeCloseTo(bottom(outer, 230), 6);
-    expect(centre.arcY).toBeGreaterThan(outer.arcY);
-    expect(outer.arcY).toBeGreaterThanOrEqual(0);
+    expect(outer.rotateY).toBeGreaterThan(left.rotateY);
+    // Projected through the camera, the wall matches the reference's
+    // measured card edges (px from the beam in a 736px frame, centre card
+    // 96.5px wide and 131.7px tall): each card is a trapezoid, its outer edge
+    // taller than its inner one, and the heights swell smoothly outward.
+    const W = 96.5;
+    const H = 131.7;
+    const edge = (k: number, side: -1 | 1) => {
+      const g = transformFanGeometry(k * TRANSFORM_STEP);
+      const th = (-g.rotateY * Math.PI) / 180;
+      const lx = (side * 0.5);
+      const X = g.x + lx * Math.cos(th);
+      const Z = g.z + lx * Math.sin(th);
+      const s = TRANSFORM_CAMERA / (TRANSFORM_CAMERA - Z);
+      return { x: X * s * W, h: s * H };
+    };
+    const measured: Array<[number, -1 | 1, number, number]> = [
+      [0, 1, 45, 129],
+      [1, -1, 51, 130],
+      [1, 1, 147, 143],
+      [2, -1, 154, 160],
+      [2, 1, 272, 191],
+      [3, -1, 282, 181],
+    ];
+    for (const [k, side, x, h] of measured) {
+      const e = edge(k, side);
+      expect(Math.abs(e.x - x)).toBeLessThan(13);
+      expect(Math.abs(e.h - h)).toBeLessThan(14);
+    }
+    for (const k of [1, 2, 3]) {
+      expect(edge(k, 1).h).toBeGreaterThan(edge(k, -1).h);
+    }
+    // Smooth: apparent height grows monotonically and without kinks as a
+    // card travels outward across the visible frame.
+    const heights = Array.from({ length: 61 }, (_, i) => {
+      const g = transformFanGeometry((i / 20) * TRANSFORM_STEP);
+      return TRANSFORM_CAMERA / (TRANSFORM_CAMERA - g.z);
+    });
+    for (let i = 1; i < heights.length; i++) {
+      expect(heights[i]!).toBeGreaterThan(heights[i - 1]!);
+    }
+    for (let i = 1; i < heights.length - 1; i++) {
+      const curve = heights[i + 1]! - 2 * heights[i]! + heights[i - 1]!;
+      expect(curve).toBeGreaterThanOrEqual(0);
+      expect(curve).toBeLessThan(0.01);
+    }
     // Offsets grow monotonically outward (separate cards, small gaps).
-    const offsets = [-3.225, -2.15, -1.075, 0, 1.075, 2.15, 3.225].map(
-      (u) => transformFanGeometry(u, 230).x,
+    const offsets = [-3, -2, -1, 0, 1, 2, 3].map(
+      (k) => transformFanGeometry(k * TRANSFORM_STEP).x,
     );
     for (let i = 1; i < offsets.length; i++) {
       expect(offsets[i]!).toBeGreaterThan(offsets[i - 1]!);
     }
-    // The green zone dims the beam neighbours but not the outer cards.
-    expect(transformFanGeometry(0, 230).filter).toContain("sepia(1.00)");
-    expect(transformFanGeometry(3.225, 230).filter).toContain("sepia(0.00)");
+    // The olive wash takes the beam card but not its neighbours.
+    expect(transformFanGeometry(0).filter).toContain("sepia(1.00)");
+    expect(transformFanGeometry(-2 * TRANSFORM_STEP).filter).toContain("sepia(0.00)");
+    expect(transformFanGeometry(3 * TRANSFORM_STEP).filter).toContain("sepia(0.00)");
     // Wrap is seamless: just past the right edge re-enters off the left.
     expect(transformWrapU(4.3, 4.3)).toBeCloseTo(-4.3, 6);
     expect(transformWrapU(-4.3, 4.3)).toBeCloseTo(-4.3, 6);
@@ -250,7 +291,7 @@ describe("landing screen", () => {
     // A card straddling the beam mid-drift splits between its neighbours'
     // extremes, and the split sweeps monotonically as it crosses.
     const sweep = [-0.6, -0.3, 0, 0.3, 0.6].map(
-      (u) => transformFanGeometry(u * TRANSFORM_STEP, 230).split,
+      (u) => transformFanGeometry(u * TRANSFORM_STEP).split,
     );
     for (let i = 1; i < sweep.length; i++) {
       expect(sweep[i]!).toBeLessThan(sweep[i - 1]!);
@@ -259,17 +300,27 @@ describe("landing screen", () => {
     expect(sweep[sweep.length - 1]!).toBeLessThan(50);
   });
 
-  it("sizes the loop so wraps happen off-screen", () => {
-    // Odd counts (a figure on the beam), growing with the viewport.
-    expect(transformFigureCount(1440, 202)).toBe(15);
-    expect(transformFigureCount(390, 137)).toBe(9);
-    expect(transformFigureCount(320, 400)).toBe(9);
-    expect(transformFigureCount(3840, 100)).toBe(17);
-    expect(transformFigureCount(0, 0)).toBe(9);
+  it("wraps each card only once it has left the frame", () => {
+    // A card turns its back on the camera (backface hidden) at the angle
+    // where its normal stops facing it; at that moment it must already be
+    // past the frame edge (7.63 card widths wide, so ±3.82), or it would
+    // visibly vanish. The wrap at ±half the loop comes after that.
+    const facing = (th: number) =>
+      TRANSFORM_RADIUS + Math.cos(th) * (TRANSFORM_CAMERA - TRANSFORM_RADIUS);
+    const flip = Math.acos(-TRANSFORM_RADIUS / (TRANSFORM_CAMERA - TRANSFORM_RADIUS));
+    for (const lx of [-0.5, 0.5]) {
+      const X = TRANSFORM_RADIUS * Math.sin(flip) + lx * Math.cos(flip);
+      const Z = TRANSFORM_RADIUS * (1 - Math.cos(flip)) + lx * Math.sin(flip);
+      expect(Z).toBeLessThan(TRANSFORM_CAMERA);
+      expect((X * TRANSFORM_CAMERA) / (TRANSFORM_CAMERA - Z)).toBeGreaterThan(3.82);
+    }
+    const halfLoop = (TRANSFORM_FIGURES * TRANSFORM_STEP) / 2;
+    const g = transformFanGeometry(halfLoop - 1e-6);
+    expect(facing((-g.rotateY * Math.PI) / 180)).toBeLessThan(0);
     // Pairs cycle with the beam pair at the centre figure.
-    const ids = transformFigurePairIds(15);
-    expect(ids).toHaveLength(15);
-    expect(ids[7]).toBe("bold-01");
+    const ids = transformFigurePairIds(TRANSFORM_FIGURES);
+    expect(ids).toHaveLength(9);
+    expect(ids[4]).toBe("bold-01");
     expect(new Set(ids).size).toBe(7);
   });
 

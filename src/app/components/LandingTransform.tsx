@@ -20,7 +20,7 @@
  * under reduced motion or without JS (SSR renders the settled frame).
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 
@@ -91,60 +91,49 @@ const PAIR_BY_ID = new Map(TRANSFORM_PAIRS.map((p) => [p.id, p]));
 const CENTRE_PAIR_INDEX = TRANSFORM_PAIRS.findIndex((p) => p.id === "bold-01");
 
 /**
- * Continuous fan geometry. Loop coordinate u is measured in steps
- * (one step = TRANSFORM_STEP loop units, one neighbour card). Anchor
- * table is indexed by |u| / STEP (0 = centre card … 4 = the figure
- * wrapping off the far edge); everything between anchors is linearly
- * interpolated, which is what makes the drift continuous instead of
- * stepped.
+ * Fan geometry: a true curved wall, fitted to the owner's reference.
+ *
+ * Every card is a flat panel standing on the inside of a vertical
+ * cylinder and facing its axis; the camera sits in front of the wall,
+ * close enough that the wall's sides swing toward it. That one model
+ * produces everything the reference shows at once: the centre card is
+ * the smallest, each card is a trapezoid whose outer edge is taller than
+ * its inner edge, the gaps stay tight, and a card swells smoothly and
+ * ever faster as it travels outward. Nothing is interpolated between
+ * anchors: position, turn and size all fall out of one rotation.
+ *
+ * The constants were least-squares fitted to the reference's measured
+ * card edges (x and edge height of seven cards), in units of the centre
+ * card's width: camera distance 5.132, radius 1.963, 30.8° per card, card
+ * aspect 0.73 (every edge within ~8px of the reference). The CSS
+ * perspective on .transform-fan must stay at the same 5.132 widths.
+ *
+ * Loop coordinate u is measured in steps (one step = TRANSFORM_STEP loop
+ * units, one neighbour card).
  */
 export const TRANSFORM_STEP = 1.075;
 /** Loop units per second: one neighbour step every ~4.6 s. */
 const DRIFT_SPEED = TRANSFORM_STEP / 4.6;
-/** Assumed base card width for the SSR/no-JS settled frame (1440×900). */
-const SSR_CARD_W = 202;
+/** Camera distance (CSS perspective), in centre-card widths. */
+export const TRANSFORM_CAMERA = 5.132;
+/** Cylinder radius, in centre-card widths. */
+export const TRANSFORM_RADIUS = 1.963;
+/** Angle between neighbouring cards on the cylinder, radians. */
+export const TRANSFORM_PITCH = 0.5374;
+/** Figures on the wall. 9 × 30.8° puts the wrap at ±138.6°: by then a
+ *  card is beyond the frame edge (the fan is clipped to 7.63 widths, the
+ *  reference's frame) and, past 128°, faces away from the camera
+ *  (backface hidden), so the wrap is never seen. */
+export const TRANSFORM_FIGURES = 9;
 
-/* Reference fan: the centre card is the smallest and farthest away, the
-   outer pair is largest, nearest and turned hardest — the ramp is steep
-   at the ends so the cropped outer cards visibly tower. Every card
-   stands on one baseline (see the arc below), so the tops form the arc
-   rather than the whole row sinking. */
-const ANCHOR_SCALE = [0.62, 0.7, 0.8, 0.93, 1.12];
-const ANCHOR_ROTATE_Y = [0, 6, 11, 16, 22];
-/** translateZ per anchor: outer cards come toward the viewer. */
-const ANCHOR_DEPTH = [0, 20, 45, 75, 110];
-/** Black gap between neighbouring cards, as a fraction of card width. */
-const ANCHOR_GAP = 0.055;
-/** Height ÷ width of a 9:16 card. */
-const CARD_ASPECT = 16 / 9;
-
-/** Centre offsets (px from the beam) for anchors 0…4 at a given base
- *  card width: each step adds the two apparent half-widths (foreshortened
- *  by rotateY) plus the reference's small black gap. */
-export function transformAnchorOffsets(cardW: number): number[] {
-  const offsets = [0];
-  for (let k = 1; k <= 4; k++) {
-    const half = (i: number) =>
-      (ANCHOR_SCALE[i]! * cardW * Math.cos((ANCHOR_ROTATE_Y[i]! * Math.PI) / 180)) / 2;
-    offsets.push(offsets[k - 1]! + half(k - 1) + half(k) + ANCHOR_GAP * cardW);
-  }
-  return offsets;
-}
-
-function interp(a: number, values: number[]): number {
-  const clamped = Math.max(0, Math.min(values.length - 1, a));
-  const lo = Math.floor(clamped);
-  const hi = Math.min(lo + 1, values.length - 1);
-  return values[lo]! + (values[hi]! - values[lo]!) * (clamped - lo);
-}
-
-/** Weight of the beam's dim green zone: full inside ±1.6 steps of the
- *  beam (the centre card and its two neighbours), gone by ±2.6 steps. */
+/** Weight of the beam's olive wash: the card on the beam is fully
+ *  washed, easing off (smoothstep) as it moves a step away. */
 function greenWeight(signedSteps: number): number {
   const a = Math.abs(signedSteps);
-  if (a <= 1.6) return 1;
-  if (a >= 2.6) return 0;
-  return 1 - (a - 1.6) / 1.0;
+  if (a <= 0.45) return 1;
+  if (a >= 1.2) return 0;
+  const t = (a - 0.45) / 0.75;
+  return 1 - t * t * (3 - 2 * t);
 }
 
 interface FilterParams {
@@ -157,13 +146,13 @@ interface FilterParams {
 }
 
 const FILTER_RAW: FilterParams = {
-  grayscale: 1, sepia: 0, hueRotate: 0, saturate: 0, brightness: 1.18, contrast: 1.04,
+  grayscale: 1, sepia: 0, hueRotate: 0, saturate: 0, brightness: 1.06, contrast: 1.05,
 };
 const FILTER_PLAY: FilterParams = {
-  grayscale: 0, sepia: 0, hueRotate: 0, saturate: 1.12, brightness: 1, contrast: 1.02,
+  grayscale: 0, sepia: 0, hueRotate: 0, saturate: 1.05, brightness: 1, contrast: 1.02,
 };
 const FILTER_GREEN: FilterParams = {
-  grayscale: 1, sepia: 1, hueRotate: 58, saturate: 1.7, brightness: 0.56, contrast: 1.04,
+  grayscale: 1, sepia: 1, hueRotate: 50, saturate: 1.6, brightness: 0.62, contrast: 1.05,
 };
 
 function lerp(a: number, b: number, t: number): number {
@@ -191,15 +180,13 @@ function filterString(base: FilterParams, w: number): string {
  * clipped with `inset(0 0 0 P%)`, so P is the "% of card width from the
  * left edge at which the raw screenshot becomes the finished render".
  *
- * The beam is a vertical line through the stage's horizontal centre,
- * which is also the perspective origin. The card is translated to Xoff
- * from the beam, then scaled and rotateY'd about its own centre. A local
- * point x (px from the card centre, unscaled) lands at screen offset
- * Xoff + scale·x·cos(rotateY) before perspective division — and the
- * perspective denominator never matters at the beam, because the beam is
- * exactly where the numerator is zero. So the crossing solves to
- * x = -Xoff / (scale·cos(rotateY)), exact for every card at every
- * instant: the seam is always on the beam.
+ * The beam is a vertical line through the fan's horizontal centre, which
+ * is also the perspective origin. A local point x (from the card centre,
+ * unscaled) lands at world offset Xoff + scale·x·cos(rotateY) — and the
+ * perspective division never matters at the beam, because the beam is
+ * exactly where that numerator is zero. So the crossing solves to
+ * x = -Xoff / (scale·cos(rotateY)), exact at every instant. Cards turned
+ * past 90° are wholly on their own side.
  */
 export function transformSplitPercent(
   x: number,
@@ -208,72 +195,59 @@ export function transformSplitPercent(
   cardW: number,
 ): number {
   const cos = Math.cos((rotateYDeg * Math.PI) / 180);
-  if (!Number.isFinite(x) || scale <= 0 || cos <= 0.01 || cardW <= 0) return 0;
+  if (!Number.isFinite(x) || scale <= 0 || cardW <= 0) return 0;
+  if (cos <= 0.01) return x < 0 ? 100 : 0;
   const local = -x / (scale * cos);
   const pct = 50 + (100 * local) / cardW;
   return Math.max(0, Math.min(100, pct));
 }
 
 export interface FanGeometry {
+  /** Card centre offset from the beam, in centre-card widths. */
   x: number;
-  scale: number;
+  /** Card centre toward the camera, in centre-card widths (0 on the beam). */
+  z: number;
+  /** Turn so the card faces the cylinder axis (left cards positive). */
   rotateY: number;
-  depth: number;
-  arcY: number;
   zIndex: number;
   filter: string;
   /** Beam crossing on the card, % of card width (see above). */
   split: number;
 }
 
-/** Position/appearance of a card at loop coordinate u for a base card
- *  width. Pure — used for the SSR frame and every animation frame. */
-export function transformFanGeometry(u: number, cardW: number): FanGeometry {
+/** Position/appearance of a card at loop coordinate u. Pure — used for
+ *  the SSR frame and every animation frame. */
+export function transformFanGeometry(u: number): FanGeometry {
   const signedSteps = u / TRANSFORM_STEP;
-  const a = Math.abs(signedSteps);
-  const offsets = transformAnchorOffsets(cardW);
-  const anchored = Math.min(a, 4);
-  const scale = interp(anchored, ANCHOR_SCALE);
-  // Past the last anchor the row keeps travelling outward at the same
-  // pace, which carries the wrapping card clear of the viewport edge.
-  const overshoot = a > 4 ? (a - 4) * (offsets[4]! - offsets[3]!) : 0;
-  const x = Math.sign(u) * (interp(anchored, offsets) + overshoot) || 0;
-  // Inner edges recede: the fan opens away from the viewer, so a left
-  // card turns so its inner (right) edge goes back — positive rotateY —
-  // and the right side mirrors with a negative one.
-  const rotateY = -Math.sign(u) * interp(anchored, ANCHOR_ROTATE_Y);
+  const theta = signedSteps * TRANSFORM_PITCH;
+  const x = TRANSFORM_RADIUS * Math.sin(theta);
+  const z = TRANSFORM_RADIUS * (1 - Math.cos(theta));
+  const rotateY = (-theta * 180) / Math.PI || 0;
   return {
     x,
-    scale,
+    z,
     rotateY,
-    depth: interp(anchored, ANCHOR_DEPTH),
-    // Bottom-aligned: the centre card's extra room is taken above it, so
-    // the whole row stands on the beam's floor and the tops form the arc.
-    arcY: ((1 - scale) * cardW * CARD_ASPECT) / 2,
-    zIndex: 100 - Math.round(a * 10),
+    zIndex: 100 + Math.round(z * 20),
     filter: filterString(u >= 0 ? FILTER_PLAY : FILTER_RAW, greenWeight(signedSteps)),
-    split: transformSplitPercent(x, scale, rotateY, cardW),
+    split: transformSplitPercent(x, 1, rotateY, 1),
   };
+}
+
+/** CSS transform for a card: lengths are in --t-card-w, so the SSR frame
+ *  needs no measurement and the wall scales with the card at any width. */
+export function transformCardTransform(g: FanGeometry): string {
+  return (
+    `translate(-50%, -50%) ` +
+    `translate3d(calc(var(--t-card-w) * ${g.x.toFixed(4)}), 0px, ` +
+    `calc(var(--t-card-w) * ${g.z.toFixed(4)})) ` +
+    `rotateY(${g.rotateY.toFixed(2)}deg)`
+  );
 }
 
 /** Wrap a loop coordinate into [-halfLoop, halfLoop). */
 export function transformWrapU(u: number, halfLoop: number): number {
   const loop = halfLoop * 2;
   return ((((u + halfLoop) % loop) + loop) % loop) - halfLoop;
-}
-
-/**
- * Figures needed so the wrap always happens off-screen: the outermost
- * figure's centre must sit beyond the viewport edge plus a full card, so
- * a wrapping card is never visible. Always odd (a figure on the beam in
- * the settled frame), clamped 9…17. The centre pitch is the tightest
- * (0.72 of a card width), which is what the count is sized against.
- */
-export function transformFigureCount(viewportW: number, cardW: number): number {
-  if (viewportW <= 0 || cardW <= 0) return 9;
-  const pitch = 0.72 * cardW;
-  const perSide = Math.ceil((viewportW / 2 + cardW) / pitch);
-  return Math.max(9, Math.min(17, perSide * 2 + 1));
 }
 
 /** Settled-frame loop coordinate of figure i of `count` (centre = 0). */
@@ -328,36 +302,20 @@ export default function LandingTransform() {
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const phaseRef = useRef(0);
   const visibleRef = useRef(false);
-  const [count, setCount] = useState(9);
-
-  // Figure count follows the viewport so the wrap stays off-screen.
-  useIsomorphicLayoutEffect(() => {
-    const measure = () => {
-      const cardW = cardRefs.current[0]?.offsetWidth || SSR_CARD_W;
-      const vw = bandRef.current?.clientWidth || window.innerWidth;
-      const next = transformFigureCount(vw, cardW);
-      setCount((prev) => (prev === next ? prev : next));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
+  const count = TRANSFORM_FIGURES;
 
   useIsomorphicLayoutEffect(() => {
     const cards = cardRefs.current;
     if (cards.length === 0) return;
     const pairIds = transformFigurePairIds(count);
     const halfLoop = (count * TRANSFORM_STEP) / 2;
-    let cardW = cards[0]?.offsetWidth || SSR_CARD_W;
+    let cardW = cards[0]?.offsetWidth || 170;
 
     const apply = (u: number, index: number) => {
       const el = cards[index];
       if (!el) return;
-      const g = transformFanGeometry(u, cardW);
-      el.style.transform =
-        `translate(calc(-50% + ${g.x.toFixed(1)}px), -50%) ` +
-        `translateY(${g.arcY.toFixed(1)}px) translateZ(${g.depth.toFixed(1)}px) ` +
-        `rotateY(${g.rotateY.toFixed(1)}deg) scale(${g.scale.toFixed(3)})`;
+      const g = transformFanGeometry(u);
+      el.style.transform = transformCardTransform(g);
       el.style.zIndex = String(g.zIndex);
       el.style.filter = g.filter;
       const playImg = el.querySelector<HTMLImageElement>(".t-img--play");
@@ -399,27 +357,27 @@ export default function LandingTransform() {
       canvas.height = Math.max(1, Math.round(ch * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const rand = mulberry32(11);
-      const n = cw < 700 ? 24 : 50;
-      const bandHalf = Math.min(cw * 0.22, Math.max(120, cardW * 0.9));
+      const n = cw < 700 ? 26 : 56;
+      const bandHalf = Math.min(cw * 0.5, cardW * 3.2);
       particles = Array.from({ length: n }, () => ({
         baseX: cw / 2 + (rand() - 0.5) * 2 * bandHalf,
         y: fresh ? ch + rand() * 20 : rand() * ch,
-        r: 0.6 + rand() * 1.0,
+        r: 0.45 + rand() * 0.8,
         vy: 3 + rand() * 7,
         swayAmp: 4 + rand() * 10,
         swayFreq: 0.25 + rand() * 0.5,
         phase: rand() * Math.PI * 2,
-        alpha: 0.05 + rand() * 0.23,
+        alpha: 0.12 + rand() * 0.4,
       }));
     };
 
     const drawDust = (now: number, dt: number, advance: boolean) => {
       if (!ctx || !canvas || particles.length === 0) return;
-      const dark = document.documentElement.getAttribute("data-theme") === "dark";
-      const rgb = dark ? "185,235,110" : "105,145,35";
+      // The band is always the reference's black field: pale lime specks.
+      const rgb = "214,240,170";
       ctx.clearRect(0, 0, cw, ch);
-      ctx.globalCompositeOperation = dark ? "lighter" : "source-over";
-      const bandHalf = Math.min(cw * 0.22, Math.max(120, cardW * 0.9));
+      ctx.globalCompositeOperation = "lighter";
+      const bandHalf = Math.min(cw * 0.5, cardW * 3.2);
       for (const p of particles) {
         if (advance) {
           p.y -= p.vy * dt;
@@ -524,7 +482,7 @@ export default function LandingTransform() {
         >
           {pairIds.map((pairId, i) => {
             const pair = PAIR_BY_ID.get(pairId) as TransformPair;
-            const g = transformFanGeometry(transformFigureU(i, count), SSR_CARD_W);
+            const g = transformFanGeometry(transformFigureU(i, count));
             return (
               <figure
                 key={i}
@@ -532,10 +490,7 @@ export default function LandingTransform() {
                 aria-hidden={i === 0 ? true : undefined}
                 className="t-card"
                 style={{
-                  transform:
-                    `translate(calc(-50% + ${g.x.toFixed(1)}px), -50%) ` +
-                    `translateY(${g.arcY.toFixed(1)}px) translateZ(${g.depth.toFixed(1)}px) ` +
-                    `rotateY(${g.rotateY.toFixed(1)}deg) scale(${g.scale.toFixed(3)})`,
+                  transform: transformCardTransform(g),
                   zIndex: g.zIndex,
                   filter: g.filter,
                 }}
@@ -551,6 +506,10 @@ export default function LandingTransform() {
                   decoding="async"
                   draggable={false}
                 />
+                {/* Fine halftone grid over the raw capture, like the
+                    reference's monochrome cards; the play image above
+                    covers it right of the beam. */}
+                <span className="t-grid" aria-hidden="true" />
                 <img
                   className="t-img t-img--play"
                   src={pair.playSrc}
@@ -569,10 +528,7 @@ export default function LandingTransform() {
 
         <div className="transform-fx" aria-hidden="true">
           <canvas className="transform-dust" ref={canvasRef} />
-          <div className="transform-light" />
-          <div className="transform-streak" />
-          <div className="transform-floor" />
-          <div className="transform-ribs" />
+          <div className="transform-wash" />
           <div className="transform-beam" />
         </div>
       </div>
