@@ -11,7 +11,15 @@ import LandingScreen, {
   launchWhirlOffset,
 } from "../src/app/LandingScreen";
 import { SHOWCASE_TEMPLATE_COUNT } from "../src/app/components/LandingShowcase";
-import { TRANSFORM_PAIRS } from "../src/app/components/LandingTransform";
+import {
+  TRANSFORM_PAIRS,
+  TRANSFORM_STEP,
+  transformFanGeometry,
+  transformFigureCount,
+  transformFigurePairIds,
+  transformSplitPercent,
+  transformWrapU,
+} from "../src/app/components/LandingTransform";
 import { TEMPLATES } from "../src/core/templates/registry";
 
 /**
@@ -141,26 +149,128 @@ describe("landing screen", () => {
     }
     expect(html).toContain('id="raw-to-play"');
     expect(html).toMatch(/From raw screenshots/);
-    expect(html).toMatch(/<em>Play Store<\/em> ready\./);
+    expect(html).toMatch(/to Play Store ready\./);
+    expect(html).not.toContain("<em>Play Store</em>");
     expect(html).toContain("Make Play screenshots");
+    // The three feature columns under the fan are gone (owner call).
     for (const title of ["Raw shots in", "Store design, applied", "Sized for Google Play"]) {
-      expect(html).toContain(title);
+      expect(html).not.toContain(title);
     }
-    // The band sits between the icon rail and the templates showcase, and
-    // serves exactly the fourteen paired WebPs (no inline data, no labels).
+    expect(html).not.toContain("transform-features");
+    // The band sits between the icon rail and the templates showcase. The
+    // SSR frame renders nine figures (the count grows to the viewport on
+    // the client so wraps stay off-screen), serving the fourteen paired
+    // WebPs with cycled duplicates (no inline data, no labels).
     const bandHtml = html.slice(
       html.indexOf('id="raw-to-play"'),
       html.indexOf('id="templates"'),
     );
     expect(bandHtml.length).toBeGreaterThan(0);
     const srcs = bandHtml.match(/\/landing\/transform\/(?:raw|play)-[a-z0-9-]+\.webp/g) ?? [];
-    expect(srcs).toHaveLength(14);
+    expect(srcs).toHaveLength(18);
     expect(new Set(srcs).size).toBe(14);
-    expect(bandHtml).toContain("t-slot-3");
-    expect(bandHtml).toContain("is-play");
+    expect(transformFigurePairIds(9)).toHaveLength(9);
+    expect(transformFigurePairIds(9)[4]).toBe("bold-01");
+    expect(bandHtml.match(/t-card/g)).toHaveLength(9);
+    expect(bandHtml).toContain("t-img--play");
+    expect(bandHtml).toContain("clip-path");
+    expect(bandHtml).not.toContain("t-slot-");
     expect(bandHtml).not.toContain("PLAY STORE ·");
     expect(bandHtml).not.toContain("data:");
     expect(html.indexOf('id="raw-to-play"')).toBeLessThan(html.indexOf('id="templates"'));
+  });
+
+  it("drifts continuously and converts at the beam", () => {
+    // Geometry is a pure function of loop coordinate u: the centre card is
+    // smallest and farthest, cards grow, come forward and angle outward.
+    const centre = transformFanGeometry(0, 230);
+    expect(centre.x).toBe(0);
+    expect(centre.scale).toBeCloseTo(0.62, 6);
+    expect(centre.depth).toBe(0);
+    // The centre card sits on the beam: raw left half, play right half.
+    expect(centre.split).toBeCloseTo(50, 6);
+    const left = transformFanGeometry(-1.075, 230);
+    const right = transformFanGeometry(1.075, 230);
+    const outer = transformFanGeometry(-3.225, 230);
+    // Neighbours are entirely on their own side of the beam.
+    expect(left.split).toBe(100);
+    expect(right.split).toBe(0);
+    expect(left.x).toBeCloseTo(-right.x, 6);
+    expect(left.scale).toBeCloseTo(right.scale, 6);
+    expect(left.zIndex).toBeLessThan(centre.zIndex);
+    // The fan opens away from the viewer: the centre card is on the beam
+    // plane, the outer pair sits nearer and is scaled up.
+    expect(outer.depth).toBeGreaterThan(centre.depth);
+    expect(outer.scale).toBeGreaterThan(centre.scale);
+    // A left card turns so its inner (right) edge recedes — positive
+    // rotateY — and the right side mirrors with a negative one.
+    expect(left.rotateY).toBeGreaterThan(0);
+    expect(right.rotateY).toBeLessThan(0);
+    // Every card stands on the same baseline, so the row's bottoms agree
+    // and the smaller centre card leaves the arc at the top.
+    const bottom = (g: ReturnType<typeof transformFanGeometry>, w: number) =>
+      g.arcY + (g.scale * w * (16 / 9)) / 2;
+    expect(bottom(centre, 230)).toBeCloseTo(bottom(outer, 230), 6);
+    expect(centre.arcY).toBeGreaterThan(outer.arcY);
+    expect(outer.arcY).toBeGreaterThanOrEqual(0);
+    // Offsets grow monotonically outward (separate cards, small gaps).
+    const offsets = [-3.225, -2.15, -1.075, 0, 1.075, 2.15, 3.225].map(
+      (u) => transformFanGeometry(u, 230).x,
+    );
+    for (let i = 1; i < offsets.length; i++) {
+      expect(offsets[i]!).toBeGreaterThan(offsets[i - 1]!);
+    }
+    // The green zone dims the beam neighbours but not the outer cards.
+    expect(transformFanGeometry(0, 230).filter).toContain("sepia(1.00)");
+    expect(transformFanGeometry(3.225, 230).filter).toContain("sepia(0.00)");
+    // Wrap is seamless: just past the right edge re-enters off the left.
+    expect(transformWrapU(4.3, 4.3)).toBeCloseTo(-4.3, 6);
+    expect(transformWrapU(-4.3, 4.3)).toBeCloseTo(-4.3, 6);
+    expect(transformWrapU(0, 4.3)).toBeCloseTo(0, 6);
+    expect(transformWrapU(5.4, 4.3)).toBeCloseTo(-3.2, 6);
+  });
+
+  it("splits each card exactly at the beam", () => {
+    // On the beam -> half raw, half play. Left of it the play region
+    // shrinks, right of it the raw region shrinks; both clamp.
+    expect(transformSplitPercent(0, 0.62, 0, 230)).toBeCloseTo(50, 6);
+    expect(transformSplitPercent(-100, 1, 0, 200)).toBe(100);
+    expect(transformSplitPercent(100, 1, 0, 200)).toBe(0);
+    expect(transformSplitPercent(-25, 1, 0, 200)).toBeCloseTo(62.5, 6);
+    expect(transformSplitPercent(25, 1, 0, 200)).toBeCloseTo(37.5, 6);
+    // Rotation foreshortens: the same offset crosses further along the
+    // card's local x when the card is turned.
+    expect(transformSplitPercent(-25, 1, 60, 200)).toBeCloseTo(75, 6);
+    expect(transformSplitPercent(25, 1, 60, 200)).toBeCloseTo(25, 6);
+    // Scale widens the apparent card, so the crossing moves inward.
+    expect(transformSplitPercent(-50, 2, 0, 200)).toBeCloseTo(62.5, 6);
+    // Degenerate inputs clamp instead of diverging.
+    expect(transformSplitPercent(10, 0, 0, 200)).toBe(0);
+    expect(transformSplitPercent(10, 1, 90, 200)).toBe(0);
+    // A card straddling the beam mid-drift splits between its neighbours'
+    // extremes, and the split sweeps monotonically as it crosses.
+    const sweep = [-0.6, -0.3, 0, 0.3, 0.6].map(
+      (u) => transformFanGeometry(u * TRANSFORM_STEP, 230).split,
+    );
+    for (let i = 1; i < sweep.length; i++) {
+      expect(sweep[i]!).toBeLessThan(sweep[i - 1]!);
+    }
+    expect(sweep[0]!).toBeGreaterThan(50);
+    expect(sweep[sweep.length - 1]!).toBeLessThan(50);
+  });
+
+  it("sizes the loop so wraps happen off-screen", () => {
+    // Odd counts (a figure on the beam), growing with the viewport.
+    expect(transformFigureCount(1440, 202)).toBe(15);
+    expect(transformFigureCount(390, 137)).toBe(9);
+    expect(transformFigureCount(320, 400)).toBe(9);
+    expect(transformFigureCount(3840, 100)).toBe(17);
+    expect(transformFigureCount(0, 0)).toBe(9);
+    // Pairs cycle with the beam pair at the centre figure.
+    const ids = transformFigurePairIds(15);
+    expect(ids).toHaveLength(15);
+    expect(ids[7]).toBe("bold-01");
+    expect(new Set(ids).size).toBe(7);
   });
 
   it("showcases the template library in the second section", () => {

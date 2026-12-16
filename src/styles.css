@@ -3540,42 +3540,94 @@ main:has(.landing) .sponsor-slot {
   }
 }
 
-/* Raw → Play Store conveyor band (owner reference: full-bleed black field
-   in both themes, light-weight headline, small outlined pill, curved fan
-   of portrait cards shrinking toward a lime centre beam, three small
-   feature columns). Seven absolutely-positioned slots on a 3-pitch grid
-   around the centre; the React conveyor rotates slot classes one step
-   right per cycle (transform transitions glide the cards), and the card
-   entering the centre slot crossfades raw → finished as it crosses the
-   beam. Cards at slots 2–3 sit in the beam's dim/green zone. */
+/* Raw → Play Store conveyor band (owner reference: full-bleed field in
+   both themes, huge light-weight headline, narrow sub, outlined pill, a
+   curved fan of portrait cards standing on one baseline around a fixed
+   x-ray beam; the outer cards crop at the true screen edges). Every size
+   is capped in vh so headline + fan fit inside one viewport at any window
+   size; the card width drives the fan spacing. The beam layers live in
+   .transform-fx, an UNMASKED sibling layer in front of the fan, so their
+   screen-blend halos composite against the field and the cards — a mask
+   on an ancestor would isolate them into a flat-shaded group. */
 .transform-band {
-  --tf-fg: #ffffff;
-  --tf-muted: #9c9c9c;
-  --tf-beam: #a3e635;
-  --tf-glow: rgba(150, 220, 60, 0.44);
-  --t-card-w: clamp(230px, 25vw, 360px);
-  --t-pitch: clamp(115px, 12vw, 185px);
+  --tf-bg: var(--paper);
+  --tf-fg: var(--fg);
+  --tf-muted: var(--muted);
+  --tf-beam-hi: #2b4706;
+  --tf-beam-mid: #4e7d06;
+  --tf-beam-w: 3.5px;
+  --tf-halo: rgba(150, 210, 60, 0.32);
+  --tf-halo-soft: rgba(150, 210, 60, 0.12);
+  --tf-bloom: rgba(255, 255, 255, 0.22);
+  --tf-bloom-soft: rgba(190, 230, 90, 0.10);
+  --tf-streak: rgba(255, 255, 255, 0.20);
+  --tf-floor: rgba(150, 210, 60, 0.20);
+  --tf-beam-shadow:
+    0 0 5px 1px rgba(100, 160, 8, 0.75),
+    0 0 18px 4px rgba(100, 160, 8, 0.50),
+    0 0 70px 16px rgba(100, 160, 8, 0.25);
+  --tf-fringe-l: rgba(40, 140, 160, 0.35);
+  --tf-fringe-r: rgba(200, 130, 30, 0.28);
+  --tf-rib: rgba(70, 110, 10, 0.28);
+  --tf-card-shadow:
+    0 14px 34px rgba(60, 50, 30, 0.20),
+    inset 0 0 0 1px rgba(30, 25, 15, 0.10);
+  --tf-cta-bg: #1d1b16;
+  --tf-cta-fg: #ffffff;
+  --tf-cta-line: rgba(23, 20, 16, 0.25);
+  --tf-cta-line-hover: #6da300;
+  --tf-cta-glow: inset 0 1px 0 rgba(190, 242, 100, 0.35);
+  --t-card-w: min(14vw, 22vh);
   position: relative;
-  padding: 104px 0 78px;
-  overflow-x: clip;
-  background: #050505;
+  padding: 2.8vh 0 3vh;
+  overflow: clip;
+  background: var(--tf-bg);
   color: var(--tf-fg);
 }
 
-.transform-inner {
-  padding-inline: 24px;
+:root[data-theme="dark"] .transform-band {
+  --tf-bg: #050505;
+  --tf-fg: #ffffff;
+  --tf-muted: #9c9c9c;
+  --tf-beam-hi: #f7ffd6;
+  --tf-beam-mid: #cdf95f;
+  --tf-halo: rgba(150, 220, 60, 0.34);
+  --tf-halo-soft: rgba(120, 200, 50, 0.16);
+  --tf-bloom: rgba(215, 250, 120, 0.40);
+  --tf-bloom-soft: rgba(190, 240, 90, 0.18);
+  --tf-streak: rgba(220, 255, 140, 0.30);
+  --tf-floor: rgba(160, 225, 60, 0.22);
+  --tf-beam-shadow:
+    0 0 6px 2px rgba(224, 255, 140, 0.95),
+    0 0 30px 9px rgba(163, 230, 53, 0.55),
+    0 0 100px 30px rgba(120, 200, 40, 0.18);
+  --tf-beam-w: 2.5px;
+  --tf-fringe-l: rgba(120, 220, 255, 0.35);
+  --tf-fringe-r: rgba(255, 180, 90, 0.28);
+  --tf-rib: rgba(255, 255, 255, 0.20);
+  --tf-card-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.60),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  --tf-cta-bg: #0a0a0a;
+  --tf-cta-fg: #ffffff;
+  --tf-cta-line: rgba(255, 255, 255, 0.18);
+  --tf-cta-line-hover: rgba(190, 242, 100, 0.65);
+  --tf-cta-glow: inset 0 1px 0 rgba(190, 242, 100, 0.5);
 }
 
 .transform-head {
+  position: relative;
+  z-index: 2;
   text-align: center;
+  padding-inline: 24px;
 }
 
 .transform-band .transform-title {
   margin: 0;
-  font-size: clamp(34px, 4vw, 54px);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+  font-size: min(5.6vw, 6.6vh);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
   color: var(--tf-fg);
   text-wrap: balance;
 }
@@ -3584,16 +3636,10 @@ main:has(.landing) .sponsor-slot {
   display: block;
 }
 
-.transform-title em {
-  font-family: "Fraunces", Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 500;
-}
-
 .transform-sub {
-  margin: 18px auto 0;
-  max-width: 560px;
-  font-size: clamp(15px, 1.25vw, 17.5px);
+  margin: 1.4vh auto 0;
+  max-width: min(540px, 60vw);
+  font-size: min(1.25vw, 1.75vh);
   line-height: 1.5;
   color: var(--tf-muted);
 }
@@ -3602,60 +3648,79 @@ main:has(.landing) .sponsor-slot {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
-  margin-top: 26px;
-  padding: 0 24px;
+  min-height: min(52px, 5.6vh);
+  margin-top: 2.2vh;
+  padding: 0 min(30px, 2.2vw);
   border-radius: 999px;
-  background: #0b0b0b;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(190, 242, 100, 0.55),
-    0 12px 32px rgba(0, 0, 0, 0.55);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--tf-cta-bg);
+  border: 1px solid var(--tf-cta-line);
+  box-shadow: var(--tf-cta-glow), 0 14px 36px rgba(0, 0, 0, 0.28);
+  color: var(--tf-cta-fg);
+  font-size: min(14px, 1.8vh);
+  font-weight: 500;
   text-decoration: none;
   transition: transform 0.25s ease, border-color 0.25s ease;
 }
 
 .transform-cta:hover {
   transform: translateY(-1px);
-  border-color: rgba(190, 242, 100, 0.65);
+  border-color: var(--tf-cta-line-hover);
 }
 
 .transform-cta:focus-visible {
-  outline: 2px solid var(--tf-beam);
+  outline: 2px solid var(--tf-beam-mid);
   outline-offset: 3px;
 }
 
+/* The stage is one (maximal) card tall plus perspective headroom: the
+   cards stand on the beam's floor (bottoms aligned by the geometry), so
+   the fan never spills vertically. No mask, no max-width: the fan is
+   full-bleed and crops at the band's own clip edge, exactly like the
+   reference; the wrap points are sized off-screen by the JS count. */
 .transform-stage {
   position: relative;
-  height: calc(var(--t-card-w) * 1.82);
-  margin-top: 44px;
+  height: calc(var(--t-card-w) * 16 / 9 * 1.30);
+  margin-top: 1.2vh;
 }
 
-.transform-glow {
+/* Wide green haze behind the fan — normal compositing over the field. */
+.transform-halo {
   position: absolute;
   left: 50%;
   top: 50%;
+  z-index: 0;
   transform: translate(-50%, -50%);
-  width: min(1100px, 96vw);
-  height: 92%;
+  width: min(980px, 78vw);
+  height: 132%;
   background: radial-gradient(
-    ellipse 55% 60% at 50% 45%,
-    var(--tf-glow) 0%,
-    rgba(120, 200, 60, 0.12) 45%,
-    transparent 72%
+    ellipse 50% 50% at 50% 50%,
+    var(--tf-halo) 0%,
+    var(--tf-halo-soft) 42%,
+    transparent 76%
   );
   pointer-events: none;
+}
+
+.transform-halo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 64%;
+  height: 14%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--tf-floor) 0%,
+    transparent 72%
+  );
 }
 
 .transform-fan {
   position: absolute;
   inset: 0;
-  /* Perspective on the fan (not preserve-3d) so slot z-index still layers
-     the centre card in front of its neighbours. */
-  perspective: 1300px;
+  z-index: 1;
+  perspective: 1500px;
 }
 
 .t-card {
@@ -3666,21 +3731,11 @@ main:has(.landing) .sponsor-slot {
   aspect-ratio: 9 / 16;
   margin: 0;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 9px;
   background: #0c0c0c;
-  box-shadow:
-    0 30px 70px rgba(0, 0, 0, 0.6),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  transform:
-    translate(calc(-50% + var(--tx, 0px)), -50%)
-    translateY(var(--arc, 0px))
-    rotateY(var(--ry, 0deg))
-    scale(var(--sc, 1));
-  transition:
-    transform 1.15s cubic-bezier(0.6, 0.05, 0.25, 1),
-    filter 1.15s ease,
-    opacity 0.55s ease;
-  will-change: transform;
+  box-shadow: var(--tf-card-shadow);
+  will-change: transform, filter;
+  backface-visibility: hidden;
 }
 
 .t-img {
@@ -3693,153 +3748,214 @@ main:has(.landing) .sponsor-slot {
   -webkit-user-drag: none;
 }
 
-/* Raw capture: plain desaturated screen. The finished render crossfades
-   in (delayed to mid-glide, as the card crosses the beam) on .is-play. */
+/* Raw capture beneath; the finished render sits on top, clipped at the
+   beam crossing that JS recomputes every frame (clip-path inset left).
+   The card's inline filter carries the grayscale/green-zone treatment
+   above both images, so the seam stays a clean vertical cut. */
 .t-img--raw {
-  filter: grayscale(1) brightness(0.82) contrast(0.96);
   opacity: 1;
-  transition: opacity 0.6s ease 0.5s;
 }
 
 .t-img--play {
-  opacity: 0;
-  transition: opacity 0.6s ease 0.5s;
-}
-
-.t-card.is-play .t-img--raw {
-  opacity: 0;
-}
-
-.t-card.is-play .t-img--play {
   opacity: 1;
 }
 
-/* The wrapping card teleports from the right edge to slot 0 invisible,
-   then fades in as a fresh raw screenshot. */
-.t-card--wrap {
-  opacity: 0;
-  transition: none;
+/* Front light layer: unmasked, full-bleed over the stage, blend modes
+   composite against the fan and field below. */
+.transform-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
 }
 
-.t-card--wrap img {
-  transition: none;
+.transform-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.t-card--enter {
-  opacity: 1;
+/* Tight luminous bloom around the core, sitting over the centre cards. */
+.transform-light {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(460px, 36vw);
+  height: 112%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse 36% 54% at 50% 50%,
+    var(--tf-bloom) 0%,
+    var(--tf-bloom-soft) 36%,
+    transparent 78%
+  );
+  filter: blur(14px);
+  mix-blend-mode: screen;
 }
 
-/* Slots: centre (3) smallest and front-most; outer slots larger, angled
-   away, and cropped by the viewport. Slots 2–3 sit in the beam's dim
-   green zone; leaving it (3 → 4) brightens into full colour. */
-.t-slot-0 { --tx: calc(var(--t-pitch) * -3); --ry: 30deg; --sc: 1.08; --arc: -12px; z-index: 4; }
-.t-slot-1 { --tx: calc(var(--t-pitch) * -2); --ry: 20deg; --sc: 0.94; --arc: -6px; z-index: 6; }
-.t-slot-2 { --tx: calc(var(--t-pitch) * -1); --ry: 11deg; --sc: 0.8; --arc: -2px; z-index: 8; filter: saturate(0.55) brightness(0.82); }
-.t-slot-3 { --tx: 0px; --ry: 0deg; --sc: 0.68; --arc: 0px; z-index: 10; filter: saturate(0.55) brightness(0.82); }
-.t-slot-4 { --tx: var(--t-pitch); --ry: -11deg; --sc: 0.8; --arc: -2px; z-index: 8; }
-.t-slot-5 { --tx: calc(var(--t-pitch) * 2); --ry: -20deg; --sc: 0.94; --arc: -6px; z-index: 6; }
-.t-slot-6 { --tx: calc(var(--t-pitch) * 3); --ry: -30deg; --sc: 1.08; --arc: -12px; z-index: 4; }
+/* Horizontal lens streak through the beam's mid-height. */
+.transform-streak {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(760px, 62vw);
+  height: 20%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--tf-streak) 0%,
+    transparent 70%
+  );
+  filter: blur(18px);
+  mix-blend-mode: screen;
+}
 
+/* Floor contact glow where the beam meets the baseline. */
+.transform-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: min(520px, 44vw);
+  height: 12%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--tf-floor) 0%,
+    transparent 72%
+  );
+  filter: blur(10px);
+  mix-blend-mode: screen;
+}
+
+/* The x-ray core: a hot near-white filament over a lime line, three-tier
+   bloom, chromatic fringes ±2px, and faint scan ribs around it. Fades at
+   both ends so it reads as light passing through, spanning roughly the
+   centre card's height. */
 .transform-beam {
   position: absolute;
   left: 50%;
-  top: 6%;
-  bottom: 8%;
-  z-index: 20;
-  width: 3px;
+  top: 17%;
+  height: 66%;
+  width: var(--tf-beam-w, 2.5px);
   border-radius: 999px;
   transform: translateX(-50%);
   background: linear-gradient(
     to bottom,
-    transparent,
-    var(--tf-beam) 18%,
-    var(--tf-beam) 82%,
-    transparent
+    transparent 0%,
+    var(--tf-beam-mid) 22%,
+    var(--tf-beam-mid) 78%,
+    transparent 100%
   );
-  box-shadow:
-    0 0 18px 3px rgba(163, 230, 53, 0.55),
-    0 0 60px 12px rgba(163, 230, 53, 0.18);
-  pointer-events: none;
-  animation: transform-beam-pulse 2.8s ease-in-out infinite alternate;
+  box-shadow: var(--tf-beam-shadow);
 }
 
-@keyframes transform-beam-pulse {
-  from { opacity: 0.72; }
-  to { opacity: 1; }
-}
-
-.transform-features {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px;
-  max-width: 1060px;
-  margin: 34px auto 0;
-  text-align: center;
-}
-
-.transform-feature {
-  position: relative;
-  padding-inline: 28px;
-}
-
-.transform-feature:not(:first-child)::before {
+.transform-beam::before {
   content: "";
   position: absolute;
-  left: -20px;
-  top: 4px;
-  bottom: 4px;
+  top: 0;
+  bottom: 0;
+  left: 50%;
   width: 1px;
-  background: rgba(255, 255, 255, 0.14);
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--tf-beam-hi) 24%,
+    var(--tf-beam-hi) 76%,
+    transparent 100%
+  );
 }
 
-.transform-feature h3 {
-  margin: 0 0 7px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--tf-fg);
+/* Chromatic fringes. */
+.transform-beam::after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 50%;
+  width: 5px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to right,
+    var(--tf-fringe-l) 0%,
+    transparent 50%,
+    var(--tf-fringe-r) 100%
+  );
+  filter: blur(1px);
 }
 
-.transform-feature p {
-  margin: 0 auto;
-  max-width: 30ch;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #8f8f8f;
+/* Scan ribs: fine horizontal ticks, masked to a soft ellipse around the
+   core so they never show a hard end. */
+.transform-ribs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 72%;
+  transform: translate(-50%, -50%);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 6px,
+    var(--tf-rib) 6px,
+    var(--tf-rib) 7px
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    #000 25%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    #000 25%,
+    transparent 72%
+  );
 }
 
 @media (max-width: 760px) {
   .transform-band {
-    --t-card-w: clamp(185px, 57vw, 270px);
-    --t-pitch: clamp(80px, 26vw, 115px);
-    padding: 76px 0 60px;
+    --t-card-w: min(40vw, 24vh);
+    padding: 2.8vh 0 2.6vh;
+  }
+
+  .transform-band .transform-title {
+    font-size: min(7.6vw, 5.8vh);
+    line-height: 1.08;
+  }
+
+  .transform-sub {
+    margin-top: 1.5vh;
+    max-width: 88%;
+    font-size: max(13px, min(3.5vw, 1.7vh));
+  }
+
+  .transform-cta {
+    min-height: 46px;
+    margin-top: 2.2vh;
+    padding: 0 24px;
+    font-size: 14px;
   }
 
   .transform-stage {
-    margin-top: 30px;
+    margin-top: 1.6vh;
   }
 
-  .transform-features {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    margin-top: 28px;
+  .transform-halo {
+    width: 92vw;
+    height: 110%;
   }
 
-  .transform-feature {
-    padding-inline: 0;
+  .transform-light {
+    width: 44vw;
   }
 
-  .transform-feature:not(:first-child)::before {
-    display: none;
+  .transform-streak {
+    width: 80vw;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .transform-beam {
-    animation: none;
-  }
-
-  .t-card,
-  .t-img,
   .transform-cta {
     transition: none;
   }
