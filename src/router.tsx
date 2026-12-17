@@ -29,6 +29,7 @@ import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
 import { DeviceFramesPage, PrivacyPage, TermsPage } from "./app/LegalPages";
 import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
+import HeroContendersPreview from "./app/components/HeroContendersPreview";
 import { SPONSOR, adsEnabled } from "./app/ads";
 
 const SetBuilder = lazy(() => import("./app/SetBuilder"));
@@ -120,6 +121,8 @@ function RootLayout() {
   const { pathname } = useLocation();
   const isBuild = pathname === "/build";
   const isLanding = pathname === "/";
+  const isContenders = pathname === "/hero-contenders";
+  const isFullBleed = isLanding || isContenders;
 
   // The skip link moves focus instead of changing the hash: a plain anchor
   // would navigate away from the builder.
@@ -137,7 +140,7 @@ function RootLayout() {
       className={
         isBuild
           ? "main-studio max-w-none p-0"
-          : isLanding
+          : isFullBleed
             ? "max-w-none p-0"
             : "mx-auto max-w-[1180px] px-5 pt-10 pb-20"
       }
@@ -169,7 +172,7 @@ function RootLayout() {
         </div>
       ) : (
         <>
-          {!isLanding && (
+          {!isFullBleed && (
             <header className="masthead mb-5 flex flex-wrap items-end justify-between gap-5 border-b border-line pb-5">
               <div>
                 <h1 className="m-0 mb-1 text-[28px] tracking-[-0.02em]">shotneo</h1>
@@ -184,12 +187,13 @@ function RootLayout() {
         </>
       )}
 
-      <SponsorSlot sponsor={SPONSOR} />
-      <AdSlot enabled={!isBuild && adsEnabled()} />
+      {!isContenders && <SponsorSlot sponsor={SPONSOR} />}
+      {!isContenders && <AdSlot enabled={!isBuild && adsEnabled()} />}
 
       {/* Landing carries its own footer (LandingFooter, inside LandingScreen);
-          every other route keeps this small one. */}
-      {!isLanding && (
+          the full-bleed contender preview is self-contained; every other
+          route keeps this small one. */}
+      {!isFullBleed && (
         <footer className="text-[13px] text-muted">
           Sizes checked December 2026. Your screenshots stay in this tab and never get uploaded.
           <span className="ml-4 inline-flex gap-3.5">
@@ -216,6 +220,7 @@ export const routes: RouteObject[] = [
           </Suspense>
         ),
       },
+      { path: "/hero-contenders", element: <HeroContendersPreview /> },
       { path: "/validate", element: <ValidatorScreen /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/terms", element: <TermsPage /> },

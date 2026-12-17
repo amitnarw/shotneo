@@ -49,6 +49,7 @@
   --color-hero-fg: var(--hero-fg);
   --color-hero-fg-soft: color-mix(in srgb, var(--hero-fg) 58%, transparent);
   --color-hero-fg-strong: color-mix(in srgb, var(--hero-fg) 82%, transparent);
+  --color-hero-sell: var(--hero-sell);
   --color-hero-muted: var(--hero-muted);
   --color-hero-pill-bg: var(--hero-pill-bg);
   --color-hero-pill-fg: var(--hero-pill-fg);

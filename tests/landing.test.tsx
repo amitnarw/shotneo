@@ -40,14 +40,33 @@ describe("landing screen", () => {
 
   it("renders the hero", () => {
     expect(html).toContain("shotneo");
-    // Reference hero headline: two lines, line two opens with serif "sell".
-    expect(html).toMatch(/Screenshots that/);
-    expect(html).toMatch(/<em>sell<\/em> your app\./);
+    // Reference hero headline: bold line one with template proof, light
+    // orange line two opening with serif "sell" and an inline export tile.
+    expect(html).toMatch(/<span class="block font-bold">Screenshots that /);
+    expect(html).toMatch(
+      /<span class="block font-light text-hero-sell \[&amp;_em\]:font-hero-serif \[&amp;_em\]:font-light \[&amp;_em\]:italic \[&amp;_em\]:tracking-\[-0\.012em\]"><em>sell<\/em> /,
+    );
+    expect(html).toContain("your app.</span>");
+    expect(html).toContain(`${SHOWCASE_TEMPLATE_COUNT} templates</span>`);
+    expect(html).toContain(">EXPORT</span>");
+    // Inline widgets are decorative so the heading still reads as one phrase.
+    expect(html).toMatch(/aria-hidden="true"><span class="inline-flex h-\[0\.56em\]/);
+    expect(html).toMatch(/aria-hidden="true"><svg viewBox="0 0 24 24"/);
     expect(html).toMatch(/sizes the stores ask for/i);
     // Sticker pills + the fan CTA pill overlapping the centre card.
     expect(html).toContain("Raw screenshot");
     expect(html).toContain("Store-ready");
     expect(html).toContain("fan-cta");
+  });
+
+  it("themes the hero selling line in both palettes", () => {
+    const css = readFileSync("src/styles.css", "utf-8");
+    const tailwind = readFileSync("src/tailwind.css", "utf-8");
+    const light = css.match(/\.landing \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    const dark = css.match(/:root\[data-theme="dark"\] \.landing \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(light).toContain("--hero-sell: #c2410c;");
+    expect(dark).toContain("--hero-sell: #ffb37a;");
+    expect(tailwind).toContain("--color-hero-sell: var(--hero-sell);");
   });
 
   it("leaves the hero and template showcase surfaces transparent", () => {

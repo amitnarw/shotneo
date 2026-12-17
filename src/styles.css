@@ -473,8 +473,10 @@ a {
 /* ---- landing hero tokens ---- */
 /* Reference hero (owner-supplied screenshot): a transparent sticky nav row
    over the hero field — wordmark left, centred pill nav, theme toggle +
-   inverse pill CTA right — then eyebrow, a two-line headline whose second
-   line opens with a serif-italic word, quiet subcopy, name stickers with
+   inverse pill CTA right — then eyebrow, a two-line headline whose first
+   line is bold with a template proof cluster and whose second line is light
+   orange and opens with a serif-italic word plus an inline export tile,
+   quiet subcopy, name stickers with
    cursor arrows, and a fan of template cards clipped straight at the
    hero's bottom edge. Geometry is identical in both themes; only the
    --hero-* tokens invert (dark = the reference palette, light = its
@@ -497,6 +499,7 @@ a {
   --hero-seam: calc(var(--rail-tuck) + 3vw);
   --hero-bg: #faf6ef;
   --hero-fg: #171410;
+  --hero-sell: #c2410c;
   --hero-muted: #6f6a60;
   --hero-pill-bg: #eae4d6;
   --hero-pill-fg: #6b6558;
@@ -508,6 +511,7 @@ a {
 :root[data-theme="dark"] .landing {
   --hero-bg: #0a0a0b;
   --hero-fg: #ffffff;
+  --hero-sell: #ffb37a;
   --hero-muted: #a3a3a3;
   --hero-pill-bg: #232327;
   --hero-pill-fg: #a7a7ad;
