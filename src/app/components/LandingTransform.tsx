@@ -3,7 +3,10 @@
  * showcase, matched to the owner-supplied reference: a full-bleed field in
  * both themes, huge light-weight two-line headline, narrow sub, outlined
  * pill, and a curved fan of portrait cards standing on one baseline around
- * a fixed x-ray beam. The outer cards crop at the true screen edges.
+ * a fixed x-ray beam. The fan strip is centred and capped to the shared
+ * 1030px landing column on wide desktops; its outer cards fade into the
+ * field at both ends (the .t-fan-strip mask) instead of cropping at the
+ * screen edges.
  *
  * Seven matched pairs (public/landing/transform, made by
  * `scripts/make-landing-assets.ts --transform`): each card carries a raw
@@ -14,9 +17,12 @@
  * the exact local x where the card crosses the beam (see
  * transformSplitPercent), so the seam sits on the line and each side's
  * width changes continuously as the card passes through. Figures wrap
- * off-screen (the count is sized to the viewport), so the loop is
- * infinite with no pop. Dust motes drift around the beam. Both themes
- * share the composition; only the field/light tokens change. Static
+ * off-screen (the count is sized to the viewport) and turn their backs
+ * inside the faded strip ends, so the loop is infinite with no pop.
+ * Dust motes drift around the beam. Both themes
+ * share the composition; only the --tf-* field/light tokens change
+ * (styles.css, keyed on data-theme; the dust canvas re-reads its tokens
+ * when the theme flips). Static
  * under reduced motion or without JS (SSR renders the settled frame).
  */
 
@@ -348,6 +354,35 @@ export default function LandingTransform() {
     let cw = 0;
     let ch = 0;
 
+    // Dust colours are theme tokens (--tf-dust-* on .transform-band in
+    // styles.css): light mode draws olive specks source-over on cream,
+    // dark mode keeps the pale-lime additive specks. Cached so the rAF
+    // loop never reads computed styles; re-resolved on a theme flip.
+    let dustRgb = "94,122,28";
+    let dustComposite: GlobalCompositeOperation = "source-over";
+    let dustAlpha = 0.55;
+    const resolveDust = () => {
+      const target = canvas ?? bandRef.current;
+      if (!target) return;
+      try {
+        const styles = window.getComputedStyle(target);
+        const rgb = styles.getPropertyValue("--tf-dust-rgb").trim();
+        if (rgb) dustRgb = rgb.replace(/\s+/g, "");
+        const composite = styles.getPropertyValue("--tf-dust-composite").trim();
+        if (
+          composite === "lighter" ||
+          composite === "source-over" ||
+          composite === "multiply"
+        ) {
+          dustComposite = composite;
+        }
+        const alpha = Number.parseFloat(styles.getPropertyValue("--tf-dust-alpha"));
+        if (Number.isFinite(alpha) && alpha > 0) dustAlpha = Math.min(alpha, 1);
+      } catch {
+        /* keep the cached colours */
+      }
+    };
+
     const seedDust = (fresh: boolean) => {
       if (!ctx || !canvas || !stage) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -373,10 +408,8 @@ export default function LandingTransform() {
 
     const drawDust = (now: number, dt: number, advance: boolean) => {
       if (!ctx || !canvas || particles.length === 0) return;
-      // The band is always the reference's black field: pale lime specks.
-      const rgb = "214,240,170";
       ctx.clearRect(0, 0, cw, ch);
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = dustComposite;
       const bandHalf = Math.min(cw * 0.5, cardW * 3.2);
       for (const p of particles) {
         if (advance) {
@@ -393,7 +426,7 @@ export default function LandingTransform() {
         }
         const x = p.baseX + Math.sin(now * p.swayFreq + p.phase) * p.swayAmp;
         const twinkle = 0.6 + 0.4 * Math.sin(now * (p.swayFreq * 1.7) + p.phase * 2);
-        ctx.fillStyle = `rgba(${rgb},${(p.alpha * twinkle).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${dustRgb},${(p.alpha * twinkle * dustAlpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
@@ -402,11 +435,25 @@ export default function LandingTransform() {
     };
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resolveDust();
     seedDust(false);
+
+    // Re-read the dust tokens when the page theme flips (data-theme on
+    // <html>) and repaint in place: no particle advance, no phase jump.
+    // Under reduced motion now=0 keeps the single static frame identical.
+    const themeWatch = new MutationObserver(() => {
+      resolveDust();
+      drawDust(reduced ? 0 : performance.now() / 1000, 0, false);
+    });
+    themeWatch.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
 
     const onResize = () => {
       cardW = cards[0]?.offsetWidth || cardW;
       applyAll(phaseRef.current);
+      resolveDust();
       seedDust(false);
       drawDust(performance.now() / 1000, 0.016, true);
     };
@@ -414,7 +461,10 @@ export default function LandingTransform() {
     if (reduced) {
       drawDust(0, 0, false);
       window.addEventListener("resize", onResize);
-      return () => window.removeEventListener("resize", onResize);
+      return () => {
+        window.removeEventListener("resize", onResize);
+        themeWatch.disconnect();
+      };
     }
     window.addEventListener("resize", onResize);
 
@@ -446,6 +496,7 @@ export default function LandingTransform() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       observer?.disconnect();
+      themeWatch.disconnect();
     };
   }, [count]);
 
@@ -454,32 +505,85 @@ export default function LandingTransform() {
   return (
     <section
       ref={bandRef}
-      className="transform-band"
       id="raw-to-play"
       aria-labelledby="transform-heading"
+      className="transform-band relative pt-[2.8vh] pb-[3vh] overflow-clip max-[760px]:pb-[2.6vh]"
     >
-      <div className="transform-head">
-        <h2 className="transform-title" id="transform-heading" data-reveal>
-          <span>From raw screenshots</span>
-          <span>to Play Store ready.</span>
+      <div className="landing-shell relative z-3 text-center">
+        <h2
+          className="m-0 text-[min(5.6vw,_6.6vh)] font-light leading-[1.05] tracking-[-0.025em] text-[var(--tf-fg)] text-balance max-[760px]:text-[min(7.6vw,_5.8vh)] max-[760px]:leading-[1.08]"
+          id="transform-heading"
+          data-reveal
+        >
+          <span className="block">From raw screenshots</span>
+          <span className="block">to Play Store ready.</span>
         </h2>
-        <p className="transform-sub" data-reveal>
+        <p
+          className="mx-auto mt-[1.4vh] max-w-[min(540px,_60vw)] text-[min(1.25vw,_1.75vh)] leading-[1.5] text-[var(--tf-muted)] max-[760px]:mt-[1.5vh] max-[760px]:max-w-[88%] max-[760px]:text-[max(13px,_min(3.5vw,_1.7vh))]"
+          data-reveal
+        >
           Drop in the screen you already took on your phone — Shotneo adds the headline,
           backdrop and frame.
         </p>
-        <Link to="/build" className="transform-cta" data-reveal>
+        <Link
+          to="/build"
+          className={[
+            "inline-flex items-center gap-2 min-h-[min(52px,_5.6vh)] mt-[2.2vh] px-[min(30px,_2.2vw)] rounded-full",
+            "bg-[var(--tf-cta-bg)] border border-[var(--tf-cta-line)]",
+            "box-shadow-[var(--tf-cta-glow),var(--tf-cta-shadow)]",
+            "text-[var(--tf-cta-fg)] text-[min(14px,_1.8vh)] font-medium no-underline",
+            "transition-[transform_0.25s_ease,border-color_0.25s_ease]",
+            "hover:-translate-y-[1px] hover:border-[var(--tf-cta-line-hover)]",
+            "focus-visible:outline-[2px_solid_var(--tf-beam-mid)] focus-visible:outline-offset-[3px]",
+            "motion-reduce:transition-none",
+            "max-[760px]:min-h-[46px] max-[760px]:px-[24px] max-[760px]:text-[14px]",
+          ].join(' ')}
+          data-reveal
+        >
           Make Play screenshots
           <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="transform-stage" ref={stageRef}>
-        <div className="transform-halo" aria-hidden="true" />
+      <div
+        ref={stageRef}
+        className="relative max-[760px]:mt-0"
+        style={{
+          height: `calc(var(--t-card-w) * 2.85)`,
+          marginTop: `calc(var(--t-card-w) * -0.23)`,
+        }}
+      >
         <div
-          className="transform-fan"
-          role="list"
-          aria-label="Raw phone screenshots becoming finished Google Play screenshots"
+          className="absolute left-[50%] top-[50%] z-0 pointer-events-none"
+          style={{
+            width: `calc(var(--t-card-w) * 5.53)`,
+            height: `calc(var(--t-card-w) * 4.24)`,
+            transform: 'translate(-50%, -50%)',
+            background: 'var(--tf-halo)',
+          }}
+          aria-hidden="true"
+        />
+        {/* Masked wrapper (.t-fan-strip in styles.css): dissolves both
+            ends of the fan into the field in either theme, so the cards
+            fade out instead of clipping at the strip edge. The mask sits
+            on this wrapper so it never interferes with the 3D perspective
+            on the inner container. */}
+        <div
+          className="t-fan-strip absolute top-0 bottom-0 left-[50%] z-1"
+          style={{
+            width: 'min(100%, calc(var(--t-card-w) * 7.63))',
+            transform: 'translateX(-50%)',
+          }}
         >
+          <div
+            className="relative w-full h-full overflow-hidden"
+            role="list"
+            aria-label="Raw phone screenshots becoming finished Google Play screenshots"
+            style={{
+              perspective: `calc(var(--t-card-w) * 5.132)`,
+              perspectiveOrigin: '50% 50%',
+            }}
+          >
           {pairIds.map((pairId, i) => {
             const pair = PAIR_BY_ID.get(pairId) as TransformPair;
             const g = transformFanGeometry(transformFigureU(i, count));
@@ -488,8 +592,13 @@ export default function LandingTransform() {
                 key={i}
                 role="listitem"
                 aria-hidden={i === 0 ? true : undefined}
-                className="t-card"
+                className="t-card absolute left-[50%] top-[50%] overflow-hidden will-change-[transform,filter] backface-hidden"
                 style={{
+                  width: `var(--t-card-w)`,
+                  aspectRatio: `var(--t-card-ar)`,
+                  margin: 0,
+                  borderRadius: `calc(var(--t-card-w) * 0.06)`,
+                  background: 'var(--tf-card-bg)',
                   transform: transformCardTransform(g),
                   zIndex: g.zIndex,
                   filter: g.filter,
@@ -497,7 +606,7 @@ export default function LandingTransform() {
                 ref={(el) => { cardRefs.current[i] = el; }}
               >
                 <img
-                  className="t-img t-img--raw"
+                  className="t-img t-img--raw absolute inset-0 w-full h-full object-cover object-[50%_0] select-none"
                   src={pair.rawSrc}
                   width={540}
                   height={1170}
@@ -509,9 +618,9 @@ export default function LandingTransform() {
                 {/* Fine halftone grid over the raw capture, like the
                     reference's monochrome cards; the play image above
                     covers it right of the beam. */}
-                <span className="t-grid" aria-hidden="true" />
+                <span className="absolute inset-0 pointer-events-none" aria-hidden="true" />
                 <img
-                  className="t-img t-img--play"
+                  className="t-img t-img--play absolute inset-0 w-full h-full object-cover object-center select-none"
                   src={pair.playSrc}
                   width={540}
                   height={960}
@@ -524,12 +633,30 @@ export default function LandingTransform() {
               </figure>
             );
           })}
+          </div>
         </div>
 
-        <div className="transform-fx" aria-hidden="true">
-          <canvas className="transform-dust" ref={canvasRef} />
-          <div className="transform-wash" />
-          <div className="transform-beam" />
+        <div className="absolute inset-0 z-2 pointer-events-none" aria-hidden="true">
+          <canvas className="absolute inset-0 w-full h-full" ref={canvasRef} />
+          <div
+            className="absolute left-[50%] top-[50%] [mix-blend-mode:var(--tf-wash-blend)]"
+            style={{
+              width: `calc(var(--t-card-w) * 4.05)`,
+              height: `calc(var(--t-card-w) * 2.77)`,
+              transform: 'translate(-50%, -50%)',
+              background: 'var(--tf-wash)',
+            }}
+          />
+          <div
+            className="absolute left-[50%] top-[50%] rounded-full"
+            style={{
+              width: 'max(2px, calc(var(--t-card-w) * 0.022))',
+              height: `calc(var(--t-card-w) / var(--t-card-ar))`,
+              transform: 'translate(-50%, -50%)',
+              background: 'var(--tf-beam-bg)',
+              filter: 'var(--tf-beam-glow)',
+            }}
+          />
         </div>
       </div>
     </section>

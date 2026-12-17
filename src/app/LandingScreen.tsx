@@ -21,14 +21,12 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import LandingFooter from "./components/LandingFooter";
+import LandingHero from "./components/LandingHero";
 import LandingScaling from "./components/LandingScaling";
 import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
 import LandingTransform from "./components/LandingTransform";
 
 export const THEME_KEY = "shotneo.ui.theme";
-
-const TILE_W = 330;
-const TILE_H = 717;
 
 /** Spiral-whirl halo for the launch band above the footer (after
  *  the Cosmos hero): small photographic tiles (public/launch, CC
@@ -292,7 +290,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className="theme-toggle inline-flex min-h-11 shrink-0 items-center gap-2 rounded-none border-0 bg-transparent px-1.5 py-2 text-sm font-semibold text-hero-fg transition-opacity duration-200 hover:opacity-70 [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)]"
       aria-pressed={theme === "dark"}
       aria-label="Dark theme"
       onClick={flip}
@@ -306,13 +304,6 @@ function ThemeToggle() {
     </button>
   );
 }
-
-const SIZES: Array<[string, string]> = [
-  ["iPhone medium · required", "1179×2556 or 1206×2622"],
-  ["iPhone large · optional", "1320×2868"],
-  ["Android phone", "1080×1920"],
-  ["Feature graphic", "1024×500"],
-];
 
 const PROOF: Array<[string, string]> = [
   [
@@ -406,6 +397,35 @@ const ICON_RAIL: Array<{ label: string; icon: ReactNode }> = [
  *  half (~4,500px) wider than the tilted tape on any common viewport, so
  *  the -50% loop never shows an empty stretch. */
 const ICON_RAIL_REPEATS = 3;
+
+/** Shared landing section heading + lede recipes. Kept as complete class
+ *  strings so Tailwind scans every variant and the call sites stay readable. */
+const LANDING_H2 =
+  "m-0 mb-2.5 text-[44px] leading-[1.05] font-[820] tracking-[-0.015em] [font-stretch:110%] text-balance max-[900px]:text-[30px]";
+const LANDING_LEDE = "m-0 mb-[38px] max-w-[54ch] text-[17px] leading-[1.55]";
+const LANDING_NAV_LINK =
+  "inline-flex min-h-10 items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap text-hero-pill-fg no-underline hover:bg-hero-pill-hover hover:text-hero-fg max-[760px]:text-sm";
+
+/** Landing nav shell: the sticky transparent header that expands to the full
+ *  viewport width once `.nav-solid` is toggled on scroll, plus its frosted
+ *  `::before` veil. `landing-nav` stays as the JS/test hook class. */
+const LANDING_NAV =
+  "landing-nav sticky top-0 z-40 mx-auto w-[min(1300px,calc(100%_-_48px))] bg-transparent pt-4 pb-3 text-hero-fg transition-[width] duration-[350ms] ease-[ease] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-14 before:-z-[1] before:opacity-0 before:transition-opacity before:duration-300 before:ease-[ease] before:content-[''] before:backdrop-blur-[16px] before:backdrop-saturate-[1.4] before:[-webkit-mask-image:linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] before:[mask-image:linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] [&.nav-solid]:w-full [&.nav-solid]:before:opacity-100";
+
+/** Primary CTA in the landing nav: the same tokenised orange pressable recipe
+ *  as components/Button (.btn/.btn-primary in styles.css) expressed as
+ *  Tailwind utilities, with the inherited nav text-shadow cancelled while
+ *  scrolled. */
+const LANDING_NAV_CTA =
+  "inline-flex h-8 min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[image:var(--btn-primary-bg)] px-3 text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap text-[var(--btn-primary-fg)] no-underline shadow-[var(--btn-primary-shadow)] transition-[filter,scale,translate,box-shadow] duration-150 ease-out select-none outline-none [.nav-solid_&]:[text-shadow:none] hover:[filter:var(--btn-primary-hover-filter)] focus-visible:shadow-[var(--btn-primary-focus-shadow)] active:translate-y-[var(--btn-press-y)] active:scale-[var(--btn-press-scale)] active:shadow-[var(--btn-primary-active-shadow)] active:focus-visible:shadow-[var(--btn-primary-active-focus-shadow)] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none";
+
+/** Full Tailwind recipes for the launch band's pill pair. Kept as complete
+ *  class strings so utility scanning sees every variant and both themes
+ *  stay readable at the call site. */
+const LAUNCH_PRIMARY_BUTTON =
+  "inline-flex min-h-[27px] items-center justify-center whitespace-nowrap rounded-full border border-ink bg-ink px-3.5 py-[5px] text-xs leading-normal font-medium text-white no-underline transition-colors hover:border-brand hover:bg-brand hover:text-white dark:border-white dark:bg-white dark:text-night dark:hover:border-brand dark:hover:bg-brand dark:hover:text-white";
+const LAUNCH_SECONDARY_BUTTON =
+  "inline-flex min-h-[27px] items-center justify-center whitespace-nowrap rounded-full border border-transparent bg-black/5 px-3.5 py-[5px] text-xs leading-normal font-medium text-ink no-underline transition-colors hover:border-black/20 dark:bg-white/10 dark:text-white dark:hover:border-white/25";
 
 export default function LandingScreen() {
   const rootRef = useRef<HTMLElement | null>(null);
@@ -769,130 +789,37 @@ export default function LandingScreen() {
   }, []);
 
   return (
-    <section className="landing" ref={rootRef}>
-      <header className="landing-nav">
-        <div className="container nav-inner">
-          <Link className="wordmark" to="/" aria-label="shotneo home">
-            shotneo<span className="wordmark-dot" aria-hidden="true">.</span>
+    <section className="landing relative block overflow-x-clip [&_section[id]]:scroll-mt-20" ref={rootRef}>
+      <header className={LANDING_NAV}>
+        <div className="grid min-h-[54px] max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-2 transition-[padding-inline] duration-[350ms] [.nav-solid_&]:px-[clamp(16px,2.5vw,32px)] [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)] max-[900px]:grid-cols-[1fr_auto]">
+          <Link
+            className="wordmark inline-flex min-h-11 items-center justify-self-start text-xl font-extrabold tracking-[-0.02em] whitespace-nowrap text-hero-fg no-underline max-[640px]:text-[18px]"
+            to="/"
+            aria-label="shotneo home"
+          >
+            shotneo<span className="wordmark-dot text-accent-text" aria-hidden="true">.</span>
           </Link>
-          <nav aria-label="Landing">
-            <a href="#templates">Templates</a>
-            <a href="#sizes">Sizes</a>
-            <a href="#faq">FAQ</a>
-            <Link to="/build">Builder</Link>
+          <nav
+            aria-label="Landing"
+            className="flex justify-self-center gap-2.5 rounded-full bg-hero-pill-bg px-2.5 py-[5px] max-[760px]:gap-3.5 max-[900px]:hidden"
+          >
+            <a href="#templates" className={LANDING_NAV_LINK}>Templates</a>
+            <a href="#sizes" className={LANDING_NAV_LINK}>Sizes</a>
+            <a href="#faq" className={LANDING_NAV_LINK}>FAQ</a>
+            <Link to="/build" className={LANDING_NAV_LINK}>Builder</Link>
           </nav>
-          <div className="nav-actions">
+          <div className="flex items-center justify-self-end gap-3 max-[900px]:col-start-2">
             <ThemeToggle />
-            <Link to="/build" className="btn btn-primary">
+            <Link to="/build" className={LANDING_NAV_CTA}>
               Make screenshots
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Reference hero (owner-supplied screenshot): wordmark left, centred
-          pill nav, toggle + inverse CTA right, all over the hero field; an
-          eyebrow, a two-line headline whose second line opens with a
-          serif-italic word, quiet subcopy, two name stickers with cursor
-          arrows, and a fan of template cards clipped straight at the hero's
-          bottom edge. Geometry is identical in both themes — only the
-          --hero-* colour tokens invert. The fan tiles are store-listing
-          previews, not devices, so there is no phone-in-phone. */}
-      <div className="hero-ref">
-        <div className="hero-stars" aria-hidden="true">
-          <span className="hero-star s1">+</span>
-          <span className="hero-star s2">+</span>
-          <span className="hero-star s3">+</span>
-          <span className="hero-star s4">+</span>
-          <span className="hero-star s5">+</span>
-          <span className="hero-star s6">+</span>
-          <span className="hero-star s7">+</span>
-          <span className="hero-star s8">+</span>
-        </div>
-
-        <div className="container hero-ref-inner">
-          <span className="hero-eyebrow" aria-hidden="true">
-            <span className="eyebrow-icon">
-              <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-                <rect width="16" height="16" rx="4" fill="#ffc700" />
-                <path
-                  d="M8 3.2v9.6M3.8 5.6l8.4 4.8M12.2 5.6l-8.4 4.8"
-                  stroke="#171410"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            Free forever — for the App Store &amp; Google Play
-          </span>
-          <h1>
-            <span className="hero-line hero-line-1">Screenshots that</span>
-            <span className="hero-line hero-line-2">
-              <em>sell</em> your app.
-            </span>
-          </h1>
-          <p className="hero-sub">
-            Add your phone screenshots, pick a template, then download one ZIP at the exact
-            sizes the stores ask for.
-          </p>
-        </div>
-
-        <span className="hero-sticker sticker-left" aria-hidden="true">
-          Raw screenshot
-          <svg className="sticker-cursor" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M5 3l14 7-6.2 1.8L10 18z"
-              fill="currentColor"
-              stroke="rgba(10, 8, 6, 0.35)"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        <span className="hero-sticker sticker-right" aria-hidden="true">
-          Store-ready
-          <svg className="sticker-cursor" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M5 3l14 7-6.2 1.8L10 18z"
-              fill="currentColor"
-              stroke="rgba(10, 8, 6, 0.35)"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-
-        <div className="hero-fan">
-          <figure className="fan-c3" aria-hidden="true">
-            <img src="/landing/fan/pop-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
-          </figure>
-          <figure className="fan-c1" aria-hidden="true">
-            <img src="/landing/fan/bubble-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
-          </figure>
-          <figure className="fan-c0" aria-hidden="true">
-            <img
-              src="/landing/fan/bold-01.png"
-              width={TILE_W}
-              height={TILE_H}
-              alt=""
-              loading="eager"
-              decoding="async"
-            />
-          </figure>
-          <figure className="fan-c2" aria-hidden="true">
-            <img src="/landing/fan/tint-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
-          </figure>
-          <figure className="fan-c4" aria-hidden="true">
-            <img src="/landing/fan/signal-01.png" width={TILE_W} height={TILE_H} alt="" loading="lazy" decoding="async" />
-          </figure>
-          <Link to="/build" className="fan-cta">
-            <span>Make screenshots</span>
-            <span className="fan-cta-arrow" aria-hidden="true">
-              ↗
-            </span>
-          </Link>
-        </div>
-      </div>
+      {/* Reference hero: nav, eyebrow, two-line headline, subcopy, cursor
+          stickers and the bottom-clipped template fan. */}
+      <LandingHero />
 
       {/* Crossed-tape marquee under the hero: a bold brand-yellow tape
           (icon + mono label chips, ✦ separators) tilted one way and
@@ -901,20 +828,26 @@ export default function LandingScreen() {
           The band's own padding is the breathing room before the next
           section. The sentence carries the same meaning for screen
           readers; both tapes are decorative. */}
-      <div className="icon-rail">
+      <div className="icon-rail group relative z-[3] grid items-center overflow-x-clip overflow-y-visible bg-hero-bg px-0 pt-0 pb-[clamp(20px,2.5vw,40px)] dark:bg-[linear-gradient(to_bottom,var(--hero-bg)_45%,#000)]">
         <span className="sr-only">
           App Store and Google Play: exact store sizes, {SHOWCASE_TEMPLATE_COUNT} templates,
           nothing uploaded, no watermark, free forever, ZIP download.
         </span>
-        <div className="rail-tape rail-tape-back" aria-hidden="true">
-          <div className="icon-rail-track rail-track-reverse">
+        <div
+          className="rail-tape rail-tape-back col-start-1 row-start-1 -ml-[6vw] w-[112vw] translate-y-[calc(var(--rail-tuck)*-1)] overflow-hidden border-y border-[color-mix(in_srgb,var(--hero-fg)_14%,transparent)] bg-[color-mix(in_srgb,var(--hero-fg)_5%,var(--hero-bg))] py-[11px] text-[color-mix(in_srgb,var(--hero-fg)_42%,transparent)] [rotate:2.6deg] [-webkit-mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] [mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)]"
+          aria-hidden="true"
+        >
+          <div className="icon-rail-track rail-track-reverse flex w-max [animation:icon-rail-scroll_70s_linear_infinite] [animation-direction:reverse] [animation-duration:90s] group-hover:[animation-play-state:paused] motion-reduce:[animation:none]">
             {[0, 1].map((copy) => (
-              <div className="icon-rail-group" key={copy}>
+              <div className="icon-rail-group flex items-center" key={copy}>
                 {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
                   ICON_RAIL.map((item) => (
-                    <span className="rail-word" key={`${seq}-${item.label}`}>
+                    <span
+                      className="rail-word inline-flex items-center font-mono text-[12.5px] font-medium whitespace-nowrap uppercase tracking-[0.14em] max-[640px]:text-[11px]"
+                      key={`${seq}-${item.label}`}
+                    >
                       {item.label}
-                      <span className="rail-sep">✦</span>
+                      <span className="rail-sep mx-[26px] text-[0.85em] opacity-55 max-[640px]:mx-[18px]">✦</span>
                     </span>
                   )),
                 )}
@@ -922,16 +855,24 @@ export default function LandingScreen() {
             ))}
           </div>
         </div>
-        <div className="rail-tape rail-tape-front" aria-hidden="true">
-          <div className="icon-rail-track">
+        <div
+          className="rail-tape rail-tape-front relative z-[1] col-start-1 row-start-1 -ml-[6vw] w-[112vw] translate-y-[calc(var(--rail-tuck)*-1)] overflow-hidden bg-[#ffc700] py-[13px] text-ink shadow-[0_22px_44px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-1px_0_rgba(0,0,0,0.14)] [rotate:-2.2deg] [-webkit-mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] [mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] max-[640px]:py-2.5"
+          aria-hidden="true"
+        >
+          <div className="icon-rail-track flex w-max [animation:icon-rail-scroll_70s_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:[animation:none]">
             {[0, 1].map((copy) => (
-              <div className="icon-rail-group" key={copy}>
+              <div className="icon-rail-group flex items-center" key={copy}>
                 {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
                   ICON_RAIL.map((item) => (
-                    <span className="icon-rail-item" key={`${seq}-${item.label}`}>
-                      <span className="rail-icon">{item.icon}</span>
+                    <span
+                      className="icon-rail-item inline-flex items-center gap-2.5 font-mono text-sm font-semibold whitespace-nowrap uppercase tracking-[0.05em] max-[640px]:text-xs"
+                      key={`${seq}-${item.label}`}
+                    >
+                      <span className="rail-icon inline-flex size-[30px] flex-none items-center justify-center rounded-full bg-ink text-[#ffc700] max-[640px]:size-[26px] [&_svg]:block [&_svg]:size-[15px]">
+                        {item.icon}
+                      </span>
                       {item.label}
-                      <span className="rail-sep">✦</span>
+                      <span className="rail-sep mx-[26px] text-[0.85em] opacity-55 max-[640px]:mx-[18px]">✦</span>
                     </span>
                   )),
                 )}
@@ -946,99 +887,84 @@ export default function LandingScreen() {
           under the reference-style headline + CTA. */}
       <LandingTransform />
 
-      {/* Templates showcase: full-bleed mosaic (outside .container so the
-          outer cards crop at the viewport edges like the reference). */}
+      {/* Templates showcase: full-bleed mosaic (outside the shared landing
+          column so the outer cards crop at the viewport edges like the
+          reference). */}
       <LandingShowcase />
 
-      {/* "Scaling Successful Companies" proof bento (owner-supplied
-          reference), replacing the old three-step list. Full-bleed band;
-          keeps id="how-it-works" for the nav/footer anchors. */}
+      {/* "Sizes in the ZIP" proof bento: the "Scaling Successful Companies"
+          reference layout carrying the size data. Full-bleed band; exposes
+          both id="sizes" and the #how-it-works compatibility anchor. */}
       <LandingScaling />
 
-      <section className="sizes-band" id="sizes" aria-labelledby="sizes-heading">
-        <div className="container">
-          <h2 id="sizes-heading" data-reveal>Sizes in the ZIP</h2>
-          <p className="section-lede" style={{ color: "inherit" }} data-reveal>
-            The default ZIP has the iPhone sizes Apple requires, the larger iPhone size,
-            and the Google Play sizes.
-          </p>
-          <ul className="sizes-list" data-reveal-group>
-            {SIZES.map(([label, px]) => (
-              <li key={label}>
-                <span>{label}</span>
-                <span className="px">{px}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="sizes-foot">
-            <span className="sizes-stamp">Specs checked December 2026</span>
-            <Link to="/validate">Check sizes</Link>
-          </div>
-          <p className="sizes-note">
-            Phone screenshots only. iPad, tablet, and desktop sets are coming soon. The
-            checker already handles those sizes.
-          </p>
-        </div>
-      </section>
-
-      <div className="container">
+      <div className="landing-shell">
         <section className="section-pad" id="good-to-know" aria-labelledby="proof-heading">
-          <h2 id="proof-heading" data-reveal>Good to know</h2>
-          <p className="section-lede" data-reveal>What it does, and what it doesn't.</p>
-          <ul className="proof-rows" data-reveal-group>
+          <h2 className={LANDING_H2} id="proof-heading" data-reveal>Good to know</h2>
+          <p className={`${LANDING_LEDE} text-muted`} data-reveal>What it does, and what it doesn't.</p>
+          <ul className="proof-rows m-0 list-none border-b border-line p-0" data-reveal-group>
             {PROOF.map(([title, body]) => (
-              <li key={title}>
-                <strong>{title}</strong>
-                <span>{body}</span>
+              <li
+                key={title}
+                className="grid grid-cols-[1fr_1.4fr] gap-7 border-t border-line py-5 max-[900px]:grid-cols-1 max-[900px]:gap-1"
+              >
+                <strong className="text-[17px]">{title}</strong>
+                <span className="text-[15px] leading-[1.55] text-muted">{body}</span>
               </li>
             ))}
           </ul>
         </section>
 
         <section className="section-pad" id="faq" aria-labelledby="faq-heading">
-          <h2 id="faq-heading" data-reveal>Questions</h2>
-          <p className="section-lede" data-reveal>Short answers, no fine print.</p>
-          <div className="landing-faq2" data-reveal-group>
+          <h2 className={LANDING_H2} id="faq-heading" data-reveal>Questions</h2>
+          <p className={`${LANDING_LEDE} text-muted`} data-reveal>Short answers, no fine print.</p>
+          <div className="landing-faq2 border-b border-line" data-reveal-group>
             {FAQ.map(([q, a]) => (
-              <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
+              <details key={q} className="group border-t border-line">
+                <summary className="flex min-h-[54px] cursor-pointer list-none items-center py-1.5 text-[17px] font-bold after:ml-auto after:text-[13px] after:text-muted after:content-['▾'] [details[open]_&]:after:content-['▴'] [&::-webkit-details-marker]:hidden">
+                  {q}
+                </summary>
+                <p className="m-0 mb-5 max-w-[64ch] text-[15px] leading-[1.6] text-muted group-open:animate-[faq-open_0.35s_ease_both]">{a}</p>
               </details>
             ))}
           </div>
         </section>
       </div>
 
-      <div className="final-cta">
-        <div className="container">
-          <div className="final-cta-inner" data-reveal>
-            <h2>Your first set takes a minute.</h2>
-            <Link to="/build" className="button primary">
+      <div className="final-cta bg-tape px-0 py-20 text-tape-ink">
+        <div className="landing-shell">
+          <div className="final-cta-inner max-w-[640px]" data-reveal>
+            <h2 className={`${LANDING_H2} max-w-[18ch] text-tape-ink`}>Your first set takes a minute.</h2>
+            <Link
+              to="/build"
+              className="primary mt-3.5 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[10px] border border-tape-ink bg-tape-ink px-[26px] py-3 text-[17px] font-semibold text-page no-underline"
+            >
               Make a set
             </Link>
-            <p className="final-proof">
+            <p className="final-proof m-0 mt-[18px] text-[15px]">
               It&rsquo;s free. No account or watermark, and your screenshots stay in this tab.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Launch band: cream field, centred badge, plain two-line
-          headline and a black/white pill pair, with a spiral-whirl
-          halo of photo tiles around the text (Cosmos-style: tiles
-          travel an inward spiral on the canvas above the static
-          DOM fallback tiles below, which sit on the same spiral so
-          the composition reads correctly before JS or without it).
-          The canvas carries a radial centre mask keeping the text
-          block clear; the fallback sits under its own radial +
-          vertical fade masks. Content below the nav only — the
-          landing nav above is unchanged. Decorative tiles are the
-          CC photos in public/launch (see
+      {/* Launch band: Tailwind-styled white/ink surface in light mode and
+          near-black/white in dark mode, separated from the sections above
+          and below by vertical margins. Around the centred badge, plain
+          two-line headline and pill pair sits a Cosmos-style spiral whirl
+          of photo tiles (canvas primary, static DOM fallback below on the
+          same spiral, so the composition reads correctly before JS or
+          without it). The canvas carries a radial centre mask keeping the
+          text block clear, and both the canvas and fallback sit under
+          vertical top/bottom fade masks in styles.css. Decorative tiles
+          are the CC photos in public/launch (see
           scripts/make-launch-assets.mjs). */}
-      <section className="launch-band" aria-labelledby="launch-heading">
-        <div className="launch-fade-y" aria-hidden="true">
-          <div className="launch-fade-center">
-            <div className="launch-scatter">
+      <section
+        className="launch-band relative isolate my-12 grid min-h-[620px] place-items-center overflow-hidden bg-white pt-[72px] pb-24 text-center text-ink sm:my-20 sm:min-h-[720px] sm:pt-24 sm:pb-[138px] dark:bg-night dark:text-white"
+        aria-labelledby="launch-heading"
+      >
+        <div className="launch-fade-y pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+          <div className="launch-fade-center pointer-events-none absolute inset-0">
+            <div className="pointer-events-none absolute inset-0">
               {LAUNCH_PHOTOS.map((src, index) => {
                 const frac = (index + 0.5) / LAUNCH_PHOTOS.length;
                 const p = launchSpiralPoint(frac + LAUNCH_SPIRAL.start);
@@ -1073,10 +999,16 @@ export default function LandingScreen() {
             </div>
           </div>
         </div>
-        <canvas ref={whirlRef} className="launch-whirl" aria-hidden="true" />
-        <div className="container launch-inner" data-reveal>
-          <span className="launch-badge">
-            <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true">
+        <div className="launch-whirl-fade pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
+          <canvas
+            ref={whirlRef}
+            className="launch-whirl pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="landing-shell relative z-[2]" data-reveal>
+          <span className="inline-flex items-center gap-[5px] rounded-full border border-black/10 bg-black/5 px-2.5 py-[3px] text-[11px] leading-[1.35] font-medium tracking-[0.005em] whitespace-nowrap text-ink/90 dark:border-white/10 dark:bg-white/10 dark:text-white/90">
+            <svg width="9" height="9" viewBox="0 0 10 10" className="block shrink-0" aria-hidden="true">
               <rect x="0" y="0" width="4" height="4" rx="0.8" fill="currentColor" />
               <rect x="6" y="0" width="4" height="4" rx="0.8" fill="currentColor" />
               <rect x="0" y="6" width="4" height="4" rx="0.8" fill="currentColor" />
@@ -1084,16 +1016,19 @@ export default function LandingScreen() {
             </svg>
             Announcing our Launch
           </span>
-          <h2 id="launch-heading">
+          <h2
+            id="launch-heading"
+            className="mx-auto mt-4 max-w-[780px] font-display text-4xl leading-[1.06] font-medium tracking-[-0.032em] text-ink sm:text-[clamp(36px,4.3vw,66px)] dark:text-white"
+          >
             Connecting you to
             <br />
             experiences
           </h2>
-          <div className="launch-actions">
-            <Link to="/build" className="launch-btn launch-btn-primary">
+          <div className="mt-[18px] flex flex-wrap items-center justify-center gap-1.5">
+            <Link to="/build" className={LAUNCH_PRIMARY_BUTTON}>
               Browse Venues
             </Link>
-            <a href="#faq" className="launch-btn launch-btn-secondary">
+            <a href="#faq" className={LAUNCH_SECONDARY_BUTTON}>
               Contact Us
             </a>
           </div>

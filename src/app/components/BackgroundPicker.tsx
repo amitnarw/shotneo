@@ -19,6 +19,7 @@ import type { BackgroundFamily, BackgroundSelection } from "../../core/render/ba
 import { DEFAULT_SELECTION, getPreset, presetsByFamily } from "../../core/render/backgrounds/index";
 import type { Overlay } from "../../core/render/backgrounds/overlays";
 import { OVERLAYS } from "../../core/render/backgrounds/overlays";
+import { FIELD, FIELD_FIELDSET, MUTED_SMALL, PANEL, PANEL_TITLE, ROW } from "./ui";
 
 const FAMILIES: BackgroundFamily[] = [
   "solid",
@@ -41,17 +42,6 @@ const FAMILY_LABELS: Record<BackgroundFamily, string> = {
   app: "App",
   art: "Art",
 };
-
-function swatchBox(color: string): React.CSSProperties {
-  return {
-    backgroundColor: color,
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    border: "1px solid rgba(0,0,0,0.12)",
-    display: "inline-block",
-  };
-}
 
 interface BackgroundPickerProps {
   selection: BackgroundSelection | null;
@@ -116,41 +106,30 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
   }, [onChange, selection]);
 
   return (
-    <section className="panel" aria-label="Background catalogue">
-      <div className="row">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Background</p>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
-          Deterministic presets
-        </span>
+    <section className={PANEL} aria-label="Background catalogue">
+      <div className={`${ROW} justify-between`}>
+        <p className={PANEL_TITLE}>Background</p>
+        <span className="ml-auto text-xs text-muted">Deterministic presets</span>
       </div>
 
       <button
         type="button"
         aria-pressed={!active}
         onClick={() => onChange(null)}
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-start",
-          gap: 2,
-          width: "100%",
-          marginTop: 10,
-          padding: "8px 12px",
-          textAlign: "left",
-          border: !active ? "2px solid var(--fg)" : "1px solid var(--line)",
-          borderRadius: 8,
-          background: !active ? "color-mix(in srgb, var(--fg) 12%, transparent)" : "transparent",
-          cursor: "pointer",
-        }}
+        className={`mt-2.5 flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left ${
+          !active
+            ? "border-2 border-fg bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]"
+            : "border border-line bg-transparent"
+        }`}
       >
-        <span style={{ fontSize: 13, fontWeight: 600 }}>Template default</span>
-        <span className="muted small">
+        <span className="text-[13px] font-semibold">Template default</span>
+        <span className="muted small text-[13px] text-muted">
           Use the look&apos;s own backdrop, exactly as projects rendered before backgrounds
           existed. Always safe.
         </span>
       </button>
 
-      <div style={{ display: "flex", gap: 6, margin: "12px 0 6px", flexWrap: "wrap" }}>
+      <div className="my-3 mb-1.5 flex flex-wrap gap-1.5">
         {FAMILIES.map((f) => {
           const isFamily = family === f;
           return (
@@ -160,15 +139,11 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
               role="tab"
               aria-pressed={isFamily}
               onClick={() => setFamily(f)}
-              style={{
-                padding: "6px 12px",
-                fontSize: 12,
-                border: isFamily ? "1px solid var(--fg)" : "1px solid var(--line)",
-                borderRadius: 6,
-                background: isFamily ? "var(--fg)" : "transparent",
-                color: isFamily ? "var(--bg)" : "var(--fg)",
-                cursor: "pointer",
-              }}
+              className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs ${
+                isFamily
+                  ? "border-fg bg-fg text-page"
+                  : "border-line bg-transparent text-fg"
+              }`}
             >
               {FAMILY_LABELS[f]}
             </button>
@@ -176,14 +151,7 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
         })}
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
-          gap: 8,
-          marginBottom: 12,
-        }}
-      >
+      <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
         {familyPresets.map((p: BackgroundPreset) => {
           const isPreset = active && current.presetId === p.id;
           return (
@@ -192,35 +160,22 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
               type="button"
               aria-pressed={isPreset}
               onClick={() => setPreset(p.id)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 5,
-                padding: 6,
-                border: isPreset ? "2px solid var(--fg)" : "1px solid var(--line)",
-                borderRadius: 8,
-                background: isPreset
-                  ? "color-mix(in srgb, var(--fg) 12%, transparent)"
-                  : "transparent",
-                cursor: "pointer",
-                minHeight: 120,
-              }}
+              className={`flex min-h-[120px] cursor-pointer flex-col items-center gap-[5px] rounded-lg p-1.5 ${
+                isPreset
+                  ? "border-2 border-fg bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]"
+                  : "border border-line bg-transparent"
+              }`}
             >
-              <div style={{ display: "flex", gap: 3, marginBottom: 4, minHeight: 28 }}>
+              <div className="mb-1 flex min-h-7 gap-[3px]">
                 {p.swatches.map((color: string, i: number) => (
-                  <span key={i} style={swatchBox(color)} />
+                  <span
+                    key={i}
+                    style={{ backgroundColor: color }}
+                    className="inline-block size-6 rounded-md border border-[rgba(0,0,0,0.12)]"
+                  />
                 ))}
               </div>
-              <span
-                style={{
-                  fontSize: 11,
-                  color: "var(--muted)",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  maxWidth: "100%",
-                }}
-              >
+              <span className="max-w-full overflow-hidden text-[11px] text-ellipsis text-muted">
                 {p.label}
               </span>
             </button>
@@ -228,21 +183,22 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
         })}
       </div>
 
-      <fieldset className="field" style={{ minWidth: 0 }}>
+      <fieldset className={FIELD_FIELDSET}>
         <legend>
           {active ? `Preset: ${currentPreset?.label ?? current.presetId}` : "Template default"}
         </legend>
 
         {!active && (
-          <p className="muted small" style={{ marginTop: 0 }}>
+          <p className={`${MUTED_SMALL} mt-0`}>
             Choose a preset above to tune its seed, intensity and overlays.
           </p>
         )}
 
-        <div className="field">
+        <div className={`${FIELD} mt-2`}>
           <label>Seed</label>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div className="flex items-center gap-1.5">
             <input
+              className="w-[110px]"
               type="number"
               min={0}
               max={9999}
@@ -253,22 +209,22 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
                 const v = Number.parseInt(e.target.value, 10);
                 onChange({ ...selection, seed: Number.isNaN(v) ? selection.seed : v });
               }}
-              style={{ width: 110 }}
             />
             <button
               type="button"
               onClick={handleSeedShuffle}
               disabled={!active}
-              style={{ padding: "0 10px", fontSize: 12, cursor: active ? "pointer" : "default" }}
+              className={`px-2.5 py-0 text-xs ${active ? "cursor-pointer" : "cursor-default"}`}
             >
               Shuffle
             </button>
           </div>
         </div>
 
-        <div className="field">
+        <div className={`${FIELD} mt-2`}>
           <label>Intensity</label>
           <input
+            className="w-full"
             type="range"
             min={0}
             max={1}
@@ -276,14 +232,11 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
             value={current.intensity}
             disabled={!active}
             onChange={handleIntensity}
-            style={{ width: "100%" }}
           />
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>
-            {(current.intensity * 100).toFixed(0)}%
-          </span>
+          <span className="text-xs text-muted">{(current.intensity * 100).toFixed(0)}%</span>
         </div>
 
-        <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8 }}>
+        <div className="mt-2 flex items-center gap-2.5">
           <input
             id="adapt-to-palette"
             type="checkbox"
@@ -291,25 +244,21 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
             disabled={!active}
             onChange={handleAdaptToggle}
           />
-          <label htmlFor="adapt-to-palette" style={{ fontSize: 12, cursor: "pointer" }}>
+          <label htmlFor="adapt-to-palette" className="cursor-pointer text-xs">
             Adapt to app palette
           </label>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 8 }}>
-          <label style={{ fontSize: 12, color: "var(--muted)" }}>Overlays</label>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <label className="text-xs text-muted">Overlays</label>
           {OVERLAYS.map((overlay: Overlay) => {
             const on = current.overlays.includes(overlay);
             return (
               <label
                 key={overlay}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  cursor: active ? "pointer" : "default",
-                  fontSize: 12,
-                }}
+                className={`flex items-center gap-[5px] text-xs ${
+                  active ? "cursor-pointer" : "cursor-default"
+                }`}
               >
                 <input
                   type="checkbox"

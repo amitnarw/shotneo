@@ -93,7 +93,11 @@ export default function ValidatorScreen() {
   return (
     <>
       <section
-        className={`panel dropzone ${dragging ? "over" : ""}`}
+        className={`panel dropzone mt-5 mb-5 rounded-[10px] border border-dashed p-4 transition-[border-color,background] duration-120 ${
+          dragging
+            ? "border-accent-text bg-[color-mix(in_srgb,var(--accent-text)_6%,var(--panel))]"
+            : "border-edge"
+        }`}
         onDragOver={(event) => {
           event.preventDefault();
           setDragging(true);
@@ -105,7 +109,7 @@ export default function ValidatorScreen() {
           void onFiles(event.dataTransfer.files);
         }}
       >
-        <div className="row">
+        <div className="flex flex-wrap items-center gap-4">
           <label>
             Store{" "}
             <select value={store} onChange={(e) => setStore(e.target.value as Store)}>
@@ -113,9 +117,10 @@ export default function ValidatorScreen() {
               <option value="play">Google Play</option>
             </select>
           </label>
-          <label className="file">
+          <label className="file relative">
             {items.length > 0 ? "Add images" : "Choose images"}
             <input
+              className="sr-only"
               type="file"
               accept="image/png,image/jpeg"
               multiple
@@ -128,39 +133,48 @@ export default function ValidatorScreen() {
             </button>
           )}
         </div>
-        <p className="muted small dropzone-hint">
+        <p className="mt-2.5 text-[13px] text-muted">
           Drop PNGs here, or choose files. Nothing is uploaded and nothing is stored.
         </p>
-        {busy && <p className="muted">Reading images…</p>}
-        {error && <p className="error">{error}</p>}
+        {busy && <p className="text-muted">Reading images…</p>}
+        {error && <p className="text-bad">{error}</p>}
       </section>
 
       {result && (
-        <section className={`panel ${result.ok ? "ok" : "bad"}`}>
+        <section
+          className={`panel my-5 rounded-[10px] border p-4 ${
+            result.ok
+              ? "border-[color-mix(in_srgb,var(--ok)_50%,var(--line))]"
+              : "border-[color-mix(in_srgb,var(--bad)_50%,var(--line))]"
+          }`}
+        >
           <strong>
             {result.ok ? "No blocking problems found." : "This set would be rejected."}
           </strong>
-          <span className="muted">
+          <span className="text-muted">
             {" "}
             {items.length} image{items.length === 1 ? "" : "s"} checked for {storeLabel(store)}.
           </span>
           {result.issues.length > 0 && (
-            <ul>
+            <ul className="mt-3 ml-0 flex list-disc flex-col gap-1 pl-[18px] text-[13px]">
               {result.issues.map((issue, i) => (
-                <li key={i} className={issue.severity}>
-                  <span className="tag">{issue.severity}</span> {issue.message}
+                <li
+                  key={i}
+                  className={issue.severity === "error" ? "text-bad" : "text-warn"}
+                >
+                  <span className="mr-1 inline-block rounded border border-current px-[5px] py-px text-[11px] tracking-[0.06em] uppercase">{issue.severity}</span> {issue.message}
                 </li>
               ))}
             </ul>
           )}
 
           {otherResult && (
-            <p className="muted small">
+            <p className="text-[13px] text-muted">
               As {storeLabel(other)}: {countIssues(otherResult).errors} error
               {countIssues(otherResult).errors === 1 ? "" : "s"},{" "}
               {countIssues(otherResult).warnings} warning
               {countIssues(otherResult).warnings === 1 ? "" : "s"}.{" "}
-              <button type="button" className="link" onClick={() => setStore(other)}>
+              <button type="button" className="text-muted underline" onClick={() => setStore(other)}>
                 Check as {storeLabel(other)}
               </button>
             </p>
@@ -169,9 +183,9 @@ export default function ValidatorScreen() {
       )}
 
       {items.length > 0 && (
-        <section className="panel">
-          <div className="validator-scroll" style={{ overflowX: "auto", maxWidth: "100%" }}>
-            <table style={{ minWidth: 560 }}>
+        <section className="panel my-5 rounded-[10px] border border-edge p-4">
+          <div className="max-w-full overflow-x-auto">
+            <table className="w-full min-w-[560px] border-collapse text-sm [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-left [&_th]:border-b [&_th]:border-line [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted">
               <thead>
                 <tr>
                   <th>File</th>
@@ -187,13 +201,13 @@ export default function ValidatorScreen() {
                   const spec = findSize(store, asset.width, asset.height);
                   return (
                     <tr key={`${name}-${index}`}>
-                      <td className="name">{name}</td>
+                      <td className="max-w-[260px] truncate">{name}</td>
                       <td>
                         {asset.width}×{asset.height}
                       </td>
                       <td>{formatAspect(asset.width, asset.height)}</td>
-                      <td>{spec ? spec.deviceClass : <span className="warn">not accepted</span>}</td>
-                      <td>{asset.hasAlpha ? <span className="warn">yes</span> : "no"}</td>
+                      <td>{spec ? spec.deviceClass : <span className="text-warn">not accepted</span>}</td>
+                      <td>{asset.hasAlpha ? <span className="text-warn">yes</span> : "no"}</td>
                       <td>{formatBytes(asset.bytes)}</td>
                     </tr>
                   );
@@ -201,7 +215,7 @@ export default function ValidatorScreen() {
               </tbody>
             </table>
           </div>
-          <p className="muted small">
+          <p className="text-[13px] text-muted">
             Sizes for this store:{" "}
             {store === "apple"
               ? "1206×2622 or 1179×2556 (required), 1320×2868 (large), iPad 2064×2752, Duo 1398×2034 / 2007×2853"

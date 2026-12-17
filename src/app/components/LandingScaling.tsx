@@ -1,99 +1,104 @@
 /**
- * "Scaling Successful Companies" — the landing page's proof bento, rebuilt
- * pixel-faithfully from the owner-supplied reference: a five-card grid
- * (team mosaic, 100+ stat, client rail, Primer testimonial, tech rail) on a
- * pale grey-green band. Copy is verbatim from the reference. Portraits are
- * local files in public/scaling (Unsplash / randomuser.me stock, cropped to
- * the reference's poses) and brand marks in public/scaling/logos (Simple
- * Icons, CC0); the two unknown client marks are small inline SVGs. The
- * mosaics are CSS, so both themes re-skin them from the --scaling-* tokens.
- * Decorative tiles/portraits are aria-hidden; every card's meaning is in
- * real text. The section keeps id="how-it-works" so existing nav/footer
- * anchors keep working.
+ * "Sizes in the ZIP" — the landing page's proof bento, using the
+ * "Scaling Successful Companies" reference layout: a five-card grid
+ * (screenshot mosaic, required-size stat, optional-size row, coming-soon
+ * note, Google Play sizes rail) on a pale grey-green band. All copy comes
+ * from the old "Sizes in the ZIP" section. The mosaic shows four existing
+ * finished screenshot previews (decorative, aria-hidden), and every spec
+ * card keeps its label and pixel dimensions together.
+ *
+ * Styling is Tailwind-first: layout, type, spacing and the locked
+ * 350/333/333 x 96/252/98 geometry live in utility classes here (exact
+ * reference values as arbitrary values). The bento reflows through
+ * grid-template-areas per breakpoint — below 641px it stacks in DOM order,
+ * 641-980px is two columns, >=981px restores the locked three-column grid —
+ * so card placement never fights over col/row utilities. Only the
+ * --scaling-* theme tokens (exposed as --color-scaling-* in tailwind.css),
+ * the mask/gradient decorations, the hidden scrollbars and the shared
+ * .landing-shell content column remain hand-written in styles.css.
+ * The section carries id="sizes" for the nav/showcase links and an inner
+ * id="how-it-works" anchor so existing showcase/footer links keep working.
  */
 
 import { Link } from "react-router";
 
-const PORTRAITS: Array<{ src: string; className: string }> = [
-  { src: "/scaling/portrait-1.webp", className: "scaling-portrait-1" },
-  { src: "/scaling/portrait-2.webp", className: "scaling-portrait-2" },
-  { src: "/scaling/portrait-3.webp", className: "scaling-portrait-3" },
-  { src: "/scaling/portrait-4.webp", className: "scaling-portrait-4" },
+/* Four finished screenshot previews already shipped with the landing page.
+   They keep the reference's floating portrait positions and proportions,
+   replacing the old team photos with output the ZIP actually contains. */
+const MOSAIC_SHOTS: Array<{ src: string; pos: string }> = [
+  { src: "/landing/transform/play-bold-01.webp", pos: "left-[43.6%] top-[22.3%]" },
+  { src: "/landing/transform/play-pop-01.webp", pos: "left-[15.1%] top-[41.1%]" },
+  { src: "/landing/transform/play-tint-01.webp", pos: "left-[68.8%] top-[41.1%]" },
+  { src: "/landing/transform/play-bubble-01.webp", pos: "left-[43.6%] top-[68.5%]" },
 ];
 
-const CLIENTS: Array<{ name: string; mark: React.ReactNode }> = [
-  {
-    name: "Acebuilder",
-    mark: (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="#8580f5" />
-        <path d="M12 4.5 18 19h-3.4l-1.1-2.8h-3L9.4 19H6z" fill="#ffffff" />
-        <path d="M12 9.2l1.7 4.1h-3.4z" fill="#8580f5" />
-      </svg>
-    ),
-  },
-  {
-    name: "Aceternity UI",
-    mark: (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="#111111" />
-        <path d="M12 4.8 18.6 19h-3.5l-1-2.4h-4.2l-1 2.4H5.4z" fill="#ffffff" />
-        <path d="M12 9.6l1.8 4.3h-3.6z" fill="#111111" />
-      </svg>
-    ),
-  },
-  {
-    name: "Algochurn",
-    mark: (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="#111111" />
-        <path
-          d="M12 5v14M6.2 8.2l11.6 7.6M17.8 8.2L6.2 15.8"
-          stroke="#ffffff"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-];
+const PLAY_SPEC_TILE =
+  "flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl border border-scaling-line bg-scaling-chip px-2.5 py-1.5 text-scaling-chip-fg shadow-[0_1px_4px_rgba(23,20,16,0.06)]";
 
-const TECH: Array<{ name: string; src: string }> = [
-  { name: "OpenAI", src: "/scaling/logos/openai.svg" },
-  { name: "Supabase", src: "/scaling/logos/supabase.svg" },
-  { name: "React", src: "/scaling/logos/react.svg" },
-  { name: "AWS", src: "/scaling/logos/aws.svg" },
-  { name: "Firebase", src: "/scaling/logos/firebase.svg" },
-];
+const PLAY_SPEC_TEXT =
+  "flex min-w-0 flex-1 items-baseline justify-between gap-2 min-[641px]:flex-none min-[641px]:justify-start min-[641px]:gap-2.5";
 
 export default function LandingScaling() {
   return (
-    <section className="scaling-band" id="how-it-works" aria-labelledby="scaling-heading">
-      <div className="scaling-inner">
-        <h2 className="scaling-title" id="scaling-heading" data-reveal>
-          Scaling Successful Companies
+    <section
+      className="scaling-band bg-scaling-bg py-[100px] font-display text-scaling-fg max-[640px]:pt-16 max-[640px]:pb-[72px]"
+      id="sizes"
+      aria-labelledby="sizes-heading"
+    >
+      <div className="landing-shell scroll-mt-20" id="how-it-works">
+        <h2
+          className="m-0 mb-12 text-[clamp(28px,4vw,40px)] font-medium leading-[1.15] tracking-[-0.02em] text-scaling-fg max-[640px]:mb-8"
+          id="sizes-heading"
+          data-reveal
+        >
+          Sizes in the ZIP
         </h2>
 
-        <div className="scaling-grid" data-reveal-group>
-          {/* Team mosaic: a 4x4 tile lattice with four portraits floated
-              off-grid, exactly as in the reference. */}
-          <article className="scaling-card scaling-team">
-            <div className="scaling-mosaic" aria-hidden="true">
-              <div className="scaling-tiles">
+        <div
+          className="grid grid-cols-1 gap-2 min-[641px]:grid-cols-2 min-[641px]:[grid-template-areas:'team_stat'_'team_quote'_'clients_clients'_'tech_tech'] min-[981px]:grid-cols-[350fr_333fr_333fr] min-[981px]:grid-rows-[96fr_252fr_98fr] min-[981px]:[grid-template-areas:'team_stat_clients'_'team_stat_quote'_'team_tech_tech'] min-[981px]:aspect-[1030/465]"
+          data-reveal-group
+        >
+          {/* Screenshot mosaic: the reference's 4x4 tile lattice with four
+              real finished screenshot previews floated over it. */}
+          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-[26px] pt-[18px] pb-6 min-[641px]:[grid-area:team]">
+            <div className="relative aspect-[298/292] w-full" aria-hidden="true">
+              <div className="scaling-tiles grid h-full w-full grid-cols-4 grid-rows-4 gap-3">
                 {Array.from({ length: 16 }).map((_, i) => (
-                  <span key={i} />
+                  <span
+                    key={i}
+                    className="rounded-[10px] border border-scaling-tile-line bg-scaling-tile"
+                  />
                 ))}
               </div>
-              {PORTRAITS.map((p) => (
-                <figure key={p.src} className={`scaling-portrait ${p.className}`}>
-                  <img src={p.src} width={320} height={320} alt="" loading="lazy" decoding="async" />
+              {MOSAIC_SHOTS.map((shot) => (
+                <figure
+                  key={shot.src}
+                  className={`absolute m-0 aspect-[64/66] w-[21.5%] overflow-hidden rounded-lg border border-[rgba(23,20,16,0.08)] shadow-[0_2px_8px_rgba(23,20,16,0.16)] ${shot.pos}`}
+                >
+                  <img
+                    src={shot.src}
+                    width={660}
+                    height={1434}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-full w-full object-cover object-top"
+                  />
                 </figure>
               ))}
             </div>
-            <div className="scaling-team-foot">
-              <p className="scaling-team-caption">Get to know our dream team</p>
-              <Link to="/build" className="scaling-chat">
-                <span className="scaling-chat-icon" aria-hidden="true">
+            <div className="mt-auto">
+              <p className="m-0 text-[15px] font-medium text-scaling-fg">
+                Phone screenshots only.
+              </p>
+              <Link
+                to="/validate"
+                className="mt-3 inline-flex min-h-11 items-center gap-[10px] rounded-[10px] bg-scaling-cta-bg py-[5px] pr-[18px] pl-[5px] text-[13.5px] font-semibold text-scaling-cta-fg no-underline transition-[opacity_0.2s_ease] hover:opacity-[0.85]"
+              >
+                <span
+                  className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-[#ffc61a]"
+                  aria-hidden="true"
+                >
                   <svg width="15" height="15" viewBox="0 0 15 15">
                     <circle cx="3" cy="3" r="1.7" fill="#171410" />
                     <circle cx="12" cy="3" r="1.7" fill="#171410" />
@@ -101,76 +106,150 @@ export default function LandingScaling() {
                     <circle cx="12" cy="12" r="1.7" fill="#171410" />
                   </svg>
                 </span>
-                Chat with Manu
+                Check sizes
               </Link>
             </div>
           </article>
 
-          {/* Stat */}
-          <article className="scaling-card scaling-stat">
-            <div className="scaling-stat-deco" aria-hidden="true" />
-            <p className="scaling-stat-num">100+</p>
-            <p className="scaling-stat-label">Companies served</p>
-            <p className="scaling-stat-copy">
-              We design and build websites that drive results and help your business grow. No
-              Calls. No BS. Just Results.
+          {/* Required iPhone size with the section lede underneath. */}
+          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-[30px] pt-7 pb-[30px] min-[641px]:[grid-area:stat] max-[980px]:min-h-[240px]">
+            <div
+              className="scaling-stat-deco pointer-events-none absolute inset-0"
+              aria-hidden="true"
+            />
+            <p className="relative m-0 text-[clamp(32px,4.4vw,46px)] leading-[1.02] tracking-[-0.04em] text-scaling-fg tabular-nums whitespace-nowrap [font-weight:550]">
+              1179×2556
+            </p>
+            <p className="relative m-0 mt-1 text-[clamp(20px,2.6vw,27px)] leading-none tracking-[-0.03em] text-scaling-muted tabular-nums whitespace-nowrap [font-weight:500]">
+              or 1206×2622
+            </p>
+            <p className="relative m-0 mt-3 text-[14px] text-scaling-muted">
+              iPhone medium · required
+            </p>
+            <p className="relative mt-auto mb-0 max-w-[270px] text-[13.5px] leading-[1.55] text-scaling-muted max-[980px]:mt-8">
+              The default ZIP has the iPhone sizes Apple requires, the larger iPhone size, and the
+              Google Play sizes.
             </p>
           </article>
 
-          {/* Client rail — the third chip is clipped by the card edge. */}
-          <article className="scaling-card scaling-clients">
-            <ul className="scaling-client-rail">
-              {CLIENTS.map((c) => (
-                <li key={c.name} className="scaling-client-chip">
-                  <span className="scaling-client-mark" aria-hidden="true">
-                    {c.mark}
-                  </span>
-                  {c.name}
-                </li>
-              ))}
-            </ul>
+          {/* Optional iPhone size, as one complete compact spec row. */}
+          <article className="flex items-center relative overflow-hidden rounded-2xl bg-scaling-card px-4 py-3.5 min-[641px]:px-5 min-[641px]:[grid-area:clients] max-[980px]:min-h-16 max-[340px]:px-3 max-[340px]:py-3">
+            <span
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#ffc61a] max-[340px]:h-8 max-[340px]:w-8"
+              aria-hidden="true"
+            >
+              <svg width="12" height="15" viewBox="0 0 12 14" fill="none">
+                <rect
+                  x="1.6"
+                  y="1"
+                  width="8.8"
+                  height="12"
+                  rx="2"
+                  stroke="#171410"
+                  strokeWidth="1.3"
+                />
+                <path d="M4.6 10.8h2.8" stroke="#171410" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
+            </span>
+            <p className="m-0 min-w-0 flex-1 pl-2.5 text-[13.5px] font-medium whitespace-nowrap text-scaling-fg max-[340px]:pl-2 max-[340px]:text-[12px]">
+              iPhone large · optional
+            </p>
+            <p className="m-0 shrink-0 pl-2 font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap text-scaling-fg max-[340px]:pl-1.5 max-[340px]:text-[11.5px]">
+              1320×2868
+            </p>
           </article>
 
-          {/* Testimonial */}
-          <figure className="scaling-card scaling-quote">
-            <div className="scaling-quote-deco" aria-hidden="true">
+          {/* Coming-soon note with the spec-check stamp. */}
+          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card p-[30px] min-[641px]:[grid-area:quote] max-[980px]:min-h-[220px]">
+            <div
+              className="scaling-quote-deco pointer-events-none absolute -top-2 -right-2 grid grid-cols-[repeat(4,52px)] gap-2"
+              aria-hidden="true"
+            >
               {Array.from({ length: 12 }).map((_, i) => (
-                <span key={i} />
+                <span key={i} className="h-[52px] rounded-lg bg-[rgba(246,183,90,0.16)]" />
               ))}
             </div>
-            <p className="scaling-quote-name">Primer</p>
-            <blockquote className="scaling-quote-text">
-              <p>
-                &ldquo;Since adding the AI assistant to our store, our support load has dropped by
-                nearly 60% Customers now get instant answers about supplements, dosages.&rdquo;
-              </p>
-            </blockquote>
-            <p className="scaling-quote-author">
-              <strong>— James Finley</strong> <span>Founder, Primer</span>
+            <p className="relative m-0 text-[20px] font-semibold tracking-[-0.01em] text-scaling-fg">
+              Coming soon
             </p>
-          </figure>
+            <p className="relative m-0 mt-[14px] max-w-[268px] text-[13.5px] leading-[1.5] text-scaling-muted">
+              iPad, tablet, and desktop sets are coming soon. The checker already handles those
+              sizes.
+            </p>
+            <p className="relative mt-auto mb-0 inline-flex w-fit items-center self-start rounded-full border border-scaling-line bg-scaling-chip px-3 py-[5px] font-mono text-[11.5px] font-semibold whitespace-nowrap text-scaling-chip-fg shadow-[0_1px_4px_rgba(23,20,16,0.1)]">
+              Specs checked December 2026
+            </p>
+          </article>
 
-          {/* Tech rail */}
-          <article className="scaling-card scaling-tech">
-            <p className="scaling-tech-label">Technologies we use</p>
-            <div className="scaling-tech-rail">
-              <ul>
-                <li className="scaling-tech-tile scaling-tech-fade-start" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24">
+          {/* Google Play sizes rail: both Play outputs together, readable. */}
+          <article className="flex flex-col items-stretch gap-3 relative overflow-hidden rounded-2xl bg-scaling-card px-5 py-4 min-[641px]:py-5 min-[741px]:min-h-[88px] min-[741px]:flex-row min-[741px]:items-center min-[741px]:gap-0 min-[741px]:py-0 min-[741px]:pl-[30px] min-[741px]:pr-6 min-[641px]:[grid-area:tech]">
+            <p className="m-0 shrink-0 text-[14px] font-medium text-scaling-fg min-[741px]:text-[15px]">
+              Google Play sizes
+            </p>
+            <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0 min-[641px]:flex-row min-[641px]:flex-wrap min-[641px]:items-center min-[641px]:gap-2.5 min-[741px]:ml-5 min-[741px]:flex-1 min-[741px]:flex-nowrap min-[741px]:justify-end">
+              <li className={`${PLAY_SPEC_TILE} min-[641px]:shrink-0`}>
+                <span
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#ece8ff] text-[#4b3fb5]"
+                  aria-hidden="true"
+                >
+                  <svg width="12" height="15" viewBox="0 0 12 14" fill="none">
+                    <rect
+                      x="1.6"
+                      y="1"
+                      width="8.8"
+                      height="12"
+                      rx="2"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                    />
                     <path
-                      d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"
-                      fill="#f0c040"
+                      d="M4.6 10.8h2.8"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
                     />
                   </svg>
-                </li>
-                {TECH.map((t) => (
-                  <li key={t.name} className="scaling-tech-tile">
-                    <img src={t.src} width={26} height={26} alt="" loading="lazy" decoding="async" />
-                    <span className="sr-only">{t.name}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                </span>
+                <span className={PLAY_SPEC_TEXT}>
+                  <span className="text-[13px] font-medium whitespace-nowrap">Android phone</span>
+                  <span className="font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap">
+                    1080×1920
+                  </span>
+                </span>
+              </li>
+              <li className={`${PLAY_SPEC_TILE} min-[641px]:shrink-0`}>
+                <span
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#e0f1e5] text-[#28724a]"
+                  aria-hidden="true"
+                >
+                  <svg width="17" height="14" viewBox="0 0 18 14" fill="none">
+                    <rect
+                      x="1"
+                      y="1"
+                      width="16"
+                      height="12"
+                      rx="2.2"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                    />
+                    <path
+                      d="M3.7 10.2 7 6.9l2.2 2 2-1.8 3 3.1"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="12.8" cy="4.6" r="1.05" fill="currentColor" />
+                  </svg>
+                </span>
+                <span className={PLAY_SPEC_TEXT}>
+                  <span className="text-[13px] font-medium whitespace-nowrap">Feature graphic</span>
+                  <span className="font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap">
+                    1024×500
+                  </span>
+                </span>
+              </li>
+            </ul>
           </article>
         </div>
       </div>

@@ -9,6 +9,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { TypeStyle } from "../../core/schema/style";
 import { DEFAULT_TYPE_STYLE } from "../../core/schema/style";
 import { PAIRINGS, PAIRING_BY_ID } from "../../core/render/fonts/catalog";
+import {
+  FIELD,
+  FIELD_LABEL_ROW,
+  FIELD_VALUE,
+  MUTED_SMALL,
+  PANEL,
+  PANEL_HEADING,
+  PANEL_TITLE,
+  TWO_FIELDS,
+} from "./ui";
 
 interface TypePanelProps {
   style: TypeStyle | null;
@@ -94,14 +104,14 @@ export default function TypePanel({
   };
 
   return (
-    <section className="panel" aria-label="Typography">
-      <div className="panel-heading">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Typography</p>
-        <span className="muted small">Font pairing &amp; style</span>
+    <section className={PANEL} aria-label="Typography">
+      <div className={PANEL_HEADING}>
+        <p className={PANEL_TITLE}>Typography</p>
+        <span className={`${MUTED_SMALL} text-[12px] whitespace-nowrap`}>Font pairing &amp; style</span>
       </div>
 
-      <label className="field">
-        <span>Font pairing</span>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL_ROW}>Font pairing</span>
         <select
           value={pairingId}
           onChange={(e) => {
@@ -132,9 +142,9 @@ export default function TypePanel({
         </select>
       </label>
 
-      <div className="two-fields">
-        <label className="field">
-          <span>Heading weight</span>
+      <div className={TWO_FIELDS}>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL_ROW}>Heading weight</span>
           <select
             value={headingWeight}
             onChange={(e) => {
@@ -150,8 +160,8 @@ export default function TypePanel({
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>Body weight</span>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL_ROW}>Body weight</span>
           <select
             value={bodyWeight}
             onChange={(e) => {
@@ -172,10 +182,10 @@ export default function TypePanel({
       {SLIDERS.map(({ key, label, min, max, step, format }) => {
         const value = key === "scale" ? scale : tracking;
         return (
-          <label className="field" key={key}>
-            <span>
+          <label className={FIELD} key={key}>
+            <span className={FIELD_LABEL_ROW}>
               {label}
-              <span className="field-value">{format(value)}</span>
+              <span className={FIELD_VALUE}>{format(value)}</span>
             </span>
             <input
               type="range"
@@ -194,9 +204,9 @@ export default function TypePanel({
         );
       })}
 
-      <div className="two-fields">
-        <label className="field">
-          <span>Alignment</span>
+      <div className={TWO_FIELDS}>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL_ROW}>Alignment</span>
           <select
             value={align}
             onChange={(e) => {
@@ -209,8 +219,8 @@ export default function TypePanel({
             <option value="center">Center</option>
           </select>
         </label>
-        <label className="field">
-          <span>Case</span>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL_ROW}>Case</span>
           <select
             value={uppercase}
             onChange={(e) => {
@@ -225,7 +235,7 @@ export default function TypePanel({
         </label>
       </div>
 
-      <p className="muted small">
+      <p className={MUTED_SMALL}>
         Applies to app and compare panels, which draw your screenshot through a template.
         For statement, feature, stat, proof and CTA headlines use that panel&apos;s Type
         treatment.

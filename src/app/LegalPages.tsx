@@ -11,9 +11,9 @@ import { Link } from "react-router";
 
 export function PrivacyPage() {
   return (
-    <article className="panel legal">
-      <p className="muted small">
-        <Link to="/build" className="link">
+    <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+      <p className="text-[13px] text-muted">
+        <Link to="/build" className="text-xs text-muted underline">
           Back to the tool
         </Link>
       </p>
@@ -56,7 +56,7 @@ export function PrivacyPage() {
         <li>No advertising network in this build.</li>
         <li>No cookies set by the app.</li>
       </ul>
-      <p className="muted small">
+      <p className="text-[13px] text-muted">
         The host may keep standard server logs, like IP address and time. shotneo does not
         use those logs.
       </p>
@@ -66,9 +66,9 @@ export function PrivacyPage() {
 
 export function DeviceFramesPage() {
   return (
-    <article className="panel legal">
-      <p className="muted small">
-        <Link to="/build" className="link">
+    <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+      <p className="text-[13px] text-muted">
+        <Link to="/build" className="text-xs text-muted underline">
           Back to the tool
         </Link>
       </p>
@@ -105,9 +105,9 @@ export function DeviceFramesPage() {
 
 export function TermsPage() {
   return (
-    <article className="panel legal">
-      <p className="muted small">
-        <Link to="/build" className="link">
+    <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+      <p className="text-[13px] text-muted">
+        <Link to="/build" className="text-xs text-muted underline">
           Back to the tool
         </Link>
       </p>

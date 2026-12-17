@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import type { ColourStyle } from "../../core/schema/style";
 import { DEFAULT_COLOUR_STYLE } from "../../core/schema/style";
+import { FIELD, FIELD_LABEL_ROW, MUTED_SMALL, PANEL, PANEL_HEADING, PANEL_TITLE } from "./ui";
 
 interface ColourPanelProps {
   colour: ColourStyle | null;
@@ -45,13 +46,13 @@ export default function ColourPanel({
   }, [colourProp]);
 
   return (
-    <section className="panel" aria-label="Colour">
-      <div className="panel-heading">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Colour</p>
-        <span className="muted small">Adapt or manual</span>
+    <section className={PANEL} aria-label="Colour">
+      <div className={PANEL_HEADING}>
+        <p className={PANEL_TITLE}>Colour</p>
+        <span className={`${MUTED_SMALL} text-[12px] whitespace-nowrap`}>Adapt or manual</span>
       </div>
 
-      <div className="radio-row">
+      <div className="radio-row flex flex-wrap items-center gap-2 [&_label]:cursor-pointer [&_label]:text-xs [&_input]:accent-[var(--accent)]">
         <input
           id="colour-mode-adapt"
           type="radio"
@@ -78,9 +79,9 @@ export default function ColourPanel({
 
       {mode === "manual" && (
         <>
-          <label className="field">
-            <span>Headline</span>
-            <span className="colour-row">
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Headline</span>
+            <span className="colour-row flex items-center gap-2 [&_input[type=color]]:h-8 [&_input[type=color]]:w-[34px] [&_input[type=color]]:rounded-md [&_input[type=color]]:border [&_input[type=color]]:border-line [&_input[type=color]]:bg-transparent [&_input[type=color]]:p-0.5">
               <input
                 type="color"
                 aria-label="Headline colour picker"
@@ -100,18 +101,18 @@ export default function ColourPanel({
                   setHeadline(e.target.value);
                   emit({ headline: e.target.value });
                 }}
-                className="hex-input"
+                className="hex-input min-w-0 flex-1 font-mono text-xs"
               />
               <span
-                className="colour-swatch"
+                className="colour-swatch inline-block size-6 flex-none rounded-md border border-line"
                 style={{ backgroundColor: headline || "#000000" }}
               />
             </span>
           </label>
 
-          <label className="field">
-            <span>Accent</span>
-            <span className="colour-row">
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Accent</span>
+            <span className="colour-row flex items-center gap-2 [&_input[type=color]]:h-8 [&_input[type=color]]:w-[34px] [&_input[type=color]]:rounded-md [&_input[type=color]]:border [&_input[type=color]]:border-line [&_input[type=color]]:bg-transparent [&_input[type=color]]:p-0.5">
               <input
                 type="color"
                 aria-label="Accent colour picker"
@@ -131,18 +132,18 @@ export default function ColourPanel({
                   setAccent(e.target.value);
                   emit({ accent: e.target.value });
                 }}
-                className="hex-input"
+                className="hex-input min-w-0 flex-1 font-mono text-xs"
               />
               <span
-                className="colour-swatch"
+                className="colour-swatch inline-block size-6 flex-none rounded-md border border-line"
                 style={{ backgroundColor: accent || "#7c6cf0" }}
               />
             </span>
           </label>
 
-          <label className="field">
-            <span>Background base</span>
-            <span className="colour-row">
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Background base</span>
+            <span className="colour-row flex items-center gap-2 [&_input[type=color]]:h-8 [&_input[type=color]]:w-[34px] [&_input[type=color]]:rounded-md [&_input[type=color]]:border [&_input[type=color]]:border-line [&_input[type=color]]:bg-transparent [&_input[type=color]]:p-0.5">
               <input
                 type="color"
                 aria-label="Background colour picker"
@@ -162,10 +163,10 @@ export default function ColourPanel({
                   setBackgroundBase(e.target.value);
                   emit({ backgroundBase: e.target.value });
                 }}
-                className="hex-input"
+                className="hex-input min-w-0 flex-1 font-mono text-xs"
               />
               <span
-                className="colour-swatch"
+                className="colour-swatch inline-block size-6 flex-none rounded-md border border-line"
                 style={{ backgroundColor: backgroundBase || "#ffffff" }}
               />
             </span>
@@ -173,7 +174,7 @@ export default function ColourPanel({
         </>
       )}
 
-      <p className="muted small">
+      <p className={MUTED_SMALL}>
         In adapt mode, colours come from the app&apos;s palette. Manual overrides the
         headline, accent and background base on app and compare panels.
       </p>

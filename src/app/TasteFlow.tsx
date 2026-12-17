@@ -12,6 +12,7 @@ import {
 import type { TasteSession } from "../core/taste";
 import type { TasteVector } from "../core/schema/taste";
 import type { Profile } from "../core/schema/template";
+import { MUTED_SMALL } from "./components/ui";
 import { TEMPLATES, getTemplate } from "../core/templates/registry";
 
 /** Cards are judged at roughly store-thumbnail size, never full resolution. */
@@ -193,19 +194,19 @@ export default function TasteFlow({
   }
 
   return (
-    <div className="taste-backdrop" role="presentation" onClick={onClose}>
+    <div className="taste-backdrop fixed inset-0 z-20 grid place-items-center bg-[rgba(8,8,12,0.72)] p-6 [backdrop-filter:blur(6px)]" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="taste-dialog"
+        className="taste-dialog max-h-[94vh] w-[min(1020px,100%)] overflow-auto rounded-2xl border border-line bg-page px-[26px] pt-6 pb-5 shadow-[0_40px_120px_rgba(0,0,0,0.5)]"
         role="dialog"
         aria-modal="true"
         aria-label="Tune the look"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="taste-head">
+        <header className="taste-head flex items-start justify-between gap-4">
           <div>
-            <h2>{session.done ? "Your look" : (round?.question ?? "Tune the look")}</h2>
-            <p className="muted small">
+            <h2 className="m-0 mb-1 text-[21px] tracking-[-0.015em]">{session.done ? "Your look" : (round?.question ?? "Tune the look")}</h2>
+            <p className={`${MUTED_SMALL} m-0`}>
               {session.done
                 ? "Every screenshot in the set will use this style."
                 : (round?.hint ?? "Pick the one that fits your app.")}
@@ -214,42 +215,38 @@ export default function TasteFlow({
           <button
             ref={closeRef}
             type="button"
-            className="link"
+            className="link inline-flex min-h-11 items-center text-xs text-muted underline"
             onClick={onClose}
             aria-label="Close"
-            // `.link` is a small text button (<44px); no existing utility class
-            // gives the Close button a 44px target, so set it inline here.
-            // TODO(styles): fold into `.taste-head .link` in styles.css.
-            style={{ minHeight: 44 }}
           >
             Close
           </button>
         </header>
 
-        <div className="taste-progress" aria-hidden="true">
+        <div className="taste-progress mt-4 mb-[18px] flex gap-1.5" aria-hidden="true">
           {session.rounds.map((r, index) => (
             <span
               key={r.axis}
-              className={
-                index < session.index ? "done" : index === session.index ? "current" : ""
-              }
+              className={`h-[3px] flex-1 rounded-sm ${
+                index <= session.index ? "done bg-fg" : "bg-line"
+              }`}
             />
           ))}
         </div>
 
-        {error && <p className="error small">{error}</p>}
+        {error && <p className="error small text-[13px] text-bad">{error}</p>}
 
         {session.done ? (
-          <div className="taste-done">
+          <div className="taste-done grid grid-cols-[minmax(160px,260px)_minmax(0,1fr)] items-start gap-6 max-[720px]:grid-cols-1">
             {chosenUrl ? (
               <img
-                className="taste-summary"
+                className="taste-summary h-auto w-full rounded-[10px] border border-line"
                 src={chosenUrl}
                 alt={`Preview of the chosen ${chosenTemplateId ?? ""} style`}
               />
             ) : null}
-            <div className="taste-done-body">
-              <dl className="taste-facts">
+            <div className="taste-done-body flex flex-col gap-[22px] pt-1.5">
+              <dl className="taste-facts m-0 grid grid-cols-2 gap-3 [&_dd]:m-0 [&_dd]:text-sm [&_dt]:m-0 [&_dt]:mb-0.5 [&_dt]:text-[11px] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-muted">
                 <div>
                   <dt>Style</dt>
                   <dd>{session.vector.styleFamily}</dd>
@@ -267,11 +264,11 @@ export default function TasteFlow({
                   <dd>{session.vector.tone}</dd>
                 </div>
               </dl>
-              <div className="row">
+              <div className="row flex flex-wrap items-center gap-4">
                 <button type="button" className="primary" onClick={() => onApply(session.vector)}>
                   Use this look
                 </button>
-                <button type="button" className="link" onClick={restart}>
+                <button type="button" className="link text-xs text-muted underline" onClick={restart}>
                   Start over
                 </button>
               </div>
@@ -279,29 +276,29 @@ export default function TasteFlow({
           </div>
         ) : (
           <>
-            <div className="taste-cards">
+            <div className="taste-cards grid grid-cols-3 gap-[18px] max-[720px]:grid-cols-1">
               {cards.map((card) => (
                 <button
                   key={card.id}
                   type="button"
-                  className="taste-card"
+                  className="taste-card flex cursor-pointer flex-col gap-1 rounded-xl border border-line bg-transparent p-2.5 text-left text-fg transition-[border-color,transform] duration-120 enabled:hover:-translate-y-0.5 enabled:hover:border-fg disabled:cursor-progress"
                   onClick={() => setSession(pickCard(session, card.id))}
                   disabled={busy || !images[card.id]}
                 >
-                  <span className="taste-shot">
+                  <span className="taste-shot relative block aspect-[1320/2868] w-full overflow-hidden rounded-lg bg-[#0b0b10]">
                     {images[card.id] ? (
                       <img src={images[card.id]} alt={`${card.label}: ${card.caption}`} />
                     ) : (
-                      <span className="taste-skeleton" />
+                      <span className="taste-skeleton absolute inset-0 bg-[linear-gradient(110deg,#141419_30%,#1e1e26_50%,#141419_70%)] [background-size:220%_100%] [animation:taste-shimmer_1.1s_linear_infinite]" />
                     )}
                   </span>
-                  <strong>{card.label}</strong>
-                  <span className="muted small">{card.caption}</span>
+                  <strong className="mt-1.5 text-sm">{card.label}</strong>
+                  <span className={`${MUTED_SMALL} text-[13px]`}>{card.caption}</span>
                 </button>
               ))}
             </div>
 
-            <footer className="taste-foot">
+            <footer className="taste-foot mt-[18px] flex items-center gap-2.5 border-t border-line pt-4">
               <button
                 type="button"
                 onClick={() => setSession(chooseNeither(session))}
@@ -316,7 +313,7 @@ export default function TasteFlow({
               >
                 Surprise me
               </button>
-              <span className="muted small">
+              <span className={`${MUTED_SMALL} ml-auto text-[13px]`}>
                 Round {Math.min(session.index + 1, session.rounds.length)} of{" "}
                 {session.rounds.length}
               </span>

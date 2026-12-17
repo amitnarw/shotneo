@@ -9,6 +9,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { fitLogoSize, logoFileError } from "../../core/render/logo";
+import { FILE_CONTROL, MUTED_SMALL, PANEL, PANEL_TITLE, ROW } from "./ui";
 
 export interface LogoValue {
   dataUrl: string;
@@ -75,17 +76,18 @@ export default function LogoUpload({ value, onChange }: LogoUploadProps) {
   }, [onChange]);
 
   return (
-    <section className="panel" aria-label="Logo upload">
-      <div className="row">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Your logo</p>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
+    <section className={PANEL} aria-label="Logo upload">
+      <div className={ROW}>
+        <p className={PANEL_TITLE}>Your logo</p>
+        <span className="ml-auto text-xs text-muted">
           Shown top-left on every screenshot
         </span>
       </div>
 
-      <label className="file" style={{ marginTop: 10 }}>
+      <label className={`${FILE_CONTROL} mt-2.5`}>
         {value ? "Change logo" : "Upload logo"}
         <input
+          className="sr-only"
           ref={inputRef}
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -99,38 +101,32 @@ export default function LogoUpload({ value, onChange }: LogoUploadProps) {
       </label>
 
       {value && (
-        <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="mt-2 flex items-center gap-2">
           <img
             src={value.dataUrl}
             alt={`Current logo: ${value.name}`}
-            style={{
-              maxHeight: 40,
-              maxWidth: 140,
-              objectFit: "contain",
-              borderRadius: 4,
-              background: "rgba(127,127,127,0.08)",
-            }}
+            className="max-h-10 max-w-[140px] rounded bg-[rgba(127,127,127,0.08)] object-contain"
           />
-          <span className="muted small" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="muted small min-w-0 overflow-hidden text-[13px] text-ellipsis whitespace-nowrap text-muted">
             {value.name}
           </span>
           <button
             type="button"
             onClick={handleRemove}
-            style={{ marginLeft: "auto", padding: "4px 10px", fontSize: 12, cursor: "pointer" }}
+            className="ml-auto cursor-pointer rounded-lg border border-line bg-transparent px-2.5 py-1 text-xs"
           >
             Remove logo
           </button>
         </div>
       )}
 
-      {busy && <p className="muted small">Processing…</p>}
+      {busy && <p className={MUTED_SMALL}>Processing…</p>}
       {error && (
-        <p className="error small" role="alert" style={{ marginTop: 8 }}>
+        <p className="error small mt-2 text-[13px] text-bad" role="alert">
           {error}
         </p>
       )}
-      <p id="logo-help" className="muted small" style={{ marginTop: 6 }}>
+      <p id="logo-help" className="muted small mt-1.5 text-[13px] text-muted">
         PNG, JPEG or WebP up to 8 MB. Scaled to 512 px on the long edge and stored in your project
         file. Nothing is uploaded.
       </p>

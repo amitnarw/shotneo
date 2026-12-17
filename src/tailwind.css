@@ -1,0 +1,183 @@
+/* Tailwind v4 layers: theme defaults first, existing hand-written
+   stylesheet second (kept intact for unmigrated sections), Tailwind
+   utilities last so migrated sections can override legacy rules. */
+@layer theme, legacy, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./styles.css" layer(legacy);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* The app switches themes with data-theme on <html>, not a `.dark`
+   class or the OS setting alone, so bind Tailwind's dark variant to it. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Shared Tailwind tokens for migrated sections. `inline` keeps the
+   values as var() references so the runtime theme can change them. */
+@theme inline {
+  --font-display: "Inter", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hand: "Caveat", "Segoe Script", cursive;
+  --font-brand: "Fredoka", var(--font-sans);
+  --color-ink: #171410;
+  --color-night: #0a0a0b;
+  --color-brand: var(--accent);
+
+  /* Page/editor chrome tokens. The light/dark values live in styles.css;
+     `inline` keeps them live when data-theme flips. */
+  --color-page: var(--bg);
+  --color-paper: var(--paper);
+  --color-bench: var(--bench);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-raised: var(--raised);
+  --color-panel: var(--panel);
+  --color-accent-text: var(--accent-text);
+  --color-accent-ink: var(--accent-ink);
+  --color-tape: var(--yellow);
+  --color-tape-ink: var(--yellow-ink);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-focus: var(--focus);
+  --color-tick: var(--tick);
+
+  /* Landing hero (LandingHero.tsx): semantic tokens over the --hero-*
+     light/dark values declared on .landing in styles.css. */
+  --font-hero-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --color-hero-bg: var(--hero-bg);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-fg-soft: color-mix(in srgb, var(--hero-fg) 58%, transparent);
+  --color-hero-fg-strong: color-mix(in srgb, var(--hero-fg) 82%, transparent);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-pill-bg: var(--hero-pill-bg);
+  --color-hero-pill-fg: var(--hero-pill-fg);
+  --color-hero-pill-hover: var(--hero-pill-hover);
+  --color-hero-cta-bg: var(--hero-cta-bg);
+  --color-hero-cta-fg: var(--hero-cta-fg);
+  --color-hero-star: color-mix(in srgb, var(--hero-fg) 26%, transparent);
+  --color-hero-sticker-raw: #63cabb;
+  --color-hero-sticker-ready: #f093ad;
+  --color-hero-sticker-ink: #14100c;
+
+  /* Templates showcase (LandingShowcase.tsx): tokens declared on .showcase
+     in styles.css, exposed as utilities for the mosaic. */
+  --color-show-bg: var(--show-bg);
+  --color-show-fg: var(--show-fg);
+  --color-show-muted: var(--show-muted);
+  --color-show-primary-bg: var(--show-primary-bg);
+  --color-show-primary-fg: var(--show-primary-fg);
+  --color-show-secondary-bg: var(--show-secondary-bg);
+  --color-show-secondary-fg: var(--show-secondary-fg);
+
+  /* "Sizes in the ZIP" bento (LandingScaling.tsx), built on the
+     "Scaling Successful Companies" reference design: semantic tokens
+     consumed by the section's utilities. `inline` keeps them as var()
+     references, so the light/dark values declared on .scaling-band in
+     styles.css drive both themes. */
+  --color-scaling-bg: var(--scaling-bg);
+  --color-scaling-card: var(--scaling-card);
+  --color-scaling-fg: var(--scaling-fg);
+  --color-scaling-muted: var(--scaling-muted);
+  --color-scaling-tile: var(--scaling-tile);
+  --color-scaling-tile-line: var(--scaling-tile-line);
+  --color-scaling-chip: var(--scaling-chip);
+  --color-scaling-chip-fg: var(--scaling-chip-fg);
+  --color-scaling-line: var(--scaling-line);
+  --color-scaling-cta-bg: var(--scaling-cta-bg);
+  --color-scaling-cta-fg: var(--scaling-cta-fg);
+}
+
+/* Shared semantic helpers whose class names are kept as layout/test hooks:
+   the same centred 1030px landing column and banded section rhythm used by
+   the hand-written reference sections. Styling lives in Tailwind here so the
+   markup stays readable and no duplicate CSS rules remain. */
+@utility landing-shell {
+  width: min(1030px, calc(100% - 48px));
+  margin-inline: auto;
+
+  @media (max-width: 640px) {
+    width: calc(100% - 32px);
+  }
+}
+
+@utility section-pad {
+  @apply py-[72px] max-[900px]:py-14;
+}
+
+@utility showcase {
+  @apply overflow-x-clip px-0 pt-[104px] pb-[60px] text-center text-show-fg max-[640px]:pt-16 max-[640px]:pb-[52px];
+}
+
+/* Builder selector-contract hooks: tests and headless QA scripts require
+   these exact class names, so they are Tailwind utilities rather than
+   rewritten class attributes. Layout/state still use the same utilities. */
+@utility tiles {
+  @apply my-4 mb-5 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3.5;
+
+  &[data-mode="strip"] {
+    @apply my-4 mb-2 flex flex-nowrap gap-2.5 overflow-x-auto px-0.5 pt-1 pb-2;
+  }
+
+  &[data-mode="strip"] .tile {
+    @apply w-24 flex-[0_0_96px];
+  }
+
+  &[data-mode="strip"] .tile img {
+    @apply h-auto w-24 rounded-md;
+  }
+
+  &[data-mode="strip"] .tile-head {
+    @apply absolute inset-x-0 bottom-0 z-[1] rounded-b-md bg-black/70 px-1 py-0.5;
+  }
+
+  &[data-mode="strip"] .tile-head .mono-chip,
+  &[data-mode="strip"] .tile-head .tile-remove {
+    @apply text-white;
+  }
+
+  &[data-mode="strip"] .tile-head .link {
+    @apply text-[10px];
+  }
+
+  &[data-mode="strip"] .tile-summary,
+  &[data-mode="strip"] .tile-caption {
+    @apply hidden;
+  }
+
+  &[data-mode="strip"] .tile input.tile-headline {
+    @apply sr-only;
+  }
+
+  &[data-mode="grid"] .tile img {
+    @apply mx-auto h-[min(30dvh,280px)] w-auto max-w-full;
+  }
+}
+
+@utility tile {
+  @apply relative flex min-w-0 flex-col gap-1.5 rounded-[10px] outline-2 outline-offset-2 outline-transparent transition-[outline-color] duration-120;
+
+  &.selected {
+    @apply outline-fg;
+  }
+}
+
+@utility tile-remove {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 font-[650];
+}
+
+@utility tile-main {
+  @apply block w-full cursor-pointer border-0 bg-transparent p-0 text-left text-inherit;
+
+  &:focus-visible {
+    @apply rounded-[10px] outline-3 outline-offset-[3px] outline-focus;
+  }
+}
+
+@utility mono-chip {
+  @apply inline-flex items-center whitespace-nowrap rounded-md border border-line bg-panel px-2 py-[3px] font-mono text-xs font-semibold text-fg;
+}
+
+@utility tile-headline-text {
+  @apply font-semibold text-fg;
+}

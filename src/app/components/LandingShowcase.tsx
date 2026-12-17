@@ -26,7 +26,7 @@ export const SHOWCASE_TEMPLATE_COUNT = 22;
 function CleanArt() {
   return (
     <svg
-      className="showcase-clean-art"
+      className="showcase-clean-art pointer-events-none absolute inset-0 h-full w-full transition-transform duration-800 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] motion-reduce:transition-none"
       viewBox="0 0 245 320"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
@@ -79,7 +79,7 @@ function SheetFan() {
     { angle: 4.5, fill: "#d5ded9", detail: "rgba(27,29,24,0.20)", accent: "rgba(14,61,45,0.30)" },
   ];
   return (
-    <svg className="showcase-sheet-fan" viewBox="0 0 220 224" aria-hidden="true">
+    <svg className="showcase-sheet-fan pointer-events-none absolute top-[58px] left-1/2 h-[196px] w-[220px] -translate-x-1/2 overflow-visible" viewBox="0 0 220 224" aria-hidden="true">
       {sheets.map((sheet) => (
         <g key={sheet.angle} transform={`rotate(${sheet.angle} 110 214)`}>
           <rect
@@ -102,14 +102,30 @@ function SheetFan() {
   );
 }
 
+const SHOWCASE_BTN =
+  "showcase-btn inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full px-[26px] font-[Inter,var(--font-sans)] text-[15.5px] font-semibold no-underline transition-[transform,filter] duration-300 hover:-translate-y-px hover:brightness-[1.08] focus-visible:[outline:3px_solid_#9ecb2d] focus-visible:outline-offset-[3px] focus-visible:brightness-[1.07] motion-reduce:transition-none max-[640px]:min-h-12 max-[640px]:px-5 max-[640px]:text-[15px]";
+const SHOWCASE_CARD =
+  "showcase-card relative block w-[245px] no-underline transition-[transform,filter] duration-450 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[5px] focus-visible:[outline:3px_solid_#9ecb2d] focus-visible:outline-offset-[3px] focus-visible:brightness-[1.07] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+const SHOWCASE_CTA =
+  "showcase-cta-bar mt-auto flex min-h-12 w-full items-center justify-between gap-2.5 rounded-full py-1.5 pr-[7px] pl-[18px] font-[Inter,var(--font-sans)] text-[14.5px] font-semibold";
+const SHOWCASE_ARROW =
+  "showcase-arrow inline-flex size-[34px] flex-none items-center justify-center rounded-full";
+
 export default function LandingShowcase() {
   return (
     <section className="showcase" id="templates" aria-labelledby="showcase-heading">
-      <div className="showcase-head">
-        <h2 className="showcase-title" id="showcase-heading" data-reveal>
+      <div className="showcase-head landing-shell">
+        <h2
+          className="showcase-title m-0 font-hero-serif text-[clamp(30px,3.2vw,46px)] leading-[1.07] font-semibold tracking-[-0.01em] text-show-fg [font-stretch:100%]"
+          id="showcase-heading"
+          data-reveal
+        >
           Pick a template.
         </h2>
-        <p className="showcase-sub" data-reveal>
+        <p
+          className="showcase-sub mx-auto mt-[22px] max-w-[860px] font-hero-serif text-[clamp(17px,1.5vw,20px)] leading-[1.45] font-medium text-show-muted max-[640px]:text-[15px]"
+          data-reveal
+        >
           Drop in your screenshots. Download the ZIP.
         </p>
       </div>
@@ -118,46 +134,69 @@ export default function LandingShowcase() {
           the gap between the tall outer cards (reference composition).
           On narrow screens the anchor unpins and actions sit above the
           horizontally scrolling track. */}
-      <div className="showcase-stage">
-        <div className="showcase-actions-anchor">
-          <div className="showcase-actions" data-reveal>
-            <Link to="/build" className="showcase-btn showcase-btn-primary">
+      <div className="showcase-stage relative">
+        <div className="showcase-actions-anchor absolute top-[13px] left-1/2 z-[6] w-max max-w-[calc(100vw-48px)] -translate-x-1/2 max-[1100px]:static max-[1100px]:mx-6 max-[1100px]:mt-[26px] max-[1100px]:flex max-[1100px]:max-w-none max-[1100px]:translate-x-0 max-[1100px]:justify-center">
+          <div className="showcase-actions flex flex-wrap justify-center gap-3" data-reveal>
+            <Link
+              to="/build"
+              className={`${SHOWCASE_BTN} bg-show-primary-bg text-show-primary-fg`}
+            >
               Make screenshots
             </Link>
-            <a href="#how-it-works" className="showcase-btn showcase-btn-secondary">
+            <a
+              href="#how-it-works"
+              className={`${SHOWCASE_BTN} bg-show-secondary-bg text-show-secondary-fg`}
+            >
               <ArrowDown size={15} strokeWidth={2.4} aria-hidden="true" />
               How it works
             </a>
           </div>
         </div>
 
-        <div className="showcase-track" data-reveal-group>
+        <div
+          className="showcase-track mx-auto mt-[22px] grid h-[470px] w-[1265px] grid-cols-[repeat(5,245px)] items-end gap-2.5 max-[1100px]:mx-0 max-[1100px]:mt-7 max-[1100px]:flex max-[1100px]:h-auto max-[1100px]:w-auto max-[1100px]:overflow-x-auto max-[1100px]:px-6 max-[1100px]:pt-3.5 max-[1100px]:pb-[22px] max-[1100px]:[scroll-snap-type:x_mandatory] max-[1100px]:[scrollbar-width:none] max-[1100px]:[&::-webkit-scrollbar]:hidden min-[1101px]:mr-0 min-[1101px]:mb-[calc(470px*var(--show-scale)-470px)] min-[1101px]:ml-[calc(50%-1265px/2)] min-[1101px]:mt-[22px] min-[1101px]:[--show-scale:calc(1030/1265)] min-[1101px]:[transform:scale(var(--show-scale))] min-[1101px]:[transform-origin:top_center]"
+          data-reveal-group
+        >
           {/* Column 1 — stat card over the privacy card. */}
-          <div className="showcase-col">
+          <div className="showcase-col flex h-full flex-col justify-end gap-2 max-[1100px]:h-auto max-[1100px]:flex-[0_0_245px] max-[1100px]:[scroll-snap-align:start]">
             <Link
               to="/build"
-              className="showcase-card showcase-card-stat tab-left-tall"
+              className={`${SHOWCASE_CARD} tab-left-tall flex h-[350px] flex-col bg-[#0e3d2d] p-[90px_24px_16px] text-left text-[#f2f5e8]`}
               title="Browse templates in the builder"
             >
-              <svg className="showcase-chevron" viewBox="0 0 220 120" aria-hidden="true">
+              <svg
+                className="showcase-chevron pointer-events-none absolute top-2 -right-2 w-[232px] [&_path]:[stroke-linecap:round] [&_path]:[stroke-linejoin:round] [&_path]:[stroke-width:9] [&_path]:fill-none [&_path]:stroke-[rgba(216,243,106,0.38)]"
+                viewBox="0 0 220 120"
+                aria-hidden="true"
+              >
                 <path d="M-10 78 L45 40 L100 78 L155 40 L210 78 L265 40" />
                 <path d="M-10 52 L45 14 L100 52 L155 14 L210 52 L265 14" opacity="0.6" />
                 <path d="M-10 104 L45 66 L100 104 L155 66 L210 104 L265 66" opacity="0.35" />
               </svg>
-              <span className="showcase-stat">{SHOWCASE_TEMPLATE_COUNT}</span>
-              <span className="showcase-stat-copy">
+              <span className="relative font-hero-serif text-[76px] leading-none font-semibold tracking-[-0.01em]">
+                <span className="showcase-stat">{SHOWCASE_TEMPLATE_COUNT}</span>
+              </span>
+              <span className="showcase-stat-copy relative mt-4 font-hero-serif text-[17px] leading-[1.38] font-medium text-[rgba(242,245,232,0.86)]">
                 templates for every kind of app — clean, bold, editorial and playful.
               </span>
-              <span className="showcase-cta-bar showcase-cta-bar-on-green">
+              <span className={`${SHOWCASE_CTA} bg-white/10 text-[#eef3e4]`}>
                 <span>Browse templates</span>
-                <span className="showcase-arrow showcase-arrow-lime" aria-hidden="true">
+                <span
+                  className={`${SHOWCASE_ARROW} bg-[#d8f36a] text-[#0e3d2d]`}
+                  aria-hidden="true"
+                >
                   <ArrowUpRight size={17} strokeWidth={2.4} />
                 </span>
               </span>
             </Link>
-            <div className="showcase-card showcase-card-short showcase-card-short-left">
-              <ShieldCheck className="showcase-short-icon" size={32} strokeWidth={1.7} aria-hidden="true" />
-              <span className="showcase-short-text">
+            <div className="showcase-card showcase-card-short showcase-card-short-left flex h-28 items-center gap-3.5 rounded-3xl bg-[#1c1d1b] p-[22px_24px] text-left text-white dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]">
+              <ShieldCheck
+                className="showcase-short-icon flex-none text-white"
+                size={32}
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+              <span className="showcase-short-text font-hero-serif text-xl leading-[1.2] font-semibold [&_span]:block [&_span]:whitespace-nowrap">
                 <span>Nothing leaves</span>
                 <span>this tab.</span>
               </span>
@@ -165,31 +204,42 @@ export default function LandingShowcase() {
           </div>
 
           {/* Column 2 — Air: abstract layout shapes, no image. */}
-          <div className="showcase-col">
+          <div className="showcase-col flex h-full flex-col justify-end gap-2 max-[1100px]:h-auto max-[1100px]:flex-[0_0_245px] max-[1100px]:[scroll-snap-align:start]">
             <Link
               to="/build"
-              className="showcase-card showcase-card-clean tab-left-photo"
+              className={`${SHOWCASE_CARD} showcase-card-clean tab-left-photo group flex h-80 flex-col bg-[linear-gradient(165deg,#26302a_0%,#101210_62%)] p-[34px_22px_20px] text-left text-white`}
               title="Open the builder"
             >
               <CleanArt />
-              <span className="showcase-card-shade" aria-hidden="true" />
-              <span className="showcase-card-label">In the builder</span>
-              <span className="showcase-card-title">
-                <span>Add your shots.</span>
+              <span
+                className="showcase-card-shade pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,8,6,0.36),transparent_32%,transparent_50%,rgba(5,8,6,0.88))]"
+                aria-hidden="true"
+              />
+              <span className="showcase-card-label relative font-[Inter,var(--font-sans)] text-[13.5px] font-semibold text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.45)]">
+                In the builder
+              </span>
+              <span className="showcase-card-title relative mt-auto font-hero-serif text-[25px] leading-[1.14] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.40)]">
+                <span className="block">Add your shots.</span>
               </span>
             </Link>
           </div>
 
           {/* Column 3 — the ZIP, bottom-aligned. */}
-          <div className="showcase-col">
-            <a href="#sizes" className="showcase-card showcase-card-center">
-              <span className="showcase-center-title">
+          <div className="showcase-col flex h-full flex-col justify-end gap-2 max-[1100px]:h-auto max-[1100px]:flex-[0_0_245px] max-[1100px]:[scroll-snap-align:start]">
+            <a
+              href="#sizes"
+              className={`${SHOWCASE_CARD} showcase-card-center flex h-[210px] flex-col rounded-3xl bg-[#d5ded9] p-[24px_18px_14px] text-center text-[#1b1d18]`}
+            >
+              <span className="showcase-center-title mt-3.5 font-hero-serif text-[27px] leading-[1.18] font-semibold [&_span]:block">
                 <span>All store sizes</span>
                 <span>in one ZIP</span>
               </span>
-              <span className="showcase-cta-bar showcase-cta-bar-on-sage">
+              <span className={`${SHOWCASE_CTA} bg-[rgba(27,29,24,0.09)] text-left text-[#1b1d18]`}>
                 <span>See included sizes</span>
-                <span className="showcase-arrow showcase-arrow-black" aria-hidden="true">
+                <span
+                  className={`${SHOWCASE_ARROW} bg-[#1c1d1b] text-white`}
+                  aria-hidden="true"
+                >
                   <ArrowUpRight size={17} strokeWidth={2.4} />
                 </span>
               </span>
@@ -197,18 +247,29 @@ export default function LandingShowcase() {
           </div>
 
           {/* Column 4 — Masthead: type specimen + size data, no image. */}
-          <div className="showcase-col">
+          <div className="showcase-col flex h-full flex-col justify-end gap-2 max-[1100px]:h-auto max-[1100px]:flex-[0_0_245px] max-[1100px]:[scroll-snap-align:start]">
             <Link
               to="/build"
-              className="showcase-card showcase-card-data tab-left-photo"
+              className={`${SHOWCASE_CARD} showcase-card-data tab-left-photo flex h-80 flex-col bg-[linear-gradient(160deg,#20231d_0%,#111310_65%)] p-[34px_22px_20px] text-left text-white`}
               title="Masthead — open the builder"
             >
-              <span className="showcase-card-shade" aria-hidden="true" />
-              <span className="showcase-card-label">Template · Masthead</span>
-              <span className="showcase-aa" aria-hidden="true">
-                A<em>a</em>
+              <span
+                className="showcase-card-shade pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,8,6,0.36),transparent_32%,transparent_50%,rgba(5,8,6,0.88))]"
+                aria-hidden="true"
+              />
+              <span className="showcase-card-label relative font-[Inter,var(--font-sans)] text-[13.5px] font-semibold text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.45)]">
+                Template · Masthead
               </span>
-              <span className="showcase-spec-rows" aria-hidden="true">
+              <span
+                className="showcase-aa mt-2.5 font-hero-serif text-[58px] leading-none font-semibold tracking-[-0.01em] text-[#f5efe4]"
+                aria-hidden="true"
+              >
+                A<em className="text-[#d8f36a] italic">a</em>
+              </span>
+              <span
+                className="showcase-spec-rows mt-3.5 flex flex-col [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3 [&>span]:border-t [&>span]:border-white/[0.13] [&>span]:py-[3px] [&>span]:font-[Inter,var(--font-sans)] [&>span]:text-[11px] [&>span]:font-semibold [&>span]:uppercase [&>span]:tracking-[0.14em] [&>span]:text-white/55 [&>span:last-child]:border-b [&_b]:font-semibold [&_i]:text-[#e9e4d2] [&_i]:not-italic [&_i]:tracking-[0.04em]"
+                aria-hidden="true"
+              >
                 <span>
                   <b>iPhone</b>
                   <i>1179×2556</i>
@@ -222,23 +283,23 @@ export default function LandingShowcase() {
                   <i>1024×500</i>
                 </span>
               </span>
-              <span className="showcase-card-title">
-                <span>Big headlines that</span>
-                <span>make your app</span>
-                <span>stand out.</span>
+              <span className="showcase-card-title relative mt-auto pt-3 font-hero-serif text-[23px] leading-[1.14] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.40)]">
+                <span className="block">Big headlines that</span>
+                <span className="block">make your app</span>
+                <span className="block">stand out.</span>
               </span>
             </Link>
           </div>
 
           {/* Column 5 — abstract sheet fan over the help card. */}
-          <div className="showcase-col">
+          <div className="showcase-col flex h-full flex-col justify-end gap-2 max-[1100px]:h-auto max-[1100px]:flex-[0_0_245px] max-[1100px]:[scroll-snap-align:start]">
             <a
               href="#good-to-know"
-              className="showcase-card showcase-card-fan tab-right-lime"
+              className={`${SHOWCASE_CARD} showcase-card-fan tab-right-lime flex h-[350px] flex-col bg-[linear-gradient(160deg,#d8f79e_0%,#c9ef8d_55%,#b9e574_100%)] p-[18px_16px_16px] text-left text-[#17300f]`}
               title="Free forever — see what's included"
             >
               <svg
-                className="showcase-waves"
+                className="showcase-waves pointer-events-none absolute inset-0 h-full w-full"
                 viewBox="0 0 245 350"
                 preserveAspectRatio="none"
                 aria-hidden="true"
@@ -248,18 +309,31 @@ export default function LandingShowcase() {
                 <path d="M0 196 C70 170 150 222 245 188 L245 226 C150 260 70 208 0 234 Z" fill="rgba(255,255,255,0.28)" />
                 <path d="M0 268 C70 242 150 294 245 260 L245 298 C150 332 70 280 0 306 Z" fill="rgba(110,165,35,0.20)" />
               </svg>
-              <span className="showcase-lime-title">Free forever.</span>
+              <span className="showcase-lime-title relative z-[2] px-2 pt-1 font-hero-serif text-[27px] leading-[1.15] font-semibold text-[#17300f]">
+                Free forever.
+              </span>
               <SheetFan />
-              <span className="showcase-cta-bar showcase-cta-bar-on-lime">
+              <span className={`${SHOWCASE_CTA} relative z-[2] bg-[rgba(23,48,15,0.16)] text-[#17300f]`}>
                 <span>See what's included</span>
-                <span className="showcase-arrow showcase-arrow-black-lime" aria-hidden="true">
+                <span
+                  className={`${SHOWCASE_ARROW} bg-[#1c1d1b] text-[#d8f36a]`}
+                  aria-hidden="true"
+                >
                   <ArrowUpRight size={17} strokeWidth={2.4} />
                 </span>
               </span>
             </a>
-            <a href="#faq" className="showcase-card showcase-card-short showcase-card-short-right">
-              <Heart className="showcase-short-icon showcase-short-heart" size={30} strokeWidth={1.8} aria-hidden="true" />
-              <span className="showcase-short-text">
+            <a
+              href="#faq"
+              className="showcase-card showcase-card-short showcase-card-short-right flex h-28 items-center gap-3.5 rounded-3xl bg-[#1c1d1b] p-[22px_24px] text-left text-white dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"
+            >
+              <Heart
+                className="showcase-short-icon showcase-short-heart flex-none text-[#d8f36a]"
+                size={30}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              <span className="showcase-short-text font-hero-serif text-xl leading-[1.2] font-semibold [&_span]:block [&_span]:whitespace-nowrap">
                 <span>Help when you</span>
                 <span>need it.</span>
               </span>

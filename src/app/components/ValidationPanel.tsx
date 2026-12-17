@@ -26,30 +26,37 @@ export default function ValidationPanel({
   const warnings = warningCount(validation);
 
   return (
-    <div className="panel bad validation" role="alertdialog" aria-label="Export check">
+    <div
+      className="panel bad validation mb-4 rounded-[10px] border border-[color-mix(in_srgb,var(--bad)_50%,var(--line))] p-4"
+      role="alertdialog"
+      aria-label="Export check"
+    >
       <strong>
         {errors > 0
           ? `${errors} problem${errors === 1 ? "" : "s"} would be rejected by the store`
           : "Worth a look before you upload"}
       </strong>
-      <p className="muted small">
+      <p className="text-[13px] text-muted">
         Nothing has been downloaded yet.{" "}
         {warnings > 0
           ? `${warnings} warning${warnings === 1 ? "" : "s"} and ${errors} error${errors === 1 ? "" : "s"} in this set.`
           : `${errors} error${errors === 1 ? "" : "s"} in this set.`}
       </p>
 
-      <ul className="issues">
+      <ul className="my-3 flex list-disc flex-col gap-[7px] pl-[18px] text-[13px]">
         {validation.issues.map((issue, index) => (
-          <li key={`${issue.code}-${issue.assetId ?? "set"}-${index}`} className={issue.severity}>
-            <span className="badge">{issue.severity}</span>{" "}
-            {issue.assetId ? <code>{issue.assetId}</code> : <em>whole set</em>}{" "}
+          <li
+            key={`${issue.code}-${issue.assetId ?? "set"}-${index}`}
+            className={issue.severity === "error" ? "text-bad" : "text-warn"}
+          >
+            <span className="mr-0.5 inline-flex items-center rounded-[5px] border border-line px-1.5 py-0.5 text-[11px] font-bold tracking-[0.06em] uppercase text-muted">{issue.severity}</span>{" "}
+            {issue.assetId ? <code className="text-xs opacity-85">{issue.assetId}</code> : <em>whole set</em>}{" "}
             {issue.message}
           </li>
         ))}
       </ul>
 
-      <div className="row">
+      <div className="flex flex-wrap items-center gap-4">
         <button type="button" onClick={onBack}>
           Go back
         </button>
@@ -58,7 +65,7 @@ export default function ValidationPanel({
         </button>
       </div>
 
-      <p className="muted small">
+      <p className="text-[13px] text-muted">
         Export anyway downloads <code>{fileName}</code> unchanged. Files are not fixed for
         you, and the store may reject them.
       </p>

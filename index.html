@@ -7,6 +7,12 @@
          same-origin scripts. Sets data-theme before first paint. -->
     <script src="/theme-boot.js"></script>
     <style>
+      /* Page colour before the bundled stylesheet loads (theme-boot.js has
+         already set data-theme): pure white in light, pure black in dark,
+         matching --bg in src/styles.css so there is no wrong-colour flash. */
+      html { background: #ffffff; }
+      html[data-theme="dark"] { background: #000000; }
+
       /* Self-hosted fonts (public/fonts, latin subsets only — see styles.css
          for the token roles). Declared here so text paints in the right face
          without waiting for the bundled stylesheet. */
@@ -59,7 +65,7 @@
       content="Make App Store and Google Play screenshots in your browser. Free, no account, and nothing is uploaded."
     />
     <meta name="theme-color" content="#FFC700" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#171410" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://shotneo.com/" />
     <meta property="og:title" content="shotneo: App Store and Google Play screenshots" />
     <meta

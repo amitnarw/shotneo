@@ -9,6 +9,7 @@
 import type { StickerSetting } from "../../core/schema/media";
 import { MEDIA_MAX_STICKERS, defaultSticker } from "../../core/schema/media";
 import { STICKER_GLYPHS, stickerLabel } from "../../core/render/media/stickers";
+import { CHECK, FIELD, FIELD_FIELDSET, FIELD_LABEL_ROW, FIELD_VALUE, FIELDSET, MUTED_SMALL, ROW } from "./ui";
 
 interface StickerPanelProps {
   slot: number;
@@ -38,20 +39,20 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
   };
 
   return (
-    <fieldset className="field media-controls sticker-controls">
+    <fieldset className={`${FIELDSET} sticker-controls`}>
       <legend>
-        Stickers <span className="muted small">({value.length}/{MEDIA_MAX_STICKERS})</span>
+        Stickers <span className="muted small text-[13px] text-muted">({value.length}/{MEDIA_MAX_STICKERS})</span>
       </legend>
-      <p className="muted small" style={{ margin: 0 }}>
+      <p className={`${MUTED_SMALL} m-0`}>
         Vector shapes only. They sit over the device and under the type.
       </p>
 
-      <div className="sticker-grid" role="group" aria-label={`Sticker picker for panel ${slot}`}>
+      <div className="sticker-grid my-1 mb-2 grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-[5px]" role="group" aria-label={`Sticker picker for panel ${slot}`}>
         {STICKER_GLYPHS.map((glyph) => (
           <button
             key={glyph}
             type="button"
-            className="sticker-choice"
+            className="sticker-choice min-h-11 overflow-hidden rounded-lg border border-line bg-transparent px-1.5 py-1 text-left text-[11px] leading-[1.15] text-ellipsis whitespace-nowrap disabled:opacity-45"
             disabled={value.length >= MEDIA_MAX_STICKERS}
             aria-label={`Add ${stickerLabel(glyph)} sticker to panel ${slot}`}
             onClick={() => add(glyph)}
@@ -62,23 +63,23 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
       </div>
 
       {value.length === 0 ? (
-        <p className="muted small" style={{ margin: 0 }}>
+        <p className={`${MUTED_SMALL} m-0`}>
           No stickers. Add one above; the renderer allows up to {MEDIA_MAX_STICKERS}.
         </p>
       ) : (
         value.map((sticker, index) => (
           <fieldset
             key={`${sticker.glyph}-${index}`}
-            className="field"
+            className={`${FIELD_FIELDSET} mt-1`}
             aria-label={`Sticker ${index + 1} on panel ${slot}`}
           >
             <legend>
               {index + 1}. {stickerLabel(sticker.glyph)}
             </legend>
-            <div className="row">
-              <label className="field" style={{ flex: "1 1 110px" }}>
-                <span>
-                  X <span className="field-value">{sticker.x.toFixed(2)}</span>
+            <div className={ROW}>
+              <label className={`${FIELD} mt-1 flex-[1_1_110px]`}>
+                <span className={FIELD_LABEL_ROW}>
+                  X <span className={FIELD_VALUE}>{sticker.x.toFixed(2)}</span>
                 </span>
                 <input
                   type="range"
@@ -90,9 +91,9 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
                   onChange={(e) => patch(index, { x: Number.parseFloat(e.target.value) })}
                 />
               </label>
-              <label className="field" style={{ flex: "1 1 110px" }}>
-                <span>
-                  Y <span className="field-value">{sticker.y.toFixed(2)}</span>
+              <label className={`${FIELD} mt-1 flex-[1_1_110px]`}>
+                <span className={FIELD_LABEL_ROW}>
+                  Y <span className={FIELD_VALUE}>{sticker.y.toFixed(2)}</span>
                 </span>
                 <input
                   type="range"
@@ -105,9 +106,9 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
                 />
               </label>
             </div>
-            <label className="field">
-              <span>
-                Size <span className="field-value">{Math.round(sticker.size * 100)}%</span>
+            <label className={`${FIELD} mt-1`}>
+              <span className={FIELD_LABEL_ROW}>
+                Size <span className={FIELD_VALUE}>{Math.round(sticker.size * 100)}%</span>
               </span>
               <input
                 type="range"
@@ -119,9 +120,9 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
                 onChange={(e) => patch(index, { size: Number.parseFloat(e.target.value) })}
               />
             </label>
-            <label className="field">
-              <span>
-                Rotation <span className="field-value">{sticker.rotate.toFixed(0)}°</span>
+            <label className={`${FIELD} mt-1`}>
+              <span className={FIELD_LABEL_ROW}>
+                Rotation <span className={FIELD_VALUE}>{sticker.rotate.toFixed(0)}°</span>
               </span>
               <input
                 type="range"
@@ -133,8 +134,8 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
                 onChange={(e) => patch(index, { rotate: Number.parseFloat(e.target.value) })}
               />
             </label>
-            <label className="field">
-              <span>Colour</span>
+            <label className={`${FIELD} mt-1`}>
+              <span className={FIELD_LABEL_ROW}>Colour</span>
               <input
                 type="color"
                 value={sticker.colour ?? "#7c6cf0"}
@@ -142,7 +143,7 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
                 onChange={(e) => patch(index, { colour: e.target.value })}
               />
             </label>
-            <div className="check">
+            <div className={`${CHECK} mt-1`}>
               <input
                 id={`sticker-style-${slot}-${index}`}
                 type="checkbox"
@@ -164,7 +165,7 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
       )}
 
       {value.length >= MEDIA_MAX_STICKERS && (
-        <p className="muted small" style={{ margin: 0 }}>
+        <p className={`${MUTED_SMALL} m-0`}>
           {MEDIA_MAX_STICKERS} stickers is the limit for one panel.
         </p>
       )}

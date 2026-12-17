@@ -11,9 +11,14 @@ export default function AdSlot({ enabled }: { enabled: boolean }) {
   if (!enabled) return null;
 
   return (
-    <aside className="ad-slot" aria-label="Advertisement">
-      <span className="ad-label">Advertisement</span>
-      <p className="muted small">
+    <aside
+      className="ad-slot my-5 flex min-h-[100px] flex-col items-center justify-center gap-1 rounded-[10px] border border-line px-4 py-3.5 text-center"
+      aria-label="Advertisement"
+    >
+      <span className="rounded border border-line px-1.5 py-0.5 text-[10px] tracking-[0.12em] text-muted uppercase">
+        Advertisement
+      </span>
+      <p className="text-[13px] text-muted">
         Space reserved for a sponsor. No ad network is loaded in this build.
       </p>
     </aside>
@@ -25,12 +30,17 @@ export function SponsorSlot({ sponsor }: { sponsor: Sponsor | null }) {
   if (!sponsor) return null;
 
   return (
-    <aside className="sponsor-slot" aria-label="Sponsored">
-      <span className="ad-label">Sponsored</span>
+    <aside
+      className="sponsor-slot my-5 flex flex-wrap items-baseline gap-2.5 rounded-[10px] border border-line px-4 py-3.5"
+      aria-label="Sponsored"
+    >
+      <span className="rounded border border-line px-1.5 py-0.5 text-[10px] tracking-[0.12em] text-muted uppercase">
+        Sponsored
+      </span>
       <a href={sponsor.url} rel="sponsored noopener noreferrer" target="_blank">
         {sponsor.name}
       </a>
-      <p className="muted small">{sponsor.blurb}</p>
+      <p className="text-[13px] text-muted">{sponsor.blurb}</p>
     </aside>
   );
 }

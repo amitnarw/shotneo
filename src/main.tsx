@@ -25,7 +25,7 @@ import "@fontsource/fredoka/latin-600.css";
 import "@fontsource/fredoka/latin-700.css";
 import App from "./App";
 import ErrorBoundary from "./app/ErrorBoundary";
-import "./styles.css";
+import "./tailwind.css";
 
 // Legacy hash URLs (#/build, #/validate, ...) from before real-path routing:
 // rewrite them to the matching path before the router mounts, so old

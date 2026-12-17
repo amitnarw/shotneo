@@ -22,6 +22,7 @@ import {
 import TypeFxPanel from "./TypeFxPanel";
 import StickerPanel from "./StickerPanel";
 import BadgePanel from "./BadgePanel";
+import { CHECK, FIELD, FIELD_LABEL_ROW, FIELD_VALUE, FIELDSET, FILE_CONTROL, MUTED_SMALL, PANEL, PANEL_TITLE, ROW } from "./ui";
 
 const DUOTONE_DEFAULT: [string, string] = ["#14141c", "#f4d7b8"];
 
@@ -146,21 +147,21 @@ export default function MediaPanel({
   };
 
   return (
-    <section className="panel media-panel" aria-label="Media layers">
-      <div className="row">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Media</p>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>
+    <section className={`${PANEL} media-panel`} aria-label="Media layers">
+      <div className={ROW}>
+        <p className={PANEL_TITLE}>Media</p>
+        <span className="ml-auto text-xs text-muted">
           Panel {slot} · photos and cutouts
         </span>
       </div>
-      <p className="muted small" style={{ margin: "6px 0 0" }}>
+      <p className={`${MUTED_SMALL} mt-1.5 mb-0`}>
         Each panel keeps its own backdrop and cutout. Images are stored in your project file and
         never uploaded.
       </p>
 
-      <fieldset className="field media-controls" style={{ marginTop: 10 }}>
+      <fieldset className={FIELDSET}>
         <legend>Seamless set</legend>
-        <div className="check">
+        <div className={CHECK}>
           <input
             id="setfx-seamless"
             type="checkbox"
@@ -170,12 +171,12 @@ export default function MediaPanel({
           />
           <label htmlFor="setfx-seamless">Share one backdrop across the set</label>
         </div>
-        <p className="muted small" style={{ margin: "4px 0 0" }}>
+        <p className={`${MUTED_SMALL} mt-1 mb-0`}>
           Slices one wide photo across every panel, in order. Each panel keeps its own type,
           stickers and device. With no photo chosen, panels keep their normal backdrop.
         </p>
-        <label className="field">
-          <span>Panorama photo</span>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL_ROW}>Panorama photo</span>
           <select
             value={setFx.panoramaAssetId ?? ""}
             aria-label="Panorama photo for the set"
@@ -198,16 +199,17 @@ export default function MediaPanel({
           </select>
         </label>
         {setFx.seamless && !setFx.panoramaAssetId && (
-          <p className="muted small" style={{ margin: 0 }}>
+          <p className={`${MUTED_SMALL} m-0`}>
             Choose a panorama photo to slice, or turn this off. Panels render normally until then.
           </p>
         )}
       </fieldset>
 
-      <div className="row" style={{ marginTop: 10 }}>
-        <label className="file">
+      <div className={`${ROW} mt-2.5`}>
+        <label className={FILE_CONTROL}>
           Backdrop photo
           <input
+            className="sr-only"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             aria-label={`Backdrop photo for panel ${slot}`}
@@ -218,9 +220,10 @@ export default function MediaPanel({
             }}
           />
         </label>
-        <label className="file">
+        <label className={FILE_CONTROL}>
           Cutout PNG
           <input
+            className="sr-only"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             aria-label={`Cutout PNG for panel ${slot}`}
@@ -232,17 +235,17 @@ export default function MediaPanel({
           />
         </label>
       </div>
-      <p className="muted small" style={{ margin: "6px 0 0" }}>
+      <p className={`${MUTED_SMALL} mt-1.5 mb-0`}>
         PNG, JPEG or WebP up to 12 MB. Scaled to 2048 px on the long edge; photos become JPEG,
         cutouts keep transparency.
       </p>
 
       {pending && (
-        <div className="media-rights" role="group" aria-label="Image rights confirmation">
-          <p className="small" style={{ margin: 0 }}>
+        <div className="media-rights mt-2.5 flex flex-col gap-1.5 rounded-lg border border-line bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] px-2.5 py-2" role="group" aria-label="Image rights confirmation">
+          <p className="small m-0 text-[13px]">
             I have the rights to use this image.
           </p>
-          <div className="row">
+          <div className={ROW}>
             <button type="button" className="primary" onClick={confirmRights}>
               Add image
             </button>
@@ -253,32 +256,33 @@ export default function MediaPanel({
         </div>
       )}
 
-      {busy && <p className="muted small">Processing image…</p>}
+      {busy && <p className={MUTED_SMALL}>Processing image…</p>}
       {error && (
-        <p className="error small" role="alert">
+        <p className="error small text-[13px] text-bad" role="alert">
           {error}
         </p>
       )}
 
       {assets.length === 0 ? (
-        <p className="muted small" style={{ marginTop: 8 }}>
+        <p className={`${MUTED_SMALL} mt-2`}>
           No images yet. Upload a photo for a full-bleed backdrop, or a transparent PNG for a
           cutout.
         </p>
       ) : (
-        <div className="media-grid" role="list" aria-label="Media library">
+        <div className="media-grid mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2" role="list" aria-label="Media library">
           {assets.map((asset) => (
-            <div className="media-asset" role="listitem" key={asset.id}>
-              <img src={asset.dataUrl} alt={`Media asset ${asset.name}`} />
-              <span className="media-name" title={asset.name}>
+            <div className="media-asset flex min-w-0 flex-col gap-1 rounded-lg border border-line p-1.5" role="listitem" key={asset.id}>
+              <img className="h-16 w-full rounded-[5px] bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] object-cover" src={asset.dataUrl} alt={`Media asset ${asset.name}`} />
+              <span className="media-name overflow-hidden text-[11px] text-ellipsis whitespace-nowrap" title={asset.name}>
                 {asset.name}
               </span>
-              <span className="muted small">
+              <span className={MUTED_SMALL}>
                 {asset.width}×{asset.height} · {asset.kind}
               </span>
-              <div className="row">
+              <div className={`${ROW} mt-auto pt-0.5`}>
                 <button
                   type="button"
+                  className="px-2 py-[3px] text-[11px]"
                   onClick={() => onApplyAsset(asset)}
                   aria-label={`Use ${asset.name} on panel ${slot}`}
                 >
@@ -286,6 +290,7 @@ export default function MediaPanel({
                 </button>
                 <button
                   type="button"
+                  className="px-2 py-[3px] text-[11px]"
                   onClick={() => onRemoveAsset(asset.id)}
                   aria-label={`Delete ${asset.name}`}
                 >
@@ -298,19 +303,19 @@ export default function MediaPanel({
       )}
 
       {backdrop && (
-        <fieldset className="field media-controls">
+        <fieldset className={FIELDSET}>
           <legend>
             Backdrop
             {backdropAsset ? `: ${backdropAsset.name}` : " (image missing)"}
           </legend>
           {!backdropAsset && (
-            <p className="error small" style={{ margin: 0 }}>
+            <p className="error small m-0 text-[13px] text-bad">
               This backdrop points at an image that is no longer in the library. Nothing is drawn.
             </p>
           )}
 
-          <label className="field">
-            <span>Fit</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Fit</span>
             <select
               value={backdrop.fit}
               aria-label="Backdrop fit"
@@ -321,9 +326,9 @@ export default function MediaPanel({
             </select>
           </label>
 
-          <label className="field">
-            <span>
-              Scale <span className="field-value">{backdrop.scale.toFixed(2)}×</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Scale <span className={FIELD_VALUE}>{backdrop.scale.toFixed(2)}×</span>
             </span>
             <input
               type="range"
@@ -336,9 +341,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Horizontal offset <span className="field-value">{backdrop.offsetX.toFixed(2)}</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Horizontal offset <span className={FIELD_VALUE}>{backdrop.offsetX.toFixed(2)}</span>
             </span>
             <input
               type="range"
@@ -351,9 +356,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Vertical offset <span className="field-value">{backdrop.offsetY.toFixed(2)}</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Vertical offset <span className={FIELD_VALUE}>{backdrop.offsetY.toFixed(2)}</span>
             </span>
             <input
               type="range"
@@ -366,9 +371,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Rotation <span className="field-value">{backdrop.rotate.toFixed(1)}°</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Rotation <span className={FIELD_VALUE}>{backdrop.rotate.toFixed(1)}°</span>
             </span>
             <input
               type="range"
@@ -381,9 +386,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Blur <span className="field-value">{backdrop.blur.toFixed(0)} px</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Blur <span className={FIELD_VALUE}>{backdrop.blur.toFixed(0)} px</span>
             </span>
             <input
               type="range"
@@ -396,9 +401,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Opacity <span className="field-value">{Math.round(backdrop.opacity * 100)}%</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Opacity <span className={FIELD_VALUE}>{Math.round(backdrop.opacity * 100)}%</span>
             </span>
             <input
               type="range"
@@ -411,9 +416,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Scrim <span className="field-value">{Math.round(backdrop.scrim * 100)}%</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Scrim <span className={FIELD_VALUE}>{Math.round(backdrop.scrim * 100)}%</span>
             </span>
             <input
               type="range"
@@ -426,7 +431,7 @@ export default function MediaPanel({
             />
           </label>
 
-          <div className="check">
+          <div className={CHECK}>
             <input
               id={`media-duotone-${slot}`}
               type="checkbox"
@@ -439,9 +444,9 @@ export default function MediaPanel({
             <label htmlFor={`media-duotone-${slot}`}>Duotone</label>
           </div>
           {backdrop.duotone && (
-            <div className="row">
-              <label className="field" style={{ flex: "1 1 120px" }}>
-                <span>Shadows</span>
+            <div className={ROW}>
+              <label className={`${FIELD} flex-[1_1_120px]`}>
+                <span className={FIELD_LABEL_ROW}>Shadows</span>
                 <input
                   type="color"
                   value={backdrop.duotone[0]}
@@ -451,8 +456,8 @@ export default function MediaPanel({
                   }
                 />
               </label>
-              <label className="field" style={{ flex: "1 1 120px" }}>
-                <span>Highlights</span>
+              <label className={`${FIELD} flex-[1_1_120px]`}>
+                <span className={FIELD_LABEL_ROW}>Highlights</span>
                 <input
                   type="color"
                   value={backdrop.duotone[1]}
@@ -476,16 +481,16 @@ export default function MediaPanel({
       )}
 
       {cutout && (
-        <fieldset className="field media-controls">
+        <fieldset className={FIELDSET}>
           <legend>{cutoutAsset ? `Cutout: ${cutoutAsset.name}` : "Cutout (image missing)"}</legend>
           {!cutoutAsset && (
-            <p className="error small" style={{ margin: 0 }}>
+            <p className="error small m-0 text-[13px] text-bad">
               This cutout points at an image that is no longer in the library. Nothing is drawn.
             </p>
           )}
 
-          <label className="field">
-            <span>Placement</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Placement</span>
             <select
               value={cutout.placement}
               aria-label="Cutout placement"
@@ -498,8 +503,8 @@ export default function MediaPanel({
             </select>
           </label>
 
-          <label className="field">
-            <span>Anchor</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Anchor</span>
             <select
               value={cutout.anchor}
               aria-label="Cutout anchor"
@@ -513,9 +518,9 @@ export default function MediaPanel({
             </select>
           </label>
 
-          <label className="field">
-            <span>
-              Width <span className="field-value">{Math.round(cutout.width * 100)}%</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Width <span className={FIELD_VALUE}>{Math.round(cutout.width * 100)}%</span>
             </span>
             <input
               type="range"
@@ -528,9 +533,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Vertical offset <span className="field-value">{cutout.offsetY.toFixed(2)}</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Vertical offset <span className={FIELD_VALUE}>{cutout.offsetY.toFixed(2)}</span>
             </span>
             <input
               type="range"
@@ -543,9 +548,9 @@ export default function MediaPanel({
             />
           </label>
 
-          <label className="field">
-            <span>
-              Rotation <span className="field-value">{cutout.rotate.toFixed(1)}°</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Rotation <span className={FIELD_VALUE}>{cutout.rotate.toFixed(1)}°</span>
             </span>
             <input
               type="range"
@@ -558,7 +563,7 @@ export default function MediaPanel({
             />
           </label>
 
-          <div className="check">
+          <div className={CHECK}>
             <input
               id={`media-flip-${slot}`}
               type="checkbox"
@@ -568,7 +573,7 @@ export default function MediaPanel({
             />
             <label htmlFor={`media-flip-${slot}`}>Flip horizontally</label>
           </div>
-          <div className="check">
+          <div className={CHECK}>
             <input
               id={`media-shadow-${slot}`}
               type="checkbox"
@@ -590,7 +595,7 @@ export default function MediaPanel({
       )}
 
       {assets.length >= MEDIA_MAX_ASSETS && (
-        <p className="muted small" style={{ margin: 0 }}>
+        <p className={`${MUTED_SMALL} m-0`}>
           {MEDIA_MAX_ASSETS} images is the limit. Delete one to add another.
         </p>
       )}

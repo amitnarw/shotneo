@@ -301,10 +301,14 @@ export default function DottedGlowBackground({
   return (
     <div
       ref={wrapRef}
-      className={className ? `dot-glow ${className}` : "dot-glow"}
+      className={
+        className
+          ? `dot-glow pointer-events-none absolute inset-0 overflow-hidden ${className}`
+          : "dot-glow pointer-events-none absolute inset-0 overflow-hidden"
+      }
       aria-hidden="true"
     >
-      <canvas ref={canvasRef} className="dot-glow-canvas" />
+      <canvas ref={canvasRef} className="dot-glow-canvas block h-full w-full" />
     </div>
   );
 }

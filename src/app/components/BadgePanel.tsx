@@ -8,6 +8,7 @@
 
 import type { BadgeSetting } from "../../core/schema/media";
 import { badgeVisible } from "../../core/schema/media";
+import { CHECK, FIELD, FIELD_LABEL_ROW, FIELDSET, MUTED_SMALL } from "./ui";
 
 interface BadgePanelProps {
   slot: number;
@@ -29,13 +30,13 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
   const patch = (next: Partial<BadgeSetting>) => onChange({ ...badge, ...next });
 
   return (
-    <fieldset className="field media-controls badge-controls">
+    <fieldset className={`${FIELDSET} badge-controls`}>
       <legend>Proof badge</legend>
-      <p className="muted small" style={{ margin: 0 }}>
+      <p className={`${MUTED_SMALL} m-0`}>
         Only what you type is drawn. Leave either field empty and the badge disappears.
       </p>
 
-      <div className="check">
+      <div className={CHECK}>
         <input
           id={`badge-on-${slot}`}
           type="checkbox"
@@ -48,8 +49,8 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
 
       {enabled && (
         <>
-          <label className="field">
-            <span>Style</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Style</span>
             <select
               value={badge.kind}
               aria-label={`Badge style for panel ${slot}`}
@@ -62,8 +63,8 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
               <option value="stamp">Circular stamp</option>
             </select>
           </label>
-          <label className="field">
-            <span>Value</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Value</span>
             <input
               value={badge.value}
               maxLength={40}
@@ -72,8 +73,8 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
               onChange={(e) => patch({ value: e.target.value })}
             />
           </label>
-          <label className="field">
-            <span>Label</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Label</span>
             <input
               value={badge.label}
               maxLength={60}
@@ -82,8 +83,8 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
               onChange={(e) => patch({ label: e.target.value })}
             />
           </label>
-          <label className="field">
-            <span>Position</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Position</span>
             <select
               value={badge.position}
               aria-label={`Badge position for panel ${slot}`}
@@ -95,7 +96,7 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
               <option value="bottom-right">Bottom right</option>
             </select>
           </label>
-          <div className="check">
+          <div className={CHECK}>
             <input
               id={`badge-invert-${slot}`}
               type="checkbox"
@@ -105,7 +106,7 @@ export default function BadgePanel({ slot, value, onChange }: BadgePanelProps) {
             />
             <label htmlFor={`badge-invert-${slot}`}>Light marks for a dark ground</label>
           </div>
-          <p className="muted small" style={{ margin: 0 }}>
+          <p className={`${MUTED_SMALL} m-0`}>
             {badgeVisible(badge)
               ? "Visible on the panel."
               : "Hidden until both the value and the label are filled in."}

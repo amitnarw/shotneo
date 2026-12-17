@@ -129,7 +129,11 @@ describe("landing navbar CTA", () => {
       </MemoryRouter>,
     );
     expect(html).toContain('href="/build"');
-    expect(html).toContain('class="btn btn-primary"');
+    // Migrated to Tailwind: the CTA carries the primary button's tokenised
+    // recipe utilities instead of the legacy .btn / .btn-primary classes.
+    expect(html).toContain("bg-[image:var(--btn-primary-bg)]");
+    expect(html).toContain("shadow-[var(--btn-primary-shadow)]");
+    expect(html).not.toContain('class="btn btn-primary"');
     expect(html).toContain("Make screenshots");
     expect(html).not.toContain("nav-cta");
   });

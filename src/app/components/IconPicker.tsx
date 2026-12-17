@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { ICON_NAMES, drawIcon } from "../../core/icons/lucide";
+import { MUTED_SMALL, PANEL, PANEL_HEADING, PANEL_TITLE } from "./ui";
 
 interface IconPickerProps {
   value: string | null;
@@ -15,7 +16,6 @@ interface IconPickerProps {
 
 const ICON_SIZE = 24;
 const ICON_COLOR = "#141414";
-const COLS = 8;
 
 function iconToSvgUri(name: string): string {
   // Render the icon to a tiny canvas and return a data URI for the img src.
@@ -44,17 +44,16 @@ export default function IconPicker({
   };
 
   return (
-    <section className="panel" aria-label="Icon picker">
-      <div className="panel-heading">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Icon</p>
-        <span className="muted small">Feature panels</span>
+    <section className={PANEL} aria-label="Icon picker">
+      <div className={PANEL_HEADING}>
+        <p className={PANEL_TITLE}>Icon</p>
+        <span className={`${MUTED_SMALL} text-[12px] whitespace-nowrap`}>Feature panels</span>
       </div>
 
       <div
-        className="icon-grid"
+        className="icon-grid grid grid-cols-8 gap-2"
         role="radiogroup"
         aria-label="Icon for the selected feature panel"
-        style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
       >
         {ICON_NAMES.map((name) => {
           const active = value === name;
@@ -67,10 +66,10 @@ export default function IconPicker({
               aria-checked={active}
               aria-label={name}
               onClick={() => onChange(name)}
-              className={`icon-choice${active ? " active" : ""}`}
+              className={`icon-choice flex min-h-[72px] cursor-pointer flex-col items-center gap-1 rounded-lg border p-1.5 ${active ? "active border-2 border-fg bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]" : "border-line bg-transparent"}`}
             >
               {preview && <img src={preview} alt="" width={ICON_SIZE} height={ICON_SIZE} />}
-              <span className="icon-name">{name}</span>
+              <span className="icon-name max-w-full overflow-hidden text-[11px] text-ellipsis text-muted">{name}</span>
             </button>
           );
         })}
@@ -82,12 +81,12 @@ export default function IconPicker({
           onClick={() => onChange(null)}
           className={`icon-choice${value === null ? " active" : ""}`}
         >
-          <span className="icon-none">—</span>
-          <span className="icon-name">None</span>
+          <span className="icon-none max-w-full overflow-hidden text-sm text-ellipsis text-muted">—</span>
+          <span className="icon-name max-w-full overflow-hidden text-[11px] text-ellipsis text-muted">None</span>
         </button>
       </div>
 
-      <p className="muted small">
+      <p className={MUTED_SMALL}>
         Vector icons drawn on canvas. No sprite sheets or icon fonts.
       </p>
     </section>

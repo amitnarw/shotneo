@@ -6,6 +6,7 @@
  */
 
 import type { TextFx } from "../../core/schema/media";
+import { CHECK, FIELD, FIELD_LABEL_ROW, FIELD_VALUE, FIELDSET, MUTED_SMALL, ROW } from "./ui";
 
 interface TypeFxPanelProps {
   slot: number;
@@ -19,14 +20,14 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
   const patch = (next: Partial<TextFx>) => onChange({ ...value, ...next });
 
   return (
-    <fieldset className="field media-controls fx-controls">
+    <fieldset className={`${FIELDSET} fx-controls`}>
       <legend>Type treatment</legend>
-      <p className="muted small" style={{ margin: 0 }}>
+      <p className={`${MUTED_SMALL} m-0`}>
         Applies to this panel's headline. Highlights follow each wrapped line, never one large
         rectangle. A gradient stays in one hue family; emphasis paints a single word.
       </p>
 
-      <div className="check">
+      <div className={CHECK}>
         <input
           id={`fx-highlight-${slot}`}
           type="checkbox"
@@ -38,8 +39,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
       </div>
       {value.highlight && (
         <>
-          <label className="field">
-            <span>Highlight colour</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Highlight colour</span>
             <input
               type="color"
               value={value.highlightColour ?? "#8b7cf6"}
@@ -47,9 +48,9 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
               onChange={(e) => patch({ highlightColour: e.target.value })}
             />
           </label>
-          <label className="field">
-            <span>
-              Roundness <span className="field-value">{Math.round(value.radius * 100)}%</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Roundness <span className={FIELD_VALUE}>{Math.round(value.radius * 100)}%</span>
             </span>
             <input
               type="range"
@@ -64,7 +65,7 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
         </>
       )}
 
-      <div className="check">
+      <div className={CHECK}>
         <input
           id={`fx-outline-${slot}`}
           type="checkbox"
@@ -76,8 +77,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
       </div>
       {value.outline && (
         <>
-          <label className="field">
-            <span>Outline colour</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Outline colour</span>
             <input
               type="color"
               value={value.outlineColour ?? "#17161c"}
@@ -85,9 +86,9 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
               onChange={(e) => patch({ outlineColour: e.target.value })}
             />
           </label>
-          <label className="field">
-            <span>
-              Outline width <span className="field-value">{value.outlineWidth.toFixed(0)} px</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>
+              Outline width <span className={FIELD_VALUE}>{value.outlineWidth.toFixed(0)} px</span>
             </span>
             <input
               type="range"
@@ -102,7 +103,7 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
         </>
       )}
 
-      <div className="check">
+      <div className={CHECK}>
         <input
           id={`fx-gradient-${slot}`}
           type="checkbox"
@@ -113,9 +114,9 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
         <label htmlFor={`fx-gradient-${slot}`}>Gradient fill</label>
       </div>
       {value.gradient && (
-        <div className="row">
-          <label className="field" style={{ flex: "1 1 120px" }}>
-            <span>From</span>
+        <div className={ROW}>
+          <label className={`${FIELD} flex-[1_1_120px]`}>
+            <span className={FIELD_LABEL_ROW}>From</span>
             <input
               type="color"
               value={value.gradient[0]}
@@ -123,8 +124,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
               onChange={(e) => patch({ gradient: [e.target.value, value.gradient?.[1] ?? "#ffffff"] })}
             />
           </label>
-          <label className="field" style={{ flex: "1 1 120px" }}>
-            <span>To</span>
+          <label className={`${FIELD} flex-[1_1_120px]`}>
+            <span className={FIELD_LABEL_ROW}>To</span>
             <input
               type="color"
               value={value.gradient[1]}
@@ -135,8 +136,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
         </div>
       )}
 
-      <label className="field">
-        <span>Emphasis word</span>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL_ROW}>Emphasis word</span>
         <input
           value={value.emphasis ?? ""}
           maxLength={80}
@@ -147,8 +148,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
       </label>
       {value.emphasis && (
         <>
-          <label className="field">
-            <span>Emphasis colour</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Emphasis colour</span>
             <input
               type="color"
               value={value.emphasisColour ?? "#7c6cf0"}
@@ -156,7 +157,7 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
               onChange={(e) => patch({ emphasisColour: e.target.value })}
             />
           </label>
-          <div className="check">
+          <div className={CHECK}>
             <input
               id={`fx-chip-${slot}`}
               type="checkbox"
@@ -167,9 +168,9 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
             <label htmlFor={`fx-chip-${slot}`}>Sticker chip behind the word</label>
           </div>
           {value.chip && (
-            <label className="field">
-              <span>
-                Chip tilt <span className="field-value">{(value.chipRotate ?? -4).toFixed(1)}°</span>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL_ROW}>
+                Chip tilt <span className={FIELD_VALUE}>{(value.chipRotate ?? -4).toFixed(1)}°</span>
               </span>
               <input
                 type="range"
@@ -182,8 +183,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
               />
             </label>
           )}
-          <label className="field">
-            <span>Emphasis voice</span>
+          <label className={FIELD}>
+            <span className={FIELD_LABEL_ROW}>Emphasis voice</span>
             <select
               value={value.emphasisFamily ?? ""}
               aria-label={`Emphasis font voice for panel ${slot}`}
@@ -203,9 +204,9 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
         </>
       )}
 
-      <label className="field">
-        <span>
-          Rotation <span className="field-value">{value.rotate.toFixed(1)}°</span>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL_ROW}>
+          Rotation <span className={FIELD_VALUE}>{value.rotate.toFixed(1)}°</span>
         </span>
         <input
           type="range"

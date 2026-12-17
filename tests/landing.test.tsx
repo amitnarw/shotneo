@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -49,40 +50,78 @@ describe("landing screen", () => {
     expect(html).toContain("fan-cta");
   });
 
-  it("renders the Scaling Successful Companies bento with no signup language", () => {
-    // The old three-step list is gone; the section is the reference bento.
+  it("leaves the hero and template showcase surfaces transparent", () => {
+    const heroClass = html.match(/class="(hero-ref [^"]*)"/)?.[1] ?? "";
+    expect(heroClass).not.toBe("");
+    expect(heroClass).not.toContain("bg-hero-bg");
+    const tailwind = readFileSync("src/tailwind.css", "utf-8");
+    const showcaseUtility = tailwind.match(/@utility showcase \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(showcaseUtility).not.toBe("");
+    expect(showcaseUtility).toContain("overflow-x-clip");
+    expect(showcaseUtility).not.toContain("bg-show-bg");
+  });
+
+  it("renders the Sizes in the ZIP bento with no signup language", () => {
+    // The scaling reference layout now carries only the sizes section data.
     expect(html).toContain('id="how-it-works"');
-    expect(html).toContain("Scaling Successful Companies");
-    expect(html).toContain("scaling-grid");
-    expect(html).not.toContain("steps3");
-    expect(html).not.toMatch(/Three steps\. All of them/);
-    // Team card: caption, split CTA, and the four local portraits.
-    expect(html).toContain("Get to know our dream team");
-    expect(html).toContain("Chat with Manu");
-    for (const n of [1, 2, 3, 4]) {
-      expect(html).toContain(`/scaling/portrait-${n}.webp`);
+    expect(html).toContain('id="sizes"');
+    expect(html).toContain("Sizes in the ZIP");
+    expect(html.match(/Sizes in the ZIP/g)).toHaveLength(1);
+    expect(html).toContain('id="sizes-heading"');
+    expect(html).toContain('aria-labelledby="sizes-heading"');
+    expect(html).not.toContain("sizes-band");
+    expect(html).not.toContain("Scaling Successful Companies");
+    // The old agency content and its assets are gone.
+    for (const old of [
+      "Get to know our dream team",
+      "Chat with Manu",
+      "100+",
+      "Companies served",
+      "Acebuilder",
+      "Aceternity UI",
+      "Algochurn",
+      "Primer",
+      "James Finley",
+      "Technologies we use",
+      "/scaling/portrait-",
+      "/scaling/logos/",
+    ]) {
+      expect(html).not.toContain(old);
     }
-    // Stat card, verbatim from the reference.
-    expect(html).toMatch(/scaling-stat-num">100\+</);
-    expect(html).toContain("Companies served");
-    expect(html).toMatch(/We design and build websites that drive results/);
-    expect(html).toContain("No Calls. No BS. Just Results.");
-    // Client rail.
-    for (const name of ["Acebuilder", "Aceternity UI", "Algochurn"]) {
-      expect(html).toContain(name);
+    // Lede, phone-only note, spec stamp and checker CTA.
+    expect(html).toMatch(
+      /The default ZIP has the iPhone sizes Apple requires, the larger iPhone size, and the Google Play sizes\./,
+    );
+    expect(html).toContain("Phone screenshots only.");
+    expect(html).toContain("Coming soon");
+    expect(html).toMatch(
+      /iPad, tablet, and desktop sets are coming soon\. The checker already handles those sizes\./,
+    );
+    expect(html).toContain("Specs checked December 2026");
+    expect(html).toContain("Check sizes");
+    expect(html).toContain('href="/validate"');
+    // The mosaic uses real finished screenshot previews already on the page.
+    for (const shot of ["bold", "pop", "tint", "bubble"]) {
+      expect(html).toContain(`/landing/transform/play-${shot}-01.webp`);
     }
-    // Testimonial, verbatim.
-    expect(html).toContain("Primer");
-    expect(html).toMatch(/Since adding the AI assistant to our store/);
-    expect(html).toMatch(/nearly 60% Customers now get instant answers about/);
-    expect(html).toContain("James Finley");
-    expect(html).toContain("Founder, Primer");
-    // Tech rail with local brand marks and sr-only names.
-    expect(html).toContain("Technologies we use");
-    for (const name of ["OpenAI", "Supabase", "React", "AWS", "Firebase"]) {
-      expect(html).toContain(name);
-      expect(html).toContain(`/scaling/logos/${name.toLowerCase() === "aws" ? "aws" : name.toLowerCase()}.svg`);
-    }
+    // All four size entries keep their labels and pixel dimensions together.
+    expect(html).toContain("iPhone medium · required");
+    expect(html).toContain("1179×2556");
+    expect(html).toContain("1206×2622");
+    // Check grouping inside the bento itself: earlier sections also mention
+    // dimensions in showcase art, so ordering must be scoped to #sizes.
+    const bento = html.slice(html.indexOf('id="sizes"'), html.indexOf('id="good-to-know"'));
+    expect(bento).toContain("iPhone medium · required");
+    expect(bento).toContain("iPhone large · optional");
+    expect(bento).toContain("1320×2868");
+    expect(bento).toContain("Google Play sizes");
+    expect(bento).toContain("Android phone");
+    expect(bento).toContain("1080×1920");
+    expect(bento).toContain("Feature graphic");
+    expect(bento).toContain("1024×500");
+    expect(bento.indexOf("iPhone large · optional")).toBeLessThan(bento.indexOf("1320×2868"));
+    expect(bento.indexOf("Android phone")).toBeLessThan(bento.indexOf("1080×1920"));
+    expect(bento.indexOf("Feature graphic")).toBeLessThan(bento.indexOf("1024×500"));
     // The flow is still described in the hero subcopy.
     expect(html).toMatch(/Add your phone screenshots, pick a template/);
     expect(html).not.toMatch(/signup/i);
@@ -172,13 +211,98 @@ describe("landing screen", () => {
     expect(new Set(srcs).size).toBe(14);
     expect(transformFigurePairIds(9)).toHaveLength(9);
     expect(transformFigurePairIds(9)[4]).toBe("bold-01");
-    expect(bandHtml.match(/class="t-card"/g)).toHaveLength(9);
+    expect(bandHtml.match(/class="t-card\s/g)).toHaveLength(9);
     expect(bandHtml).toContain("t-img--play");
     expect(bandHtml).toContain("clip-path");
     expect(bandHtml).not.toContain("t-slot-");
     expect(bandHtml).not.toContain("PLAY STORE ·");
     expect(bandHtml).not.toContain("data:");
     expect(html.indexOf('id="raw-to-play"')).toBeLessThan(html.indexOf('id="templates"'));
+  });
+
+  it("aligns every requested landing section to the shared shell", () => {
+    // The Sizes bento, the showcase head, raw-to-Play copy, the shared
+    // Good to know + Questions wrapper, the final CTA, the launch band
+    // and the footer.
+    const shells = html.match(/class="[^"]*landing-shell[^"]*"/g) ?? [];
+    expect(shells).toHaveLength(7);
+    expect(html).toContain('class="landing-shell relative z-3 text-center"');
+    expect(html).toContain('class="landing-shell"><section class="section-pad" id="good-to-know"');
+  });
+
+  it("themes the raw-to-Play band for light and dark", () => {
+    const css = readFileSync("src/styles.css", "utf-8");
+    const component = readFileSync("src/app/components/LandingTransform.tsx", "utf-8");
+    const lightBlock = css.match(/\.transform-band \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    const darkBlock =
+      css.match(/:root\[data-theme="dark"\] \.transform-band \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    // Light: white field, dark text, soft olive glow.
+    expect(lightBlock).toContain("--tf-bg: #ffffff;");
+    // The whole fan scales off this one token (~20% smaller than the
+    // original full-bleed sizing; every band size is a multiple of it).
+    // The 1030px / 7.63 cap keeps the full composition inside the shared
+    // landing column on wide desktops.
+    expect(lightBlock).toContain("--t-card-w: min(10.5vw, 26vh, calc(1030px / 7.63));");
+    expect(lightBlock).toContain("--tf-fg: #171410;");
+    expect(lightBlock).toContain("--tf-muted: #5c574d;");
+    expect(lightBlock).toContain("--tf-cta-bg: #171410;");
+    expect(lightBlock).toContain("--tf-wash-blend: normal;");
+    expect(lightBlock).toContain("--tf-dust-composite: source-over;");
+    // Dark: the sampled black/lime reference, unchanged.
+    expect(darkBlock).toContain("--tf-bg: #000;");
+    expect(darkBlock).toContain("--tf-fg: #ffffff;");
+    expect(darkBlock).toContain("--tf-card-bg: #0c0c0c;");
+    expect(darkBlock).toContain("--tf-wash-blend: screen;");
+    expect(darkBlock).toContain("--tf-dust-rgb: 214, 240, 170;");
+    expect(darkBlock).toContain("--tf-dust-composite: lighter;");
+    // Mobile card width lives in the stylesheet token (inline styles
+    // would override the media query), scaled down with the desktop fan.
+    expect(css).toContain("--t-card-w: min(21.6vw, 13.6vh);");
+    // Both ends of the fan strip dissolve into the field via an alpha
+    // mask (with the -webkit- prefix for Safari), in both themes.
+    expect(css).toContain(".transform-band .t-fan-strip");
+    expect(css).toContain("-webkit-mask-image: linear-gradient(");
+    expect(css).toContain("mask-image: linear-gradient(");
+    expect(css).toMatch(/transparent 0%[^}]*transparent 100%/);
+    expect(component).toContain("t-fan-strip");
+    // The component carries no fixed dark chrome or gradients of its own.
+    for (const fixed of ["bg-black", "text-white", "#0c0c0c", "mix-blend-screen", "#cff67f"]) {
+      expect(component).not.toContain(fixed);
+    }
+    expect(component).toContain("transform-band");
+    expect(component).toContain("var(--tf-halo)");
+    expect(component).toContain("var(--tf-beam-bg)");
+    expect(component).toContain("var(--tf-card-bg)");
+    // Canvas dust re-reads its tokens when data-theme flips, with the
+    // observer disconnected on both cleanup paths (animated + reduced).
+    expect(component).toContain("--tf-dust-rgb");
+    expect(component).toContain('attributeFilter: ["data-theme"]');
+    expect(component.match(/themeWatch\.disconnect\(\)/g)).toHaveLength(2);
+    // SSR markup: the band is token-driven, not a black utility field.
+    const bandHtml = html.slice(
+      html.indexOf('id="raw-to-play"'),
+      html.indexOf('id="templates"'),
+    );
+    expect(bandHtml).toContain("transform-band");
+    expect(bandHtml).toContain("t-fan-strip");
+    expect(bandHtml).not.toContain("bg-black");
+    // Light text tokens clear their contrast floors on the white field:
+    // heading/muted copy at text level, beam mid at the 3:1 non-text floor.
+    const contrast = (a: string, b: string) => {
+      const lum = (hex: string) => {
+        const channels = [1, 3, 5].map((i) => {
+          const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+      };
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    expect(contrast("#171410", "#ffffff")).toBeGreaterThan(12);
+    expect(contrast("#5c574d", "#ffffff")).toBeGreaterThan(4.5);
+    expect(contrast("#fffef9", "#171410")).toBeGreaterThan(12);
+    expect(contrast("#5e7a1c", "#ffffff")).toBeGreaterThan(3);
   });
 
   it("drifts continuously and converts at the beam", () => {
@@ -378,11 +502,15 @@ describe("landing screen", () => {
     expect(html).toContain("Browse Venues");
     expect(html).toContain("Contact Us");
     expect(html).toContain("launch-band");
+    // Migrated launch band: Tailwind utilities provide the two-theme
+    // surface (light white/ink, dark night/white) and section spacing.
+    expect(html).toContain("dark:bg-night");
     // Live whirl canvas over a static fallback layer of DOM tiles
     // under two fade masks (radial around the text, vertical at the
     // band's top/bottom edges).
     expect(html).toContain("<canvas");
     expect(html).toContain("launch-whirl");
+    expect(html).toContain("launch-whirl-fade");
     expect(html).toContain("launch-card");
     expect(html).toContain("launch-orbit");
     expect(html).toContain("launch-fade-center");

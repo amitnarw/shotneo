@@ -46,6 +46,14 @@ import LogoUpload from "./components/LogoUpload";
 import MediaPanel from "./components/MediaPanel";
 import IconPicker from "./components/IconPicker";
 import AdSlot from "./components/AdSlot";
+import {
+  FIELD,
+  FIELD_FIELDSET,
+  FIELD_LABEL_ROW,
+  FILE_CONTROL,
+  MUTED_SMALL,
+  ROW,
+} from "./components/ui";
 import { adsEnabled } from "./ads";
 import {
   Check,
@@ -64,6 +72,35 @@ interface Screen {
   name: string;
   canvas: HTMLCanvasElement;
 }
+
+/** Shared Tailwind recipes for the builder's stage and disclosure chrome.
+ *  Semantic hook classes stay in each recipe for the headless QA scripts. */
+const PILL_FIELDSET =
+  "pill-fieldset m-0 border-0 p-0 [&_legend]:px-0 [&_legend]:pt-0 [&_legend]:pb-2 [&_legend]:text-sm [&_legend]:font-[650] [&_legend]:text-fg";
+const SEG_PILLS = "seg-pills flex flex-wrap gap-2";
+const SEG_PILL_BODY =
+  "seg-pill-body inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 py-[9px] text-sm font-[650] text-fg transition-[border-color,background-color,color] duration-120 group-hover:border-fg peer-focus-visible:[outline:3px_solid_var(--focus)] peer-focus-visible:outline-offset-2";
+const PILL_CHECK = "pill-check font-black text-accent-text";
+const PILL_PX = "pill-px font-mono text-[13px] font-semibold";
+const PILL_SLOT = "pill-slot text-xs font-bold text-muted";
+const SAMPLE_LINK =
+  "inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent px-3 py-2 text-[15px] font-[650] text-accent-text underline underline-offset-4";
+const TPL_BTN =
+  "tpl group flex w-[124px] flex-[0_0_auto] cursor-pointer flex-col border-0 bg-transparent p-0 text-left text-fg transition-transform duration-140 active:scale-[0.97] motion-reduce:transition-none";
+const TPL_IMG =
+  "block h-auto w-full rounded-xl border bg-black outline-2 outline-offset-[3px] transition-[transform,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-fg motion-reduce:transition-none motion-reduce:group-hover:translate-y-0";
+const SECTION_CLASS = "section group rounded-[10px] border border-line bg-panel";
+const SECTION_SUMMARY =
+  "flex cursor-pointer list-none items-baseline justify-between gap-2.5 px-3 py-2.5 font-[650] [&::-webkit-details-marker]:hidden";
+const SECTION_HINT =
+  "muted small ml-auto overflow-hidden text-[13px] font-normal text-ellipsis whitespace-nowrap text-muted";
+const SECTION_BODY =
+  "section-body hidden flex-col gap-3 px-3 pb-3 group-open:flex group-open:animate-[section-reveal_120ms_ease-out_both] [&>.panel]:m-0 [&>.panel]:p-3";
+const CHEVRON = "disclosure-chevron shrink-0 transition-transform duration-150 group-open:rotate-180";
+const PRIMARY_FILE =
+  "file primary-file relative inline-flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-accent bg-accent px-6 py-3 text-base font-[750] text-accent-ink hover:border-[color-mix(in_srgb,var(--accent)_86%,#000)] hover:bg-[color-mix(in_srgb,var(--accent)_86%,#000)]";
+const HEADER_ACTION =
+  "header-action relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-transparent px-2.5 py-[5px] text-xs whitespace-nowrap";
 
 interface Preview {
   slot: number;
@@ -1463,7 +1500,7 @@ export default function SetBuilder() {
       <button
         key={t.id}
         type="button"
-        className={`tpl${selected ? " selected" : ""}`}
+        className={`${TPL_BTN}${selected ? " selected [&_.tpl-name]:font-[850]" : ""}`}
         aria-pressed={selected}
         aria-label={`${t.name} template${selected ? ", selected" : ""}`}
         title={`${t.name} — ${t.family}`}
@@ -1472,15 +1509,30 @@ export default function SetBuilder() {
           setLookPicked(true);
         }}
       >
-        <img src={`/landing/${t.id}.png`} width={330} height={717} alt="" loading="lazy" decoding="async" />
-        <span className="tpl-name">
+        <img
+          className={`${TPL_IMG} ${selected ? "border-fg outline-accent-text" : "border-line outline-transparent"}`}
+          src={`/landing/${t.id}.png`}
+          width={330}
+          height={717}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <span className="tpl-name mt-2 flex flex-wrap items-center gap-1.5 text-[13px] font-semibold">
           {selected && (
-            <span className="tpl-check" aria-hidden="true">
+            <span
+              className="tpl-check inline-grid size-[18px] shrink-0 place-items-center rounded-full bg-accent text-[11px] font-black text-accent-ink"
+              aria-hidden="true"
+            >
               <Check size={11} strokeWidth={3.5} />
             </span>
           )}
           {t.name}
-          {t.id === defaultTemplateId && <span className="tpl-rec">Recommended</span>}
+          {t.id === defaultTemplateId && (
+            <span className="tpl-rec rounded-full border-[1.5px] border-accent-text px-[7px] text-[11px] font-bold text-accent-text">
+              Recommended
+            </span>
+          )}
         </span>
       </button>
     );
@@ -1488,53 +1540,85 @@ export default function SetBuilder() {
 
   return (
     <>
-    <div className="studio-body render-grid">
-      <section className="studio-stage" data-mode={tileMode} id="studio-stage" tabIndex={-1}>
-        <ol className="stepper" aria-label="Progress">
+    <div className="studio-body render-grid m-0 grid min-h-0 grid-cols-[minmax(0,1120px)] grid-rows-[auto_minmax(0,1fr)] content-stretch justify-center gap-3.5 px-5 pt-4 pb-2 max-[900px]:flex max-[900px]:flex-col max-[900px]:items-stretch max-[900px]:gap-3 max-[900px]:overflow-y-auto max-[900px]:px-3 max-[900px]:pt-3 max-[900px]:pb-1">
+      <section
+        className="studio-stage col-start-1 row-start-2 min-h-0 min-w-0 overflow-y-auto pr-1 pb-6 focus-visible:[outline:3px_solid_var(--focus)] focus-visible:outline-offset-2 max-[900px]:order-[-1] max-[900px]:overflow-visible"
+        data-mode={tileMode}
+        id="studio-stage"
+        tabIndex={-1}
+      >
+        <ol className="stepper m-0 flex list-none flex-wrap items-center gap-x-[22px] gap-y-2.5 p-0 max-[640px]:gap-x-2.5 max-[640px]:gap-y-2" aria-label="Progress">
           <li
-            className={screens.length > 0 ? "done" : "current"}
+            className={`m-0 flex items-center gap-2 text-sm max-[640px]:gap-1.5 max-[640px]:whitespace-nowrap ${
+              screens.length > 0 ? "done font-[650] text-fg" : "current font-[750] text-fg"
+            }`}
             {...(screens.length === 0 ? { "aria-current": "step" as const } : {})}
           >
-            <span className="step-n" aria-hidden="true">
+            <span
+              className="step-n grid size-6 shrink-0 place-items-center rounded-full border-2 border-line text-xs font-extrabold text-muted [.done_&]:border-fg [.done_&]:bg-fg [.done_&]:text-page [.current_&]:border-accent [.current_&]:bg-accent [.current_&]:text-accent-ink"
+              aria-hidden="true"
+            >
               {screens.length > 0 ? <Check size={13} strokeWidth={3} /> : "1"}
             </span>
             Add screenshots
             {screens.length > 0 && <span className="sr-only"> (completed)</span>}
           </li>
           <li
-            className={lookPicked || exporting || lastExport ? "done" : screens.length > 0 ? "current" : ""}
+            className={`m-0 flex items-center gap-2 text-sm max-[640px]:gap-1.5 max-[640px]:whitespace-nowrap ${
+              lookPicked || exporting || lastExport
+                ? "done font-[650] text-fg"
+                : screens.length > 0
+                  ? "current font-[750] text-fg"
+                  : "text-muted"
+            }`}
             {...(screens.length > 0 && !lookPicked && !exporting && !lastExport
               ? { "aria-current": "step" as const }
               : {})}
           >
-            <span className="step-n" aria-hidden="true">
+            <span
+              className="step-n grid size-6 shrink-0 place-items-center rounded-full border-2 border-line text-xs font-extrabold text-muted [.done_&]:border-fg [.done_&]:bg-fg [.done_&]:text-page [.current_&]:border-accent [.current_&]:bg-accent [.current_&]:text-accent-ink"
+              aria-hidden="true"
+            >
               {lookPicked || exporting || lastExport ? <Check size={13} strokeWidth={3} /> : "2"}
             </span>
             Pick a look
             {(lookPicked || exporting || lastExport) && <span className="sr-only"> (completed)</span>}
           </li>
           <li
-            className={lastExport ? "done" : lookPicked || exporting ? "current" : ""}
+            className={`m-0 flex items-center gap-2 text-sm max-[640px]:gap-1.5 max-[640px]:whitespace-nowrap ${
+              lastExport
+                ? "done font-[650] text-fg"
+                : lookPicked || exporting
+                  ? "current font-[750] text-fg"
+                  : "text-muted"
+            }`}
             {...(lookPicked && !lastExport ? { "aria-current": "step" as const } : {})}
           >
-            <span className="step-n" aria-hidden="true">
+            <span
+              className="step-n grid size-6 shrink-0 place-items-center rounded-full border-2 border-line text-xs font-extrabold text-muted [.done_&]:border-fg [.done_&]:bg-fg [.done_&]:text-page [.current_&]:border-accent [.current_&]:bg-accent [.current_&]:text-accent-ink"
+              aria-hidden="true"
+            >
               {lastExport ? <Check size={13} strokeWidth={3} /> : "3"}
             </span>
             Download
             {lastExport && <span className="sr-only"> (completed)</span>}
           </li>
         </ol>
-        <p className="status-line" role="status" aria-live="polite">
+        <p className="status-line m-0 mt-2.5 text-[13.5px] text-muted" role="status" aria-live="polite">
           {statusText}
         </p>
 
         {error && (
-          <p className="error" role="alert">
+          <p className="error text-bad" role="alert">
             {error}
           </p>
         )}
-        {notice && <p className="notice">{notice}</p>}
-        {aiNote && <p className="muted small">{aiNote}</p>}
+        {notice && (
+          <p className="notice my-1 rounded-lg border border-[color-mix(in_srgb,var(--ok)_35%,transparent)] bg-[color-mix(in_srgb,var(--ok)_12%,transparent)] px-3 py-2.5 text-[13px] text-fg">
+            {notice}
+          </p>
+        )}
+        {aiNote && <p className={MUTED_SMALL}>{aiNote}</p>}
         {/* Always-mounted polite region: notices, success and undo offers are
             announced here. The Undo button itself lives outside it. */}
         <p className="sr-only" role="status" aria-live="polite">
@@ -1551,33 +1635,53 @@ export default function SetBuilder() {
           />
         )}
 
-        <div className="builder-groups">
-          <fieldset className="pill-fieldset">
+        <div className="builder-groups mb-4 flex min-w-0 flex-col gap-[18px]">
+          <fieldset className={PILL_FIELDSET}>
             <legend>Store</legend>
-            <div className="seg-pills">
-              <label className="seg-pill">
+            <div className={SEG_PILLS}>
+              <label className="seg-pill group relative inline-flex">
                 <input
+                  className="peer sr-only"
                   type="radio"
                   name="builder-store"
                   checked={store === "apple"}
                   onChange={() => changeStore("apple")}
                 />
-                <span className="seg-pill-body">
-                  <span className="pill-check" aria-hidden="true">
+                <span
+                  className={`${SEG_PILL_BODY} ${
+                    store === "apple"
+                      ? "border-2 border-fg bg-panel"
+                      : "border-[1.5px] border-line"
+                  }`}
+                >
+                  <span
+                    className={`${PILL_CHECK} ${store === "apple" ? "opacity-100" : "opacity-0"}`}
+                    aria-hidden="true"
+                  >
                     <Check size={14} strokeWidth={3} />
                   </span>
                   App Store
                 </span>
               </label>
-              <label className="seg-pill">
+              <label className="seg-pill group relative inline-flex">
                 <input
+                  className="peer sr-only"
                   type="radio"
                   name="builder-store"
                   checked={store === "play"}
                   onChange={() => changeStore("play")}
                 />
-                <span className="seg-pill-body">
-                  <span className="pill-check" aria-hidden="true">
+                <span
+                  className={`${SEG_PILL_BODY} ${
+                    store === "play"
+                      ? "border-2 border-fg bg-panel"
+                      : "border-[1.5px] border-line"
+                  }`}
+                >
+                  <span
+                    className={`${PILL_CHECK} ${store === "play" ? "opacity-100" : "opacity-0"}`}
+                    aria-hidden="true"
+                  >
                     <Check size={14} strokeWidth={3} />
                   </span>
                   Google Play
@@ -1588,63 +1692,69 @@ export default function SetBuilder() {
 
           {screens.length === 0 ? (
             <div
-              className={`dropzone-stage${dragOver ? " over" : ""}`}
+              className={`dropzone-stage relative flex min-h-[340px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-[40px_28px] text-center transition-[border-color,background-color] duration-150 [--tick:var(--muted)] [&>*]:max-w-[480px] max-[900px]:px-[18px] max-[900px]:pt-9 max-[900px]:pb-[30px] ${
+                dragOver
+                  ? "over border-accent-text bg-[color-mix(in_srgb,var(--accent-text)_9%,var(--bench))] [--tick:var(--accent-text)]"
+                  : "border-muted bg-bench"
+              }`}
               onDragEnter={onStageDragEnter}
               onDragOver={onStageDragOver}
               onDragLeave={onStageDragLeave}
               onDrop={onStageDrop}
             >
-              <span className="crop-corner tl" aria-hidden="true" />
-              <span className="crop-corner tr" aria-hidden="true" />
-              <span className="crop-corner bl" aria-hidden="true" />
-              <span className="crop-corner br" aria-hidden="true" />
-              <h2>Drop your screenshots here</h2>
-              <p className="muted" style={{ margin: "0 auto", maxWidth: "46ch" }}>
+              <span className="crop-corner tl absolute -top-2.5 -left-2.5 z-[3] size-3.5 border-t-2 border-l-2 border-[var(--tick)]" aria-hidden="true" />
+              <span className="crop-corner tr absolute -top-2.5 -right-2.5 z-[3] size-3.5 border-t-2 border-r-2 border-[var(--tick)]" aria-hidden="true" />
+              <span className="crop-corner bl absolute -bottom-2.5 -left-2.5 z-[3] size-3.5 border-b-2 border-l-2 border-[var(--tick)]" aria-hidden="true" />
+              <span className="crop-corner br absolute -right-2.5 -bottom-2.5 z-[3] size-3.5 border-r-2 border-b-2 border-[var(--tick)]" aria-hidden="true" />
+              <h2 className="m-0 mb-2.5 text-[26px] font-extrabold tracking-[-0.015em] text-balance">Drop your screenshots here</h2>
+              <p className="muted m-0 mx-auto max-w-[46ch] text-muted">
                 We'll put each one in a template at the size Apple or Google asks for, and
                 give you one ZIP file.
               </p>
-              <div className="drop-actions">
-                <label className="file primary-file">
+              <div className="drop-actions mt-[22px] flex flex-col items-center gap-1">
+                <label className={PRIMARY_FILE}>
                   <Upload size={18} aria-hidden="true" />
                   Add screenshots
                   <input
+                    className="sr-only"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     multiple
                     onChange={(e) => void addFiles(e.target.files)}
                   />
                 </label>
-                <button type="button" className="sample-link" onClick={useSample}>
+                <button type="button" className={`sample-link ${SAMPLE_LINK}`} onClick={useSample}>
                   See it with sample screenshots
                 </button>
               </div>
-              <p className="drop-privacy">
+              <p className="drop-privacy mx-auto mt-[18px] mb-0 max-w-[44ch] text-sm text-fg">
                 Nothing is uploaded and you don't need an account.
               </p>
-              <p className="drop-hint">PNG, JPG or WebP · up to 8 screens · phone screenshots only</p>
+              <p className="drop-hint m-0 mt-1.5 font-mono text-[12.5px] text-muted">PNG, JPG or WebP · up to 8 screens · phone screenshots only</p>
               {dropError && (
-                <p className="error drop-error" role="alert">
+                <p className="error drop-error mx-auto mt-4 max-w-[52ch] text-left text-bad" role="alert">
                   {dropError}
                 </p>
               )}
             </div>
           ) : (
             <>
-            <div className="stage-toolbar">
-              <div className="stage-heading">
-                <p className="stage-kicker">
+            <div className="stage-toolbar mb-3 flex items-start justify-between gap-4 max-[640px]:flex-wrap">
+              <div className="stage-heading min-w-0 max-[640px]:flex-[1_1_100%]">
+                <p className="stage-kicker m-0">
                   <span className="mono-chip">Slot {selectedSlot}</span>
-                  <span className="muted small">{selectedTypeLabel}</span>
+                  <span className="muted small text-[13px] text-muted">{selectedTypeLabel}</span>
                 </p>
-                <h2 className="stage-title" key={`${profile}|${selectedSlot}`}>
+                <h2 className="stage-title m-0 mt-0.5 text-[21px] leading-[1.2] tracking-[-0.02em] [animation:builder-switch-in_180ms_ease-out_both]" key={`${profile}|${selectedSlot}`}>
                   {selectedPanel?.headline ?? "Your screenshots, made store-ready"}
                 </h2>
               </div>
-              <div className="row">
-                <label className="file">
+              <div className={ROW}>
+                <label className={FILE_CONTROL}>
                   <Upload size={16} aria-hidden="true" />
                   Add screenshots
                   <input
+                    className="sr-only"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     multiple
@@ -1653,7 +1763,7 @@ export default function SetBuilder() {
                 </label>
                 <button
                   type="button"
-                  className="stage-mode"
+                  className="stage-mode shrink-0"
                   aria-pressed={tileMode === "strip"}
                   title={
                     tileMode === "grid"
@@ -1667,9 +1777,9 @@ export default function SetBuilder() {
               </div>
             </div>
 
-            <div className="stage-inspector-row">
-              <div className="stage-descriptor">
-                <p>
+            <div className="stage-inspector-row mb-3.5 flex w-full min-w-0 flex-wrap items-end gap-x-6 gap-y-2 [&_p]:m-0">
+              <div className="stage-descriptor min-w-0 flex-[1_1_240px]">
+                <p className="text-sm">
                   {selectedRead?.descriptors.summary ??
                     (selectedPanel
                       ? selectedPanel.type === "app"
@@ -1677,11 +1787,13 @@ export default function SetBuilder() {
                         : "Text-only panel, no screenshot."
                       : "Add screenshots to build a set.")}
                 </p>
-                {selectedRead?.reasons[0] && <p className="muted small">{selectedRead.reasons[0]}</p>}
+                {selectedRead?.reasons[0] && (
+                  <p className="muted small text-[13px] text-muted">{selectedRead.reasons[0]}</p>
+                )}
               </div>
               {selectedPanel && (
-                <label className="field stage-edit">
-                  <span>Headline for slot {selectedSlot}</span>
+                <label className={`${FIELD} min-w-0 flex-[1_1_280px] max-w-[520px]`}>
+                  <span className={FIELD_LABEL_ROW}>Headline for slot {selectedSlot}</span>
                   <input
                     className={selectedLint?.ok ? "" : "invalid"}
                     value={selectedPanel.headline}
@@ -1694,7 +1806,9 @@ export default function SetBuilder() {
               {selectedLint?.violations[0] && (
                 <p
                   className={
-                    selectedLint.violations[0].severity === "error" ? "error small" : "muted small"
+                    selectedLint.violations[0].severity === "error"
+                      ? "error small text-[13px] text-bad"
+                      : "muted small text-[13px] text-muted"
                   }
                 >
                   {selectedLint.violations[0].message}
@@ -1703,7 +1817,11 @@ export default function SetBuilder() {
             </div>
 
             <div
-              className={`stage-main${previewSeen ? " reveal" : ""}${dragOver ? " over" : ""}`}
+              className={`stage-main relative flex w-full min-w-0 flex-col items-center rounded-xl border p-5 max-[640px]:gap-3 max-[640px]:p-3 ${
+                dragOver
+                  ? "over border-edge bg-bench outline-3 outline-offset-[-8px] outline-dashed outline-accent-text"
+                  : "border-edge bg-bench"
+              }${previewSeen ? " reveal [animation:first-preview_200ms_ease-out_both]" : ""}`}
               onDragEnter={onStageDragEnter}
               onDragOver={onStageDragOver}
               onDragLeave={onStageDragLeave}
@@ -1712,14 +1830,14 @@ export default function SetBuilder() {
               {selectedPreview ? (
                 <img
                   key={`${templateId}|${profile}|${selectedSlot}`}
-                  className="stage-preview stage-switch"
+                  className="stage-preview stage-switch block h-auto aspect-[420/910] w-[min(320px,100%)] max-w-full rounded-[10px] border border-line bg-black object-contain shadow-[0_20px_56px_rgba(0,0,0,0.34)] [animation:builder-switch-in_180ms_ease-out_both] max-[640px]:w-[min(100%,180px)]"
                   src={selectedPreview.url}
                   width={selectedPreview.width}
                   height={selectedPreview.height}
                   alt={`Selected preview, slot ${selectedSlot}: ${selectedPanel?.headline ?? ""}`}
                 />
               ) : (
-                <div className="stage-preview stage-placeholder muted small">
+                <div className="stage-preview stage-placeholder muted small grid h-auto aspect-[420/910] w-[min(320px,100%)] max-w-full place-items-center rounded-[10px] border border-dashed border-line bg-transparent text-[13px] text-muted max-[640px]:w-[min(100%,180px)]">
                   Preparing preview…
                 </div>
               )}
@@ -1727,16 +1845,22 @@ export default function SetBuilder() {
             </>
           )}
 
-          <fieldset className="pill-fieldset">
+          <fieldset className={PILL_FIELDSET}>
             <legend>Pick a look</legend>
             {allTemplates ? (
-              <div className="tpl-grid">{gallery.map(renderTemplateThumb)}</div>
+              <div className="tpl-grid grid grid-cols-[repeat(auto-fill,minmax(124px,1fr))] gap-x-3.5 gap-y-4 px-0.5 pt-1 pb-2.5 [&_.tpl]:w-auto">
+                {gallery.map(renderTemplateThumb)}
+              </div>
             ) : (
-              <div className="tpl-strip">{stripTemplates.map(renderTemplateThumb)}</div>
+              <div className="tpl-strip flex gap-3.5 overflow-x-auto px-0.5 pt-1.5 pb-2.5 [scroll-padding-inline:6px]">
+                {stripTemplates.map(renderTemplateThumb)}
+              </div>
             )}
             <button
               type="button"
-              className={`sample-link tpl-toggle${allTemplates ? " open" : ""}`}
+              className={`sample-link tpl-toggle mt-0.5 ${SAMPLE_LINK} [&_svg]:transition-transform [&_svg]:duration-150 ${
+                allTemplates ? "open [&_svg]:rotate-180" : ""
+              }`}
               aria-expanded={allTemplates}
               onClick={() => setAllTemplates((v) => !v)}
             >
@@ -1745,47 +1869,60 @@ export default function SetBuilder() {
             </button>
           </fieldset>
 
-          <fieldset className="pill-fieldset">
+          <fieldset className={PILL_FIELDSET}>
             <legend>Sizes</legend>
-            <div className="seg-pills">
-              {TARGETS[store].map((target) => (
-                <label key={target.id} className="seg-pill">
-                  <input
-                    type="checkbox"
-                    checked={sizeIds.includes(target.id)}
-                    onChange={() => toggleSize(target.id)}
-                  />
-                  <span className="seg-pill-body">
-                    <span className="pill-check" aria-hidden="true">
-                      <Check size={14} strokeWidth={3} />
+            <div className={SEG_PILLS}>
+              {TARGETS[store].map((target) => {
+                const chosen = sizeIds.includes(target.id);
+                return (
+                  <label key={target.id} className="seg-pill group relative inline-flex">
+                    <input
+                      className="peer sr-only"
+                      type="checkbox"
+                      checked={chosen}
+                      onChange={() => toggleSize(target.id)}
+                    />
+                    <span
+                      className={`${SEG_PILL_BODY} ${
+                        chosen ? "border-2 border-fg bg-panel" : "border-[1.5px] border-line"
+                      }`}
+                    >
+                      <span
+                        className={`${PILL_CHECK} ${chosen ? "opacity-100" : "opacity-0"}`}
+                        aria-hidden="true"
+                      >
+                        <Check size={14} strokeWidth={3} />
+                      </span>
+                      {target.short}
+                      <span className={PILL_PX}>
+                        {target.width}×{target.height}
+                      </span>
+                      <span className={PILL_SLOT}>{target.slot}</span>
                     </span>
-                    {target.short}
-                    <span className="pill-px">
-                      {target.width}×{target.height}
-                    </span>
-                    <span className="pill-slot">{target.slot}</span>
-                  </span>
-                </label>
-              ))}
+                  </label>
+                );
+              })}
             </div>
             {store === "play" && (
-              <p className="muted small" style={{ marginTop: 8 }}>
+              <p className={`${MUTED_SMALL} mt-2`}>
                 Includes the 1024×500 feature graphic.
               </p>
             )}
             {screens.length > 0 && sizeIds.length === 0 && (
-              <p className="error small" style={{ marginTop: 8 }}>
+              <p className="error small mt-2 text-[13px] text-bad">
                 Pick at least one size to download.
               </p>
             )}
           </fieldset>
         </div>
 
-        <div className="download-bar">
-          <p className="download-note">{downloadNote}</p>
+        <div className="download-bar flex items-center justify-between gap-4 px-0 pt-4 pb-1.5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[5] max-[900px]:-mx-3 max-[900px]:grid max-[900px]:grid-cols-[1fr_auto] max-[900px]:border-t max-[900px]:border-line max-[900px]:bg-page max-[900px]:px-3 max-[900px]:pt-3 max-[900px]:pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
+          <p className="download-note m-0 line-clamp-2 max-w-[52ch] text-[13px] leading-[1.35] text-muted">{downloadNote}</p>
           <button
             type="button"
-            className={`primary${exporting ? " busy" : ""}`}
+            className={`primary inline-flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-lg border border-accent bg-accent px-6 py-3 text-base font-[750] text-accent-ink transition-transform duration-120 active:scale-[0.98] disabled:cursor-not-allowed disabled:border-line disabled:bg-bench disabled:text-muted motion-reduce:transition-none [&.busy_svg]:[animation:builder-busy-bob_900ms_ease-in-out_infinite_alternate] max-[900px]:min-h-11 max-[900px]:px-4 max-[900px]:py-2.5 ${
+              exporting ? "busy" : ""
+            }`}
             onClick={() => void download()}
             disabled={screens.length === 0 || exporting || pendingExport !== null}
           >
@@ -1795,35 +1932,35 @@ export default function SetBuilder() {
         </div>
 
         {lastExport && (
-          <div className="success-panel">
-            <h3>
+          <div className="success-panel mt-3.5 rounded-xl border-2 border-fg bg-panel px-[22px] py-5 [animation:success-in_240ms_ease-out_both]">
+            <h3 className="m-0 mb-1 flex items-center gap-2 text-xl font-extrabold [&_svg]:flex-none [&_svg]:text-accent-text [&_svg]:[animation:builder-success-pop_260ms_ease-out_both]">
               <CircleCheck size={20} aria-hidden="true" />
               ZIP downloaded
             </h3>
-            <p className="zip-name">{lastExport.filename}</p>
-            <ul>
-              <li className="check-line">
+            <p className="zip-name font-mono text-sm font-semibold [overflow-wrap:anywhere]">{lastExport.filename}</p>
+            <ul className="my-3 list-none pl-1">
+              <li className="check-line m-[5px_0] flex items-center gap-2 text-sm [&_svg]:flex-none [&_svg]:text-accent-text">
                 <Check size={14} strokeWidth={3} aria-hidden="true" />
                 No alpha channel
               </li>
-              <li className="check-line">
+              <li className="check-line m-[5px_0] flex items-center gap-2 text-sm [&_svg]:flex-none [&_svg]:text-accent-text">
                 <Check size={14} strokeWidth={3} aria-hidden="true" />
                 Exact pixels
               </li>
-              <li className="check-line">
+              <li className="check-line m-[5px_0] flex items-center gap-2 text-sm [&_svg]:flex-none [&_svg]:text-accent-text">
                 <Check size={14} strokeWidth={3} aria-hidden="true" />
                 README maps every folder
               </li>
             </ul>
-            <p className="folder-list">{lastExport.folders.join(" · ")}</p>
-            <p className="muted small">
+            <p className="folder-list font-mono text-[12.5px] text-muted">{lastExport.folders.join(" · ")}</p>
+            <p className={MUTED_SMALL}>
               Upload each folder to the matching slot in{" "}
               {store === "apple" ? "App Store Connect" : "Play Console"}.
             </p>
-            <div className="row">
+            <div className={`${ROW} mt-3.5`}>
               <button
                 type="button"
-                className="primary"
+                className="primary inline-flex min-h-11 items-center justify-center gap-2 px-4 py-[9px] font-[650] disabled:cursor-not-allowed disabled:border-line disabled:bg-bench disabled:text-muted"
                 onClick={() => void download()}
                 disabled={exporting || pendingExport !== null}
               >
@@ -1840,11 +1977,14 @@ export default function SetBuilder() {
         {screens.length > 0 && (
           <>
             {setLint.violations.length > 0 && (
-              <div className="panel bad">
+              <div className="panel bad rounded-[10px] border border-[color-mix(in_srgb,var(--bad)_50%,var(--line))] p-4">
                 <strong>Copy needs attention</strong>
                 <ul>
                   {setLint.violations.map((v, i) => (
-                    <li key={i} className={v.severity}>
+                    <li
+                      key={i}
+                      className={v.severity === "error" ? "error text-bad" : "warning text-warn"}
+                    >
                       {v.message}
                     </li>
                   ))}
@@ -1860,7 +2000,7 @@ export default function SetBuilder() {
                 const selected = selectedSlot === preview.slot;
                 return (
                   <div key={preview.slot} className={`tile${selected ? " selected" : ""}`}>
-                    <div className="tile-head">
+                    <div className="tile-head flex min-h-[1.5em] items-center gap-1.5">
                       <span className="mono-chip">{String(preview.slot).padStart(2, "0")}</span>
                       {slot?.type === "app" && slot.screenId && (
                         <button
@@ -1889,18 +2029,20 @@ export default function SetBuilder() {
                       <img
                         src={preview.url}
                         key={`${templateId}|${profile}|${preview.slot}`}
-                        className="tile-img"
+                        className="tile-img block h-auto aspect-[420/910] w-full rounded-[10px] border border-line bg-black object-cover shadow-[0_12px_30px_rgba(0,0,0,0.25)] [animation:builder-switch-in_180ms_ease-out_both]"
                         width={preview.width}
                         height={preview.height}
                         alt={`Slot ${preview.slot}: ${headline}`}
                       />
-                      <span className="tile-caption">
+                      <span className="tile-caption flex min-h-[3em] flex-col gap-0.5 [&_p]:m-0 [&_p]:min-h-[1.5em] [&_p]:[overflow-wrap:break-word]">
                         <span className="tile-headline-text">{headline}</span>
-                        {slot?.subhead && <span className="muted small">{slot.subhead}</span>}
+                        {slot?.subhead && <span className="muted small text-[13px] text-muted">{slot.subhead}</span>}
                         {lint.violations[0] && (
                           <span
                             className={
-                              lint.violations[0].severity === "error" ? "error small" : "muted small"
+                              lint.violations[0].severity === "error"
+                                ? "error small text-[13px] text-bad"
+                                : "muted small text-[13px] text-muted"
                             }
                           >
                             {lint.violations[0].message}
@@ -1913,15 +2055,15 @@ export default function SetBuilder() {
               })}
             </div>
 
-            {rendering && <p className="muted small">Rendering previews…</p>}
-            {analyzing && <p className="muted small">Reading your screenshots…</p>}
+            {rendering && <p className={MUTED_SMALL}>Rendering previews…</p>}
+            {analyzing && <p className={MUTED_SMALL}>Reading your screenshots…</p>}
 
             {analysis.length > 0 && skipped.length > 0 && (
-              <div className="panel">
+              <div className="panel rounded-[10px] border border-edge p-4">
                 <strong>{skipped.length === 1 ? "One screenshot was left out" : `${skipped.length} screenshots were left out`}</strong>
-                <ul className="skipped">
+                <ul className="skipped mt-2 mb-0 list-disc pl-[18px]">
                   {skipped.map((a) => (
-                    <li key={a.id} className="muted small">
+                    <li key={a.id} className={MUTED_SMALL}>
                       <span>{screens.find((s) => s.id === a.id)?.name ?? "Screenshot"}:</span>{" "}
                       {a.reasons[0] ?? "not used"}
                     </li>
@@ -1934,33 +2076,36 @@ export default function SetBuilder() {
         )}
       </section>
 
-      <section className="panel controls" aria-label="More settings">
+      <section
+        className="panel controls col-start-1 row-start-1 m-0 flex min-h-0 flex-col gap-3.5 overflow-y-auto rounded-[10px] border border-edge px-0.5 pt-0.5 pr-1.5 pb-0.5 [scrollbar-gutter:stable] max-[900px]:max-h-none max-[900px]:overflow-y-auto max-[900px]:p-0"
+        aria-label="More settings"
+      >
         <details
-          className="more-options"
+          className="more-options group rounded-xl border border-edge bg-panel"
           open={optionsOpen}
           onToggle={(event) => setOptionsOpen(event.currentTarget.open)}
         >
-          <summary>
+          <summary className="relative flex min-h-[52px] cursor-pointer list-none flex-row items-center gap-3 px-4 py-3.5 pr-10 text-base font-[750] [&::-webkit-details-marker]:hidden">
             <h2 className="sr-only">More settings</h2>
-            <span aria-hidden="true">More settings</span>
-            <span className="muted small">Brand, style, panels and export details</span>
-            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
+            <span className="whitespace-nowrap" aria-hidden="true">More settings</span>
+            <span className="muted small ml-auto min-w-0 overflow-hidden text-[12.5px] font-normal text-ellipsis whitespace-nowrap text-muted max-[1200px]:hidden">Brand, style, panels and export details</span>
+            <ChevronDown className="disclosure-chevron shrink-0 transition-transform duration-150 group-open:rotate-180" size={16} aria-hidden="true" />
           </summary>
-          <div className="rail-disclosure-body more-options-body">
+          <div className="rail-disclosure-body more-options-body flex flex-col gap-3.5 px-3 pb-3">
         <details
-          className="section"
+          className={SECTION_CLASS}
           open={sections.set}
           onToggle={(event) => toggleSection("set", event.currentTarget.open)}
         >
-          <summary>
+          <summary className={SECTION_SUMMARY}>
             <h3 className="sr-only">Set</h3>
             <span aria-hidden="true">Set</span>
-            <span className="muted small">Copy and brand</span>
-            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
+            <span className={SECTION_HINT}>Copy and brand</span>
+            <ChevronDown className={CHEVRON} size={16} aria-hidden="true" />
           </summary>
-          <div className="section-body">
-            <label className="field">
-              <span>App name</span>
+          <div className={SECTION_BODY}>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL_ROW}>App name</span>
               <input
                 value={appName}
                 maxLength={40}
@@ -1971,15 +2116,15 @@ export default function SetBuilder() {
                 }}
                 title="Used in manifest.json and README.txt. Sent to AI only if you type it."
               />
-              <span className="muted small">
+              <span className="muted small text-[13px] text-muted">
                 Local only. The AI sees this only when you type it here, and never an image.
               </span>
             </label>
 
             <LogoUpload value={logo} onChange={setLogo} />
 
-            <label className="field">
-              <span>Copy tone</span>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL_ROW}>Copy tone</span>
               <select
                 value={tone}
                 onChange={(e) => {
@@ -2027,17 +2172,17 @@ export default function SetBuilder() {
         </details>
 
         <details
-          className="section"
+          className={SECTION_CLASS}
           open={sections.style}
           onToggle={(event) => toggleSection("style", event.currentTarget.open)}
         >
-          <summary>
+          <summary className={SECTION_SUMMARY}>
             <h3 className="sr-only">Style</h3>
             <span aria-hidden="true">Style</span>
-            <span className="muted small">Media, type and colour</span>
-            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
+            <span className={SECTION_HINT}>Media, type and colour</span>
+            <ChevronDown className={CHEVRON} size={16} aria-hidden="true" />
           </summary>
-          <div className="section-body">
+          <div className={SECTION_BODY}>
             {selectedPanel && (
               <MediaPanel
                 slot={selectedSlot}
@@ -2053,36 +2198,43 @@ export default function SetBuilder() {
             )}
             <TypePanel style={style} onChange={setStyle} />
             <ColourPanel colour={colour} onChange={setColour} />
-            <Suspense fallback={<p className="muted small">Loading backgrounds…</p>}>
+            <Suspense fallback={<p className={MUTED_SMALL}>Loading backgrounds…</p>}>
               <BackgroundPicker selection={background} onChange={setBackground} />
             </Suspense>
           </div>
         </details>
 
         <details
-          className="section"
+          className={SECTION_CLASS}
           open={sections.panels}
           onToggle={(event) => toggleSection("panels", event.currentTarget.open)}
         >
-          <summary>
+          <summary className={SECTION_SUMMARY}>
             <h3 className="sr-only">Panels</h3>
             <span aria-hidden="true">Panels</span>
-            <span className="muted small">Order and copy</span>
-            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
+            <span className={SECTION_HINT}>Order and copy</span>
+            <ChevronDown className={CHEVRON} size={16} aria-hidden="true" />
           </summary>
-          <div className="section-body">
-            <fieldset className="field">
+          <div className={SECTION_BODY}>
+            <fieldset className={FIELD_FIELDSET}>
               <legend>Panel editor</legend>
-              <p className="muted small">
+              <p className={MUTED_SMALL}>
                 Panels can outnumber screenshots. Only app and compare panels use a
                 screenshot; every other panel draws on the theme background.
               </p>
               {renderContent.slots.map((panel) => (
-                <div key={panel.slot} className="panel-row">
-                  <span className="badge" aria-label={`Panel ${panel.slot}`}>
+                <div
+                  key={panel.slot}
+                  className="panel-row mt-2 grid grid-cols-[auto_110px_1fr_auto_auto_auto] items-center gap-1 rounded-[10px] border border-line p-2 max-[560px]:grid-cols-[auto_minmax(0,92px)_minmax(0,1fr)_auto_auto_auto] max-[560px]:gap-[3px] max-[560px]:p-1.5"
+                >
+                  <span
+                    className="badge row-start-1 inline-flex items-center whitespace-nowrap rounded-[5px] border border-line px-1 py-px text-[11px] font-bold uppercase tracking-[0.06em] text-muted"
+                    aria-label={`Panel ${panel.slot}`}
+                  >
                     P{panel.slot}
                   </span>
                   <select
+                    className="row-start-1 min-w-0 max-[900px]:text-base"
                     aria-label={`Type of panel ${panel.slot}`}
                     value={panel.type}
                     onChange={(e) =>
@@ -2098,7 +2250,7 @@ export default function SetBuilder() {
                     )}
                   </select>
                   <input
-                    className="panel-headline"
+                    className="panel-headline col-span-full row-start-2 min-w-0 max-[900px]:text-base"
                     aria-label={`Headline for panel ${panel.slot}`}
                     value={panel.headline}
                     onChange={(e) => setHeadlineEdit(panel.slot, e.target.value)}
@@ -2106,7 +2258,7 @@ export default function SetBuilder() {
                   />
                   <button
                     type="button"
-                    className="panel-move panel-up"
+                    className="panel-move panel-up col-start-4 row-start-1 inline-flex min-h-11 min-w-11 items-center justify-center p-2 max-[560px]:min-w-5 max-[560px]:px-1 max-[560px]:py-0.5"
                     aria-label={`Move panel ${panel.slot} up`}
                     title={`Move panel ${panel.slot} up`}
                     onClick={() => movePanel(panel.slot, -1)}
@@ -2116,7 +2268,7 @@ export default function SetBuilder() {
                   </button>
                   <button
                     type="button"
-                    className="panel-move panel-down"
+                    className="panel-move panel-down col-start-5 row-start-1 inline-flex min-h-11 min-w-11 items-center justify-center p-2 max-[560px]:min-w-5 max-[560px]:px-1 max-[560px]:py-0.5"
                     aria-label={`Move panel ${panel.slot} down`}
                     title={`Move panel ${panel.slot} down`}
                     onClick={() => movePanel(panel.slot, 1)}
@@ -2126,7 +2278,7 @@ export default function SetBuilder() {
                   </button>
                   <button
                     type="button"
-                    className="panel-remove"
+                    className="panel-remove col-start-6 row-start-1 inline-flex min-h-11 min-w-11 items-center justify-center p-2 max-[560px]:min-w-5 max-[560px]:px-1 max-[560px]:py-0.5"
                     aria-label={`Remove panel ${panel.slot}`}
                     title={`Remove panel ${panel.slot}`}
                     onClick={() => removePanel(panel.slot)}
@@ -2138,7 +2290,7 @@ export default function SetBuilder() {
                     panel.type === "proof" ||
                     panel.type === "cta" ||
                     panel.type === "compare") && (
-                    <div className="panel-fields">
+                    <div className="panel-fields col-span-full row-start-3 flex flex-wrap gap-2 [&_input]:min-w-0 [&_input]:flex-[1_1_120px] [&_input]:max-[900px]:text-base">
                       {panel.type === "stat" && (
                         <>
                           <input
@@ -2213,7 +2365,7 @@ export default function SetBuilder() {
                   )}
                 </div>
               ))}
-              <div className="row">
+              <div className={ROW}>
                 <button
                   type="button"
                   onClick={addPanel}
@@ -2233,18 +2385,18 @@ export default function SetBuilder() {
         </details>
 
         <details
-          className="section"
+          className={SECTION_CLASS}
           open={sections.export}
           onToggle={(event) => toggleSection("export", event.currentTarget.open)}
         >
-          <summary>
+          <summary className={SECTION_SUMMARY}>
             <h3 className="sr-only">Export</h3>
             <span aria-hidden="true">Export</span>
-            <span className="muted small">Sizes and totals</span>
-            <ChevronDown className="disclosure-chevron" size={16} aria-hidden="true" />
+            <span className={SECTION_HINT}>Sizes and totals</span>
+            <ChevronDown className={CHEVRON} size={16} aria-hidden="true" />
           </summary>
-          <div className="section-body">
-            <p className="muted small">
+          <div className={SECTION_BODY}>
+            <p className={MUTED_SMALL}>
               {screens.length === 0
                 ? "Add screenshots to see the asset count."
                 : `${renderContent.slots.length} panels × ${sizeIds.length} size${sizeIds.length === 1 ? "" : "s"} = ${totalAssets} PNG${totalAssets === 1 ? "" : "s"}.`}
@@ -2258,9 +2410,13 @@ export default function SetBuilder() {
     </div>
 
       {undo && (
-        <div className="undo-toast">
+        <div className="undo-toast fixed bottom-[22px] left-1/2 z-50 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3.5 rounded-full bg-fg py-2 pr-2.5 pl-[18px] text-sm text-page shadow-[0_16px_44px_rgba(0,0,0,0.35)] max-[900px]:bottom-[92px]">
           <span>{undo.label}.</span>
-          <button type="button" onClick={applyUndo}>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-accent px-[18px] py-2 font-[750] text-accent-ink"
+            onClick={applyUndo}
+          >
             Undo
           </button>
         </div>
@@ -2271,7 +2427,7 @@ export default function SetBuilder() {
             <>
               <button
                 type="button"
-                className="header-action"
+                className={HEADER_ACTION}
                 onClick={() => void saveProject()}
                 disabled={screens.length === 0 || projectBusy}
                 title="Saves the screenshots, headlines, look and taste as one JSON file. Nothing is uploaded."
@@ -2280,12 +2436,13 @@ export default function SetBuilder() {
                 Save project
               </button>
               <label
-                className="file header-action"
+                className={HEADER_ACTION}
                 title="Open a shotneo-project.json saved earlier"
               >
                 <FolderOpen size={16} aria-hidden="true" />
                 Open project
                 <input
+                  className="sr-only"
                   type="file"
                   accept=".json,application/json"
                   onChange={(e) => {
