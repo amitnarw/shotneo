@@ -73,6 +73,25 @@ button svg,
     0 3px 6px -2px rgb(240 110 50 / 0.3);
   --btn-press-y: 2px;
   --btn-press-scale: 1;
+  /* Sticker Tiles: the chunky app-icon / pill language (hero accents,
+     marketing CTAs, in-app actions, selectable options and markers).
+     Faces are constant in both themes; each tone carries its own darker
+     hard bottom lip and the label always uses the high-contrast ink. */
+  --sticker-yellow: #ffc700;
+  --sticker-yellow-lip: #d9a400;
+  --sticker-teal: #00a3b4;
+  --sticker-teal-lip: #007d8a;
+  --sticker-green: #12a150;
+  --sticker-green-lip: #0b6f37;
+  --sticker-violet: #6c5ce7;
+  --sticker-violet-lip: #4d40b5;
+  --sticker-pink: #fb6f92;
+  --sticker-pink-lip: #c24162;
+  --sticker-orange: #f04d12;
+  --sticker-orange-lip: #d9480f;
+  --sticker-ink: #171410;
+  --sticker-cream: #fffdf8;
+  --sticker-shadow: rgba(8, 6, 5, 0.22);
   --panel: #ffffff;
   --focus: #171410;
   --tick: #171410;
@@ -320,6 +339,7 @@ button.link, a.link {
   }
 }
 
+
 fieldset.field {
   margin: 0;
   padding: 0;
@@ -497,27 +517,39 @@ a {
      (fan included) still looks identical at load. */
   --rail-tuck: 14px;
   --hero-seam: calc(var(--rail-tuck) + 3vw);
-  --hero-bg: #faf6ef;
+  --hero-bg: #f6f1e7;
   --hero-fg: #171410;
   --hero-sell: #c2410c;
   --hero-muted: #6f6a60;
-  --hero-pill-bg: #eae4d6;
+  --hero-pill-bg: #ebe4d6;
   --hero-pill-fg: #6b6558;
-  --hero-pill-hover: #ddd5c2;
+  --hero-pill-hover: #ded6c4;
+  --hero-pill-active: #ffffff;
   --hero-cta-bg: #171410;
   --hero-cta-fg: #ffffff;
+  --hero-spot: rgba(255, 255, 255, 0.95);
+  --hero-bloom: rgba(255, 160, 105, 0.16);
+  --hero-vignette: rgba(110, 80, 45, 0.06);
+  --hero-card-shadow:
+    0 26px 50px rgba(72, 45, 24, 0.24), 0 6px 16px rgba(72, 45, 24, 0.14);
 }
 
 :root[data-theme="dark"] .landing {
-  --hero-bg: #0a0a0b;
+  --hero-bg: #0b0b0d;
   --hero-fg: #ffffff;
   --hero-sell: #ffb37a;
-  --hero-muted: #a3a3a3;
-  --hero-pill-bg: #232327;
-  --hero-pill-fg: #a7a7ad;
-  --hero-pill-hover: #303036;
+  --hero-muted: #9c9ca4;
+  --hero-pill-bg: #1e1e22;
+  --hero-pill-fg: #9a9aa2;
+  --hero-pill-hover: #2b2b31;
+  --hero-pill-active: #3a3a42;
   --hero-cta-bg: #ffffff;
-  --hero-cta-fg: #0a0a0b;
+  --hero-cta-fg: #0b0b0d;
+  --hero-spot: rgba(255, 255, 255, 0.075);
+  --hero-bloom: rgba(0, 190, 210, 0.14);
+  --hero-vignette: rgba(0, 0, 0, 0.3);
+  --hero-card-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 /* Landing nav shell/veil and its CTA recipe now live as Tailwind utilities in
@@ -530,34 +562,397 @@ a {
    the fan transforms depend on neighbouring card widths, and the intro's
    --in-* / --j-* GSAP custom properties hook into translate / transform. */
 .hero-ref {
+  background-color: var(--hero-bg);
+}
+
+.hero-field {
   background-image:
-    radial-gradient(
-      880px 480px at 50% -12%,
-      color-mix(in srgb, var(--hero-fg) 8%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(color-mix(in srgb, var(--hero-fg) 10%, transparent) 1px, transparent 1.4px),
-    radial-gradient(color-mix(in srgb, var(--hero-fg) 7%, transparent) 1px, transparent 1.4px);
-  background-size:
-    auto,
-    190px 190px,
-    270px 270px;
-  background-position:
-    50% 0,
-    20px 30px,
-    90px 140px;
+    radial-gradient(1000px 560px at 50% 14%, var(--hero-spot), transparent 72%),
+    radial-gradient(760px 420px at 50% 98%, var(--hero-bloom), transparent 70%),
+    linear-gradient(to bottom, transparent 58%, var(--hero-vignette) 100%);
+}
+
+/* Inline sticker motifs inside the hero headline (LandingHero.tsx): 3D
+   character avatar trio, lime arrow pill and sparkle. Sized in em so they
+   scale with the fluid headline; decorative only (aria-hidden). */
+.hero-inline-avatars {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.12em;
+  margin-inline: 0.18em 0.04em;
+  padding-right: 0.04em;
+}
+
+.hero-inline-avatar {
+  position: relative;
+  display: inline-block;
+  width: 0.82em;
+  height: 0.82em;
+  flex: none;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #1a1a1f;
+  box-shadow:
+    0 0 0 0.045em var(--hero-bg),
+    0 0.08em 0.2em rgba(10, 8, 6, 0.28);
+  transform: rotate(-4deg);
+}
+
+.hero-inline-avatar + .hero-inline-avatar {
+  margin-left: -0.27em;
+}
+
+.hero-inline-avatar:nth-child(2) {
+  z-index: 1;
+  transform: rotate(2deg) translateY(-0.03em);
+}
+
+.hero-inline-avatar:nth-child(3) {
+  transform: rotate(6deg);
+}
+
+.hero-inline-avatar img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: auto;
+  max-width: none;
+  transform: translate(calc(-50% + var(--av-x, 0%)), var(--av-y, -54%));
+}
+
+.hero-inline-avatar[data-avatar="cloud"] img {
+  width: 142%;
+  --av-y: -55%;
+}
+
+.hero-inline-avatar[data-avatar="robot"] img {
+  width: 142%;
+  --av-y: -53%;
+}
+
+.hero-inline-avatar[data-avatar="blob"] img {
+  width: 150%;
+  --av-x: 1%;
+  --av-y: -53%;
+}
+
+.hero-inline-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: 0.02em;
+  width: 1.34em;
+  height: 0.66em;
+  margin-inline: 0.14em 0.1em;
+  border-radius: 999px;
+  background: #d8f36a;
+  color: #171410;
+  box-shadow:
+    0 0.085em 0 #9fbd3a,
+    0 0.14em 0.26em rgba(10, 8, 6, 0.22);
+  transform: rotate(-5deg);
+}
+
+.hero-inline-arrow svg {
+  width: 0.46em;
+  height: 0.46em;
+}
+
+.hero-inline-spark {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 0.06em;
+  vertical-align: baseline;
+  color: #c9ef5b;
+  filter: drop-shadow(0 0.03em 0.05em rgba(10, 8, 6, 0.18));
+}
+
+.hero-inline-spark-main {
+  position: absolute;
+  bottom: 0.16em;
+  left: 0.12em;
+  width: 0.6em;
+  height: 0.6em;
+}
+
+.hero-inline-spark-small {
+  position: absolute;
+  bottom: 0.68em;
+  left: 0.64em;
+  width: 0.28em;
+  height: 0.28em;
+}
+
+/* Infinite motion for the inline motifs. Keyframes drive the individual
+   translate / rotate / scale properties so the resting transforms above
+   stay composed; offsets are in em and scale with the fluid headline. */
+@keyframes hero-inline-avatar-bob {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -0.055em;
+    rotate: 2.2deg;
+  }
+}
+
+@keyframes hero-inline-arrow-nudge {
+  0%,
+  16%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  42% {
+    translate: 0.06em 0;
+    rotate: 1.8deg;
+  }
+  58% {
+    translate: 0.02em 0;
+    rotate: 0.5deg;
+  }
+}
+
+@keyframes hero-inline-arrow-glyph {
+  0%,
+  16%,
+  100% {
+    translate: 0 0;
+  }
+  44% {
+    translate: 0.12em 0;
+  }
+  58% {
+    translate: 0.02em 0;
+  }
+}
+
+@keyframes hero-inline-spark-twinkle {
+  0%,
+  100% {
+    scale: 0.74;
+    rotate: -8deg;
+    opacity: 0.62;
+  }
+  44% {
+    scale: 1.12;
+    rotate: 10deg;
+    opacity: 1;
+  }
+  62% {
+    scale: 0.98;
+    rotate: 14deg;
+    opacity: 0.94;
+  }
+}
+
+@keyframes hero-inline-spark-twinkle-small {
+  0%,
+  100% {
+    scale: 0.68;
+    rotate: 12deg;
+    opacity: 0.55;
+  }
+  40% {
+    scale: 1.16;
+    rotate: -8deg;
+    opacity: 1;
+  }
+  58% {
+    scale: 0.94;
+    rotate: -12deg;
+    opacity: 0.88;
+  }
+}
+
+.hero-inline-avatar {
+  animation: hero-inline-avatar-bob 4.4s ease-in-out infinite;
+  animation-delay: -0.5s;
+}
+
+.hero-inline-avatar:nth-child(2) {
+  animation-duration: 4s;
+  animation-delay: -1.9s;
+}
+
+.hero-inline-avatar:nth-child(3) {
+  animation-duration: 4.6s;
+  animation-delay: -3.1s;
+}
+
+.hero-inline-arrow {
+  animation: hero-inline-arrow-nudge 3.4s ease-in-out infinite;
+}
+
+.hero-inline-arrow svg {
+  animation: hero-inline-arrow-glyph 3.4s ease-in-out infinite;
+}
+
+.hero-inline-spark-main,
+.hero-inline-spark-small {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hero-inline-spark-main {
+  animation: hero-inline-spark-twinkle 4.2s ease-in-out -0.7s infinite;
+}
+
+.hero-inline-spark-small {
+  animation: hero-inline-spark-twinkle-small 2.8s ease-in-out -1.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-inline-avatar,
+  .hero-inline-arrow,
+  .hero-inline-arrow svg,
+  .hero-inline-spark-main,
+  .hero-inline-spark-small {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-inline-avatars {
+    display: none;
+  }
+
+  .hero-inline-arrow {
+    width: 1.1em;
+    height: 0.58em;
+  }
+
+  .hero-inline-spark-main {
+    bottom: 0.14em;
+    width: 0.5em;
+    height: 0.5em;
+  }
+
+  .hero-inline-spark-small {
+    bottom: 0.58em;
+    left: 0.52em;
+    width: 0.24em;
+    height: 0.24em;
+  }
+}
+
+@property --fan-hover-z {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 .hero-fan {
-  --fan-c0w: clamp(320px, 22vw, 430px);
-  --fan-c1w: clamp(250px, 17.5vw, 325px);
-  --fan-c2w: clamp(215px, 15vw, 280px);
-  --fan-c3w: clamp(195px, 13.5vw, 255px);
-  --fan-cta-inset: 76px;
+  /* 3D coverflow stage: the cards sit at different Z depths and rotate
+     inward on Y, so the fan reads as a curved wall of cards rather than
+     flat stickers. */
+  container-type: inline-size;
+  perspective: 1200px;
+  perspective-origin: 50% 42%;
+  /* The stage is the same column as the "Pick a template." section
+     (.landing-shell, max 1030px), so card geometry is expressed in cqw
+     (percent of the fan column). Outer cards are wider and sit flush with
+     the column edges while still tucking behind the near card beside them;
+     --fan-inset compensates for the perspective pull-in of the outer
+     corners so the projected edge lands exactly on the column edge. */
+  --fan-c0w: clamp(190px, 25cqw, 270px);
+  --fan-c1w: calc(var(--fan-c0w) * 0.88);
+  --fan-c2w: calc(var(--fan-c0w) * 0.88);
+  --fan-c3w: calc(var(--fan-c0w) * 0.8);
+  --fan-c4w: calc(var(--fan-c0w) * 0.8);
+  --fan-inset: -2.4cqw;
+}
+
+.hero-fan-stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hero-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin: 0;
+  aspect-ratio: 2 / 3;
+  /* The inner wrapper does the actual clipping and holds the lit edge/glare
+     while the figure keeps its unfiltered 3D transform. */
+  overflow: visible;
+  border-radius: 22px;
+  box-shadow: var(--hero-card-shadow);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: --fan-hover-z 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hero-card-inner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #111114;
+  transition: filter 0.35s ease;
+}
+
+/* Lit card edge so each card reads as a thick object, not paper. */
+.hero-card-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+/* Diagonal glare sweep on hover. */
+.hero-card-inner::after {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  z-index: 2;
+  background: linear-gradient(
+    105deg,
+    transparent 36%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 64%
+  );
+  opacity: 0;
+  transform: translateX(-70%) rotate(8deg);
+  transition:
+    transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.4s ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-card:hover {
+    --fan-hover-z: 46px;
+  }
+
+  .hero-card:hover .hero-card-inner {
+    filter: brightness(1.04) saturate(1.02);
+  }
+
+  .hero-card:hover .hero-card-inner::after {
+    opacity: 1;
+    transform: translateX(55%) rotate(8deg);
+  }
 }
 
 .hero-fan figure {
-  translate: var(--in-x, 0px) var(--in-y, 0px);
+  /* Shared pack lift: GSAP tweens --fan-rise on .hero-fan from below the
+     viewport to 0, moving every card together before they spread out. */
+  translate: 0 var(--fan-rise, 0px);
 }
 
 /* Set before first paint by public/theme-boot.js (motion allowed only);
@@ -568,67 +963,1385 @@ a {
   opacity: 0;
 }
 
+/* Resting 3D geometry is tokenised per card and multiplied by --fan-spread
+   (default 1). GSAP starts the intro at a tight pack value (~0.3) and
+   tweens --fan-spread to 1, so offsets, depth, tilt and rotation all fan
+   out together from a centred deck. --fan-depth (intro) and --fan-hover-z
+   (hover) shift the whole card in Z without touching the resting pose. */
+.fan-c0,
+.fan-c1,
+.fan-c2,
+.fan-c3,
+.fan-c4 {
+  transform: translateX(calc(-50% + var(--fan-tx, 0px) * var(--fan-spread, 1)))
+    translateY(calc(var(--fan-ty, 0px) * var(--fan-spread, 1)))
+    translateZ(
+      calc(
+        var(--fan-z, 0px) * var(--fan-spread, 1) + var(--fan-hover-z, 0px) +
+          var(--fan-depth, 0px)
+      )
+    )
+    rotateX(calc(var(--fan-rx, 0deg) * var(--fan-spread, 1)))
+    rotateY(calc(var(--fan-ry, 0deg) * var(--fan-spread, 1)))
+    rotateZ(calc(var(--fan-rot, 0deg) * var(--fan-spread, 1)));
+}
+
 .fan-c0 {
-  transform: translateX(-50%) translateY(6px) rotate(0deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+  width: var(--fan-c0w);
+  --fan-tx: 0px;
+  --fan-ty: 10px;
+  --fan-z: 90px;
+  --fan-rx: 4deg;
+  --fan-ry: 0deg;
+  --fan-rot: 0deg;
 }
 
 .fan-c1 {
-  transform: translateX(calc(-50% - (var(--fan-c0w) / 2 + var(--fan-c1w) / 2 - 20px))) translateY(30px) rotate(-5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+  width: var(--fan-c1w);
+  --fan-tx: calc(var(--fan-c0w) * -0.86);
+  --fan-ty: 56px;
+  --fan-z: 0px;
+  --fan-rx: 3deg;
+  --fan-ry: 18deg;
+  --fan-rot: -6deg;
 }
 
 .fan-c2 {
-  transform: translateX(calc(-50% + (var(--fan-c0w) / 2 + var(--fan-c2w) / 2 - 20px))) translateY(30px) rotate(5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+  width: var(--fan-c2w);
+  --fan-tx: calc(var(--fan-c0w) * 0.86);
+  --fan-ty: 56px;
+  --fan-z: 0px;
+  --fan-rx: 3deg;
+  --fan-ry: -18deg;
+  --fan-rot: 6deg;
 }
 
 .fan-c3 {
-  transform: translateX(calc(-50% - (var(--fan-c0w) / 2 + var(--fan-c1w) + var(--fan-c3w) / 2 - 28px))) translateY(64px) rotate(-8deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+  width: var(--fan-c3w);
+  /* Anchored to the column edge (not the centre): the outer edge lands on
+     the fan column edge while the wider card reaches under fan-c1. */
+  --fan-tx: calc(-50cqw + var(--fan-c3w) / 2 + var(--fan-inset));
+  --fan-ty: 100px;
+  --fan-z: -130px;
+  --fan-rx: 4deg;
+  --fan-ry: 30deg;
+  --fan-rot: -10deg;
 }
 
 .fan-c4 {
-  transform: translateX(calc(-50% + (var(--fan-c0w) / 2 + var(--fan-c1w) + var(--fan-c3w) / 2 - 28px))) translateY(64px) rotate(8deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+  width: var(--fan-c4w);
+  --fan-tx: calc(50cqw - var(--fan-c4w) / 2 - var(--fan-inset));
+  --fan-ty: 100px;
+  --fan-z: -130px;
+  --fan-rx: 4deg;
+  --fan-ry: -30deg;
+  --fan-rot: 10deg;
+}
+
+/* Outer cards sit a touch dimmer so the centre pops; applied to the inner
+   clipped wrapper so the figure itself stays unfiltered and preserves 3D. */
+.fan-c3 .hero-card-inner,
+.fan-c4 .hero-card-inner {
+  filter: brightness(0.93) saturate(0.96);
 }
 
 @media (max-width: 1149px) {
-  .hero-fan {
-    --fan-c0w: 300px;
-  }
-
-  .fan-c1 {
-    transform: translateX(calc(-50% - 258px)) translateY(40px) rotate(-5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
-  }
-
+  .fan-c1,
   .fan-c2 {
-    transform: translateX(calc(-50% + 258px)) translateY(40px) rotate(5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+    --fan-ty: 44px;
+  }
+
+  .fan-c3,
+  .fan-c4 {
+    --fan-ty: 82px;
   }
 }
 
 @media (max-width: 900px) {
-  .hero-fan {
-    --fan-c0w: 240px;
-    --fan-cta-inset: 92px;
-  }
-
-  .fan-c1 {
-    transform: translateX(calc(-50% - 178px)) translateY(36px) rotate(-5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
-  }
-
+  .fan-c1,
   .fan-c2 {
-    transform: translateX(calc(-50% + 178px)) translateY(36px) rotate(5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+    --fan-ty: 38px;
+  }
+
+  .fan-c3,
+  .fan-c4 {
+    --fan-ty: 68px;
   }
 }
 
 @media (max-width: 640px) {
   .hero-fan {
-    --fan-c0w: 186px;
-    --fan-cta-inset: 96px;
+    --fan-c0w: 230px;
   }
 
-  .fan-c1 {
-    transform: translateX(calc(-50% - 108px)) translateY(30px) rotate(-5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+  .fan-c1,
+  .fan-c2 {
+    --fan-ty: 34px;
+    --fan-ry: 10deg;
   }
 
   .fan-c2 {
-    transform: translateX(calc(-50% + 108px)) translateY(30px) rotate(5deg) skewX(var(--j-skew, 0deg)) scale(var(--j-sx, 1), var(--j-sy, 1));
+    --fan-ry: -10deg;
+  }
+
+  .fan-c3,
+  .fan-c4 {
+    display: none;
+  }
+
+  .hero-card {
+    border-radius: 16px;
+  }
+}
+
+/* ---- hero tag stage (HeroTags.tsx owns markup + scene director) ----
+   One persistent stage with two slots in the seam above the fan cards.
+   Each slot's data-form / data-tone / data-glyph / data-decor / data-underline
+   attributes are driven by the scene loop; all decorative (aria-hidden,
+   pointer-events:none) and static under reduced motion. */
+.hero-tag-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: block;
+  pointer-events: none;
+}
+
+.hero-tag {
+  --tag-face: #63cabb;
+  --tag-lip: #2e9c8f;
+  --tag-ink: #14100c;
+  --tag-line: #171410;
+  --tag-tilt: -4deg;
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.hero-tag--right {
+  --tag-tilt: 3deg;
+}
+
+.hero-tag[data-tone="ready"] {
+  --tag-face: #f093ad;
+  --tag-lip: #c25d7a;
+}
+
+.hero-tag[data-tone="lime"] {
+  --tag-face: #d8f36a;
+  --tag-lip: #9fbd3a;
+}
+
+.hero-tag-layer .hero-tag--left {
+  left: 0;
+  top: calc(-1 * clamp(38px, 6.4svh, 64px));
+}
+
+.hero-tag-layer .hero-tag--right {
+  right: 0;
+  top: calc(-1 * clamp(50px, 8.4svh, 84px));
+}
+
+.hero-tag-scroll,
+.hero-tag-intro,
+.hero-tag-prox,
+.hero-tag-float,
+.hero-tag-pill {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hero-tag-scroll {
+  position: relative;
+}
+
+.hero-tag-intro {
+  position: relative;
+  transform-origin: 50% 70%;
+  will-change: transform;
+}
+
+/* Proximity lift uses the individual `scale` property + a class toggle so it
+   never fights GSAP's transform tweens on the intro/float layers. */
+.hero-tag-prox {
+  scale: 1;
+  transform-origin: 50% 60%;
+  transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hero-tag.is-near .hero-tag-prox {
+  scale: 1.045;
+}
+
+.hero-tag-float {
+  position: relative;
+  transform: rotate(var(--tag-tilt));
+  transform-origin: 50% 60%;
+}
+
+/* ---- forms ---- */
+.hero-tag-actor {
+  display: none;
+}
+
+.hero-tag[data-form="pill"] .hero-tag-actor--pill,
+.hero-tag[data-form="cta"] .hero-tag-actor--cta {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hero-tag[data-form="mascot"] .hero-tag-actor--mascot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-tag[data-form="cursor"] .hero-tag-actor--cursor {
+  display: inline-block;
+}
+
+.hero-tag-bare {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+/* Sticker pill. */
+.hero-tag-pill {
+  position: relative;
+  isolation: isolate;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  background: var(--tag-face);
+  color: var(--tag-ink);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 50% 85%;
+  will-change: transform;
+  box-shadow:
+    0 3px 0 var(--tag-lip),
+    0 12px 22px -6px rgba(10, 8, 6, 0.36),
+    0 2px 5px rgba(10, 8, 6, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(20, 16, 12, 0.12);
+  transition:
+    box-shadow 0.3s ease,
+    translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hero-tag-chip {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--tag-ink);
+  color: #fffdf8;
+  transform-origin: 50% 50%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.hero-tag-chip svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* StickerGlyph also carries Tailwind's `block` utility (utilities layer beats
+   this legacy layer), so glyph visibility needs !important to win. */
+.hero-tag-chip .hero-tag-glyph {
+  display: none !important;
+}
+
+.hero-tag[data-glyph="poster"] .hero-tag-chip .hero-tag-glyph--poster,
+.hero-tag[data-glyph="check"] .hero-tag-chip .hero-tag-glyph--check,
+.hero-tag[data-glyph="bolt"] .hero-tag-chip .hero-tag-glyph--bolt,
+.hero-tag[data-glyph="spark"] .hero-tag-chip .hero-tag-glyph--spark {
+  display: block !important;
+}
+
+.hero-tag-label {
+  display: block;
+  will-change: transform;
+}
+
+/* Pointer cursor + click ripple. */
+.hero-tag-cursor {
+  display: none;
+  position: absolute;
+  right: -9px;
+  bottom: -10px;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 2.5px rgba(10, 8, 6, 0.38));
+  transform-origin: 4px 3px;
+  will-change: transform;
+}
+
+.hero-tag[data-decor="cursor"] .hero-tag-cursor,
+.hero-tag[data-form="cursor"] .hero-tag-cursor,
+.hero-tag[data-form="cta"] .hero-tag-cursor {
+  display: block;
+}
+
+.hero-tag[data-form="cursor"] .hero-tag-cursor {
+  right: auto;
+  left: 0;
+  bottom: auto;
+  top: 0;
+  width: 29px;
+  height: 29px;
+}
+
+.hero-tag-ripple {
+  position: absolute;
+  right: -17px;
+  bottom: -17px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 253, 248, 0.92);
+  box-shadow: 0 0 0 1.5px rgba(20, 16, 12, 0.35);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-tag[data-form="cursor"] .hero-tag-ripple {
+  right: auto;
+  left: -7px;
+  bottom: auto;
+  top: -5px;
+  width: 30px;
+  height: 30px;
+}
+
+/* Leader stub with anchor dot (chips scene). */
+.hero-tag-leader {
+  display: none;
+  position: absolute;
+  top: calc(100% - 3px);
+  left: 16px;
+  width: 46px;
+  height: 40px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-tag[data-decor="leader"] .hero-tag-leader {
+  display: block;
+}
+
+.hero-tag--right .hero-tag-leader {
+  left: auto;
+  right: 16px;
+  transform: scaleX(-1);
+}
+
+.hero-tag-leader-line {
+  fill: none;
+  stroke: var(--tag-line);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.hero-tag-leader-dot {
+  fill: var(--tag-face);
+  stroke: var(--tag-line);
+  stroke-width: 1.6;
+}
+
+/* Hand-drawn squiggle underline (underline scene). */
+.hero-tag-squiggle {
+  display: none;
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: calc(100% + 1px);
+  height: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-tag[data-underline="true"] .hero-tag-squiggle {
+  display: block;
+}
+
+.hero-tag-squiggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hero-tag-squiggle-line {
+  fill: none;
+  stroke: var(--tag-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Sparkle burst. */
+.hero-tag-burst {
+  position: absolute;
+  inset: -14px;
+  display: block;
+  color: #c9ef5b;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(10, 8, 6, 0.25));
+}
+
+.hero-tag-burst svg {
+  position: absolute;
+}
+
+.hero-tag-burst-a {
+  top: -4px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+}
+
+.hero-tag-burst-b {
+  top: 6px;
+  right: -14px;
+  width: 10px;
+  height: 10px;
+}
+
+.hero-tag-burst-c {
+  top: 14px;
+  left: -8px;
+  width: 9px;
+  height: 9px;
+}
+
+/* Mascot: round 3D character crop (from the fan posters) + speech bubble. */
+.hero-tag-mascot-pic {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #1a1a1f;
+  box-shadow:
+    0 0 0 2px rgba(255, 253, 248, 0.92),
+    0 12px 22px -8px rgba(10, 8, 6, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.hero-tag-mascot-pic img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: auto;
+  max-width: none;
+  transform: translate(
+    calc(-50% + var(--mascot-x, 0%)),
+    var(--mascot-y, -54%)
+  );
+}
+
+.hero-tag[data-avatar="cloud"] .hero-tag-mascot-pic img {
+  width: 142%;
+  --mascot-y: -55%;
+}
+
+.hero-tag[data-avatar="robot"] .hero-tag-mascot-pic img {
+  width: 142%;
+  --mascot-y: -53%;
+}
+
+.hero-tag[data-avatar="blob"] .hero-tag-mascot-pic img {
+  width: 150%;
+  --mascot-x: 1%;
+  --mascot-y: -53%;
+}
+
+.hero-tag-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #171410;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 0 60%;
+  box-shadow:
+    0 3px 0 #d6cfc0,
+    0 12px 22px -6px rgba(10, 8, 6, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.hero-tag-bubble::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #fffdf8;
+  transform: translateY(-50%) rotate(45deg);
+  box-shadow: -1px 1px 0 #d6cfc0;
+}
+
+.hero-tag-bubble-label {
+  position: relative;
+  display: block;
+  will-change: transform;
+}
+
+/* Mini CTA button. */
+.hero-tag-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 5px 0 14px;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #171410;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 50% 85%;
+  will-change: transform;
+  box-shadow:
+    0 3px 0 rgba(10, 8, 6, 0.16),
+    0 12px 26px -6px rgba(10, 8, 6, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.hero-tag-cta-label {
+  display: block;
+  will-change: transform;
+}
+
+.hero-tag-cta-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 999px;
+  background: #d8f36a;
+  color: #171410;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.hero-tag-cta-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hero-tag-cta-icon-idle,
+.hero-tag-cta-icon-done {
+  display: grid;
+  place-items: center;
+}
+
+.hero-tag-cta-icon-done {
+  display: none;
+}
+
+.hero-tag[data-cta="done"] .hero-tag-cta-icon-idle {
+  display: none;
+}
+
+.hero-tag[data-cta="done"] .hero-tag-cta-icon-done {
+  display: grid;
+}
+
+.hero-tag[data-cta="done"] .hero-tag-cta-icon {
+  background: #63cabb;
+}
+
+/* ---- tag skins (dev lab switches data-style on .hero-tag-layer) ----
+   All four replace the glossy capsule + dark icon circle with one inline
+   glyph and a flatter, more editorial tag treatment. Tones still come from
+   --tag-face / --tag-lip / --tag-ink; each skin sets its own edge + shadow. */
+.hero-tag-layer[data-style="ticket"],
+.hero-tag-layer[data-style="shipping"] {
+  --tag-edge: #171410;
+  --tag-shadow: #171410;
+}
+
+:root[data-theme="dark"] .hero-tag-layer[data-style="ticket"],
+:root[data-theme="dark"] .hero-tag-layer[data-style="shipping"] {
+  --tag-edge: rgba(255, 253, 248, 0.88);
+  --tag-shadow: rgba(0, 0, 0, 0.85);
+}
+
+/* Ticket-label sticker: flat rounded-corner label with an ink border and a
+   hard offset shadow. No glossy lip, no dark circle behind the glyph. */
+.hero-tag-layer[data-style="ticket"] .hero-tag-pill {
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px 0 9px;
+  border: 1.5px solid var(--tag-edge);
+  border-radius: 8px 10px 8px 10px;
+  background: var(--tag-face);
+  color: var(--tag-ink);
+  box-shadow: 3px 3px 0 var(--tag-shadow);
+}
+
+.hero-tag-layer[data-style="ticket"] .hero-tag.is-near .hero-tag-pill {
+  box-shadow: 4px 4px 0 var(--tag-shadow);
+}
+
+.hero-tag-layer[data-style="ticket"] .hero-tag-chip {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tag-ink);
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="ticket"] .hero-tag-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hero-tag-layer[data-style="ticket"] .hero-tag-cta {
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px 0 13px;
+  border: 1.5px solid #171410;
+  border-radius: 8px 10px 8px 10px;
+  background: #fffdf8;
+  color: #171410;
+  box-shadow: 3px 3px 0 var(--tag-shadow);
+}
+
+.hero-tag-layer[data-style="ticket"] .hero-tag-cta-icon,
+.hero-tag-layer[data-style="ticket"] .hero-tag[data-cta="done"] .hero-tag-cta-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: transparent;
+  color: #171410;
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="ticket"] .hero-tag-cta-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Marker annotation: realistic layered chisel-tip swash drawn by SVG, with
+   white text on deeper ink tones so it stays legible in both themes. */
+.hero-tag-marker {
+  display: none;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag[data-tone="raw"] {
+  --tag-face: #0b766c;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag[data-tone="ready"] {
+  --tag-face: #a62f55;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag[data-tone="lime"] {
+  --tag-face: #5b7610;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-pill {
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px 0 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fffdf8;
+  text-shadow: 0 1px 2px rgba(10, 8, 6, 0.32);
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-cta {
+  isolation: isolate;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px 0 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fffdf8;
+  text-shadow: 0 1px 2px rgba(10, 8, 6, 0.32);
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-pill > .hero-tag-marker,
+.hero-tag-layer[data-style="marker"] .hero-tag-cta > .hero-tag-marker {
+  display: block;
+  position: absolute;
+  inset: 0 -12px 1px -11px;
+  z-index: -1;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  will-change: clip-path, transform;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-marker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: url(#hero-marker-rough) drop-shadow(1.5px 2px 0 rgba(10, 8, 6, 0.22));
+}
+
+.hero-tag-marker-pass--a {
+  fill: var(--tag-face);
+  opacity: 0.98;
+}
+
+.hero-tag-marker-pass--b {
+  fill: color-mix(in srgb, var(--tag-face) 60%, #000);
+  opacity: 0.42;
+}
+
+.hero-tag-marker-pass--c {
+  fill: color-mix(in srgb, var(--tag-face) 62%, #fff);
+  opacity: 0.16;
+}
+
+.hero-tag-marker-pass--d {
+  fill: var(--tag-face);
+  opacity: 0.92;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: transparent;
+  color: #fffdf8;
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-chip svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-cta-icon,
+.hero-tag-layer[data-style="marker"] .hero-tag[data-cta="done"] .hero-tag-cta-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: transparent;
+  color: #fffdf8;
+  box-shadow: none;
+  transition: opacity 0.16s ease;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag[data-cta="loading"] .hero-tag-cta-icon-idle {
+  opacity: 0.2;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-cta-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Marker speech bubble: same white-on-ink swash + wedge tail. */
+.hero-tag-layer[data-style="marker"] .hero-tag-bubble {
+  isolation: isolate;
+  padding: 0 11px 0 9px;
+  border-radius: 0;
+  background: transparent;
+  color: #fffdf8;
+  text-shadow: 0 1px 2px rgba(10, 8, 6, 0.32);
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-bubble::before {
+  content: "";
+  position: absolute;
+  inset: 1px -10px 0 -9px;
+  left: -9px;
+  top: 1px;
+  width: auto;
+  height: auto;
+  z-index: -1;
+  border-radius: 0;
+  background: var(--tag-face);
+  clip-path: polygon(0 16%, 4% 0, 96% 6%, 100% 24%, 99% 84%, 95% 100%, 3% 94%, 0 76%);
+  filter: drop-shadow(1.5px 2px 0 rgba(10, 8, 6, 0.22));
+  transform: rotate(-1.2deg) skewX(-6deg);
+  transform-origin: 0 50%;
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="marker"] .hero-tag-bubble::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  z-index: -1;
+  width: 13px;
+  height: 11px;
+  background: var(--tag-face);
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  transform: translateY(-50%) rotate(-5deg);
+}
+
+/* Perforated shipping tag: punch-hole at the left, squared tag corners and
+   compact mono caps like a dispatch label. */
+.hero-tag-layer[data-style="shipping"] .hero-tag-pill {
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 23px;
+  border: 1.5px solid var(--tag-edge);
+  border-radius: 4px 12px 4px 4px;
+  background: var(--tag-face);
+  color: var(--tag-ink);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  box-shadow: 2.5px 2.5px 0 var(--tag-shadow);
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-pill::before,
+.hero-tag-layer[data-style="shipping"] .hero-tag-cta::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hero-bg, #f6f1e7);
+  border: 1.5px solid var(--tag-edge);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.18);
+  transform: translateY(-50%);
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag.is-near .hero-tag-pill {
+  box-shadow: 3.5px 3.5px 0 var(--tag-shadow);
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tag-ink);
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-cta {
+  gap: 7px;
+  height: 36px;
+  padding: 0 9px 0 23px;
+  border: 1.5px solid #171410;
+  border-radius: 4px 12px 4px 4px;
+  background: #fffdf8;
+  color: #171410;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  box-shadow: 2.5px 2.5px 0 rgba(0, 0, 0, 0.75);
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-cta::before {
+  border-color: #171410;
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-cta-icon,
+.hero-tag-layer[data-style="shipping"] .hero-tag[data-cta="done"] .hero-tag-cta-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: transparent;
+  color: #171410;
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="shipping"] .hero-tag-cta-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Frosted glass chip: slim translucent surface, hairline edge and soft blur.
+   Light theme uses ink text; dark theme flips to cream text over the tint. */
+.hero-tag-layer[data-style="glass"] .hero-tag-pill {
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border: 1px solid color-mix(in srgb, var(--tag-ink) 16%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tag-face) 54%, rgba(255, 253, 248, 0.55));
+  color: var(--tag-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 8px 18px -10px rgba(10, 8, 6, 0.38),
+    0 1px 2px rgba(10, 8, 6, 0.1);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+
+.hero-tag-layer[data-style="glass"] .hero-tag-chip {
+  width: 17px;
+  height: 17px;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="glass"] .hero-tag-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hero-tag-layer[data-style="glass"] .hero-tag-cta {
+  gap: 7px;
+  height: 36px;
+  padding: 0 8px 0 13px;
+  border: 1px solid color-mix(in srgb, #171410 14%, transparent);
+  border-radius: 11px;
+  background: rgba(255, 253, 248, 0.62);
+  color: #171410;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 8px 20px -10px rgba(10, 8, 6, 0.35);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+
+.hero-tag-layer[data-style="glass"] .hero-tag-cta-icon,
+.hero-tag-layer[data-style="glass"] .hero-tag[data-cta="done"] .hero-tag-cta-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.hero-tag-layer[data-style="glass"] .hero-tag-cta-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+:root[data-theme="dark"] .hero-tag-layer[data-style="glass"] .hero-tag-pill {
+  border-color: rgba(255, 253, 248, 0.22);
+  background: color-mix(in srgb, var(--tag-face) 28%, rgba(18, 18, 21, 0.55));
+  color: #fffdf8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 20px -10px rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme="dark"] .hero-tag-layer[data-style="glass"] .hero-tag-cta {
+  border-color: rgba(255, 253, 248, 0.2);
+  background: rgba(255, 253, 248, 0.12);
+  color: #fffdf8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 20px -10px rgba(0, 0, 0, 0.7);
+}
+
+/* ---- shared FX layer: travelling spark, trail, selection, seal ---- */
+.hero-tag-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.hero-tag-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  color: #c9ef5b;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(10, 8, 6, 0.28));
+  will-change: transform, opacity;
+}
+
+.hero-tag-flight svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hero-tag-selectbox {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 38px;
+  border-radius: 6px;
+  border: 1.5px dashed #d8f36a;
+  background: rgba(216, 243, 106, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(20, 16, 12, 0.28),
+    0 8px 18px -8px rgba(10, 8, 6, 0.45);
+  opacity: 0;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  will-change: transform, width, opacity;
+}
+
+.hero-tag-handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1.5px solid #171410;
+  background: #fffdf8;
+  box-shadow: 0 1px 3px rgba(10, 8, 6, 0.35);
+  opacity: 0;
+}
+
+.hero-tag-handle--tl {
+  left: -4px;
+  top: -4px;
+}
+
+.hero-tag-handle--tr {
+  right: -4px;
+  top: -4px;
+}
+
+.hero-tag-handle--bl {
+  left: -4px;
+  bottom: -4px;
+}
+
+.hero-tag-handle--br {
+  right: -4px;
+  bottom: -4px;
+}
+
+.hero-tag-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-tag-trail-line {
+  fill: none;
+  stroke: #c9ef5b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 2px 3px rgba(10, 8, 6, 0.18));
+}
+
+.hero-tag-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 2px solid #d8f36a;
+  box-shadow: 0 0 0 1px rgba(23, 20, 16, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.hero-tag-confetti {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.hero-tag-confetti i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.hero-tag-confetti i:nth-child(4n + 1) {
+  border-radius: 999px;
+  background: #d8f36a;
+}
+
+.hero-tag-confetti i:nth-child(4n + 2) {
+  width: 6px;
+  height: 11px;
+  border-radius: 2px;
+  background: #f093ad;
+}
+
+.hero-tag-confetti i:nth-child(4n + 3) {
+  background: #fffdf8;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+.hero-tag-confetti i:nth-child(4n) {
+  width: 10px;
+  height: 5px;
+  border-radius: 2px;
+  background: #63cabb;
+}
+
+.hero-tag-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  color: #fffdf8;
+  text-shadow: 0 1px 2px rgba(10, 8, 6, 0.32);
+  background: #0b766c;
+  clip-path: polygon(1% 14%, 5% 2%, 96% 6%, 100% 20%, 99% 84%, 95% 98%, 4% 94%, 0 78%);
+  filter: drop-shadow(2px 2px 0 rgba(10, 8, 6, 0.42)) drop-shadow(0 8px 14px rgba(10, 8, 6, 0.28));
+  will-change: transform, opacity;
+}
+
+.hero-tag-ghost-label {
+  position: relative;
+  display: block;
+}
+
+.hero-tag-cta-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(255, 253, 248, 0.28);
+  border-top-color: #fffdf8;
+  border-right-color: rgba(255, 253, 248, 0.62);
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(10, 8, 6, 0.25));
+  will-change: transform, opacity;
+}
+
+.hero-tag-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-tag-char {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.hero-tag-seal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid #171410;
+  background: #d8f36a;
+  color: #171410;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow:
+    0 3px 0 #9fbd3a,
+    0 12px 22px -6px rgba(10, 8, 6, 0.4);
+  will-change: transform, opacity;
+}
+
+.hero-tag-seal svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Proximity lift raises the tag a hair (each skin deepens its own shadow). */
+.hero-tag.is-near .hero-tag-pill {
+  translate: 0 -1px;
+}
+
+/* Pre-paint hide while the fan intro is pending. */
+.fan-intro .hero-tag-layer .hero-tag-intro {
+  opacity: 0;
+}
+
+@media (max-width: 1023px) {
+  .hero-tag-layer {
+    display: none !important;
+  }
+}
+
+:root[data-theme="dark"] .hero-tag {
+  --tag-line: rgba(255, 253, 248, 0.82);
+}
+
+/* Dev-only scene + style picker (HeroTagLab; rendered only in dev or with
+   ?heroTagScene= / ?heroTagStyle= present, never in prerender/build). */
+.hero-tag-lab {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  max-width: min(calc(100vw - 32px), 860px);
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(23, 20, 16, 0.92);
+  color: #fffdf8;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+}
+
+.hero-tag-lab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.hero-tag-lab-row + .hero-tag-lab-row {
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 253, 248, 0.1);
+}
+
+.hero-tag-lab-hint {
+  padding-inline: 4px 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  opacity: 0.4;
+}
+
+.hero-tag-lab-label {
+  padding-inline: 8px 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.hero-tag-lab button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font: inherit;
+  line-height: 1;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.hero-tag-lab button:hover {
+  background: rgba(255, 253, 248, 0.14);
+}
+
+.hero-tag-lab button[aria-current="true"] {
+  background: #d8f36a;
+  color: #171410;
+}
+
+.hero-tag-lab .hero-tag-lab-replay {
+  background: rgba(255, 253, 248, 0.12);
+}
+
+.hero-tag-lab .hero-tag-lab-replay:hover {
+  background: rgba(255, 253, 248, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-card {
+    transition: none;
+  }
+
+  .hero-card:hover {
+    --fan-hover-z: 0px;
+  }
+
+  .hero-card-inner::after {
+    display: none;
+  }
+
+  .hero-tag-pill,
+  .hero-tag-prox {
+    transition: none;
   }
 }
 
@@ -1155,4 +2868,417 @@ a {
   --show-primary-fg: #171410;
   --show-secondary-bg: #2a2724;
   --show-secondary-fg: #f5efe4;
+}
+
+/* ---- Sticker Tiles: chunky app-icon & pill primitives (kept last so these class rules override base button/.file defaults) ---- */
+/* One visual language for things you press or choose: squircle tile,
+   pill or button, solid saturated face, darker hard bottom lip, soft warm
+   drop shadow, bold ink glyph. `data-tone` picks the face/lip pair.
+   Static decorative tiles can tilt via --sticker-tilt; interactive
+   controls stay upright and physically sink on press. */
+.sticker-tile,
+.sticker-pill,
+.sticker-btn,
+.sticker-choice,
+.sticker-dot {
+  --sticker-face: var(--sticker-yellow);
+  --sticker-lip: var(--sticker-yellow-lip);
+  --sticker-fg: var(--sticker-ink);
+  --sticker-tilt: 0deg;
+}
+
+.sticker-tile[data-tone="teal"],
+.sticker-pill[data-tone="teal"],
+.sticker-btn[data-tone="teal"],
+.sticker-choice[data-tone="teal"],
+.sticker-dot[data-tone="teal"] {
+  --sticker-face: var(--sticker-teal);
+  --sticker-lip: var(--sticker-teal-lip);
+}
+
+.sticker-tile[data-tone="green"],
+.sticker-pill[data-tone="green"],
+.sticker-btn[data-tone="green"],
+.sticker-choice[data-tone="green"],
+.sticker-dot[data-tone="green"] {
+  --sticker-face: var(--sticker-green);
+  --sticker-lip: var(--sticker-green-lip);
+}
+
+.sticker-tile[data-tone="violet"],
+.sticker-pill[data-tone="violet"],
+.sticker-btn[data-tone="violet"],
+.sticker-choice[data-tone="violet"],
+.sticker-dot[data-tone="violet"] {
+  --sticker-face: var(--sticker-violet);
+  --sticker-lip: var(--sticker-violet-lip);
+  --sticker-fg: var(--sticker-cream);
+}
+
+.sticker-tile[data-tone="pink"],
+.sticker-pill[data-tone="pink"],
+.sticker-btn[data-tone="pink"],
+.sticker-choice[data-tone="pink"],
+.sticker-dot[data-tone="pink"] {
+  --sticker-face: var(--sticker-pink);
+  --sticker-lip: var(--sticker-pink-lip);
+}
+
+.sticker-tile[data-tone="orange"],
+.sticker-pill[data-tone="orange"],
+.sticker-btn[data-tone="orange"],
+.sticker-choice[data-tone="orange"],
+.sticker-dot[data-tone="orange"] {
+  --sticker-face: linear-gradient(#ff8a2a, var(--sticker-orange));
+  --sticker-lip: var(--sticker-orange-lip);
+  --sticker-fg: #ffffff;
+}
+
+.sticker-tile[data-tone="ink"],
+.sticker-pill[data-tone="ink"],
+.sticker-btn[data-tone="ink"],
+.sticker-choice[data-tone="ink"],
+.sticker-dot[data-tone="ink"] {
+  --sticker-face: var(--sticker-ink);
+  --sticker-lip: #000000;
+  --sticker-fg: var(--sticker-yellow);
+}
+
+.sticker-tile[data-tone="paper"],
+.sticker-pill[data-tone="paper"],
+.sticker-btn[data-tone="paper"],
+.sticker-choice[data-tone="paper"],
+.sticker-dot[data-tone="paper"] {
+  --sticker-face: var(--sticker-cream);
+  --sticker-lip: #d8d2c7;
+  --sticker-fg: var(--sticker-ink);
+}
+
+/* Decorative tile: squircle app-icon shape with glyph or tiny illustration. */
+.sticker-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  border: 0;
+  border-radius: 26%;
+  background: var(--sticker-face);
+  color: var(--sticker-fg);
+  font-weight: 850;
+  line-height: 1;
+  box-shadow:
+    0 3px 0 var(--sticker-lip),
+    0 9px 16px var(--sticker-shadow);
+  rotate: var(--sticker-tilt);
+}
+
+.sticker-tile > svg {
+  width: 1.06em;
+  height: 1.06em;
+  flex: none;
+}
+
+/* Static pill variant (badges, chips): same lip, fully rounded. */
+.sticker-pill {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sticker-face);
+  color: var(--sticker-fg);
+  font-weight: 750;
+  line-height: 1.1;
+  box-shadow:
+    0 3px 0 var(--sticker-lip),
+    0 8px 14px var(--sticker-shadow);
+  rotate: var(--sticker-tilt);
+}
+
+/* Interactive pill / button: marketing sun CTAs, in-app orange confirms.
+   The lip compresses and the face sinks on press. */
+.sticker-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sticker-face);
+  color: var(--sticker-fg);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  box-shadow:
+    0 4px 0 var(--sticker-lip),
+    0 12px 20px rgba(8, 6, 5, 0.2);
+  transition:
+    translate 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+}
+
+.sticker-btn-sm {
+  min-height: 38px;
+  padding: 6px 15px;
+  gap: 7px;
+  font-size: 13.5px;
+  box-shadow:
+    0 3px 0 var(--sticker-lip),
+    0 9px 16px rgba(8, 6, 5, 0.18);
+}
+
+.sticker-btn-lg {
+  min-height: 52px;
+  padding: 11px 24px;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow:
+    0 5px 0 var(--sticker-lip),
+    0 14px 24px rgba(8, 6, 5, 0.22);
+}
+
+.sticker-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 -1px;
+  filter: brightness(1.04);
+  box-shadow:
+    0 5px 0 var(--sticker-lip),
+    0 15px 24px rgba(8, 6, 5, 0.22);
+}
+
+.sticker-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 3px;
+  filter: none;
+  box-shadow:
+    0 1px 0 var(--sticker-lip),
+    0 4px 8px rgba(8, 6, 5, 0.16);
+}
+
+.sticker-btn:disabled,
+.sticker-btn[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.55;
+  filter: saturate(0.55);
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--sticker-lip);
+}
+
+.sticker-btn-sm:hover:not(:disabled) {
+  box-shadow:
+    0 4px 0 var(--sticker-lip),
+    0 12px 18px rgba(8, 6, 5, 0.2);
+}
+
+.sticker-btn-sm:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow:
+    0 1px 0 var(--sticker-lip),
+    0 3px 6px rgba(8, 6, 5, 0.16);
+}
+
+.sticker-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Small dark/yellow disc that holds the arrow inside a sticker button. */
+.sticker-btn-arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 999px;
+  background: var(--sticker-ink);
+  color: var(--sticker-yellow);
+}
+
+.sticker-btn-arrow > svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.sticker-btn[data-tone="ink"] .sticker-btn-arrow {
+  background: var(--sticker-yellow);
+  color: var(--sticker-ink);
+}
+
+.sticker-btn[data-tone="paper"] .sticker-btn-arrow {
+  background: var(--sticker-ink);
+  color: var(--sticker-yellow);
+}
+
+/* Selectable option: flat neutral by default; selected turns into a
+   pressed-in yellow sticker with its lip showing. */
+.sticker-choice {
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--fg);
+  transition:
+    translate 140ms ease,
+    box-shadow 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.sticker-choice:hover:not(:disabled):not(.selected):not([aria-pressed="true"]):not([aria-checked="true"]) {
+  border-color: var(--fg);
+  translate: 0 -1px;
+}
+
+.sticker-choice.selected,
+.sticker-choice.active,
+.sticker-choice[aria-pressed="true"],
+.sticker-choice[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--sticker-face);
+  color: var(--sticker-fg);
+  box-shadow:
+    0 3px 0 var(--sticker-lip),
+    0 8px 14px rgba(8, 6, 5, 0.18);
+  translate: 0 2px;
+}
+
+.seg-pill:hover .sticker-choice:not(.selected) {
+  border-color: var(--fg);
+}
+
+.sticker-choice:disabled,
+.sticker-choice[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Stepper tiles: neutral upcoming, yellow current, green done. */
+.sticker-step {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 800;
+  line-height: 1;
+  transition:
+    rotate 180ms ease,
+    translate 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.current .sticker-step {
+  border-color: transparent;
+  background: var(--sticker-yellow);
+  color: var(--sticker-ink);
+  box-shadow:
+    0 3px 0 var(--sticker-yellow-lip),
+    0 7px 12px rgba(8, 6, 5, 0.18);
+  rotate: -4deg;
+}
+
+.done .sticker-step {
+  border-color: transparent;
+  background: var(--sticker-green);
+  color: var(--sticker-ink);
+  box-shadow:
+    0 3px 0 var(--sticker-green-lip),
+    0 7px 12px rgba(8, 6, 5, 0.18);
+  rotate: 3deg;
+}
+
+/* Tiny square marker for headings, panel titles, legends and list rows. */
+.sticker-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--sticker-face);
+  box-shadow: 0 2px 0 var(--sticker-lip);
+  rotate: var(--sticker-tilt, -8deg);
+  vertical-align: 1px;
+}
+
+/* Mini neutral icon button (reorder/remove controls). */
+.sticker-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg);
+  transition:
+    translate 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.sticker-icon-btn:hover:not(:disabled) {
+  border-color: var(--fg);
+  translate: 0 -1px;
+}
+
+.sticker-icon-btn:active:not(:disabled) {
+  background: var(--sticker-yellow);
+  border-color: transparent;
+  color: var(--sticker-ink);
+  translate: 0 1px;
+  box-shadow: 0 2px 0 var(--sticker-yellow-lip);
+}
+
+.sticker-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-tile,
+  .sticker-pill,
+  .sticker-btn,
+  .sticker-choice,
+  .sticker-step,
+  .sticker-icon-btn {
+    transition: none;
+  }
+}
+
+/* A tiny sticker marker leads every editor panel title and control legend,
+   so the app chrome shares the same visual language as buttons and options. */
+.panel-title::before,
+fieldset.field > legend::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--sticker-yellow);
+  box-shadow: 0 2px 0 var(--sticker-yellow-lip);
+  rotate: -8deg;
+  vertical-align: 1px;
+}
+
+fieldset.field > legend::before {
+  background: var(--sticker-teal);
+  box-shadow: 0 2px 0 var(--sticker-teal-lip);
+  rotate: 6deg;
 }

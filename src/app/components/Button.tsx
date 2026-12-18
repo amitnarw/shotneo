@@ -7,19 +7,29 @@ import {
 } from "react";
 
 /**
- * The shared button. Renders a native <button> by default and a native
- * <a> when `href` is given, so CTA links keep real link semantics (hash
- * routing, open-in-new-tab) while sharing one look and interaction model.
- * Only the supplied orange primary style exists today; `variant` is the
- * seam for future styles. Styling lives in the `.btn` rules in styles.css
- * (class-based, so the legacy element/.button rules cannot override it).
+ * The shared button. Renders a native <button> by default and a native <a>
+ * when `href` is given, so CTA links keep real link semantics (hash routing,
+ * open-in-new-tab) while sharing one look and interaction model.
+ *
+ * `primary` is the orange pressable recipe (.btn/.btn-primary in styles.css);
+ * `sun`, `paper` and `ink` are Sticker Tile pills (.sticker-btn) for
+ * marketing surfaces and tone-specific actions. Styling is class-based, so
+ * legacy element/.button rules cannot override it.
  */
 
 type CommonProps = {
   children?: ReactNode;
   className?: string;
-  /** Visual style. Only the orange primary exists today. */
-  variant?: "primary";
+  /** Visual style: orange primary or a Sticker Tile pill tone. */
+  variant?: "primary" | "sun" | "paper" | "ink";
+  /** Sticker Tile pill size. Ignored by the primary variant. */
+  size?: "sm" | "md" | "lg";
+};
+
+const STICKER_TONE: Record<Exclude<NonNullable<CommonProps["variant"]>, "primary">, string> = {
+  sun: "yellow",
+  paper: "paper",
+  ink: "ink",
 };
 
 export type ButtonProps = CommonProps &
@@ -36,14 +46,24 @@ const Button = forwardRef<
   HTMLButtonElement | HTMLAnchorElement,
   ButtonProps | ButtonLinkProps
 >(function Button(props, ref) {
-  const { children, className, variant = "primary" } = props;
-  const classes = ["btn", `btn-${variant}`, className].filter(Boolean).join(" ");
+  const { children, className, variant = "primary", size, ...rest } = props;
+  const classes =
+    variant === "primary"
+      ? ["btn", "btn-primary", className].filter(Boolean).join(" ")
+      : ["sticker-btn", size ? `sticker-btn-${size}` : "", className]
+          .filter(Boolean)
+          .join(" ");
+  const tone =
+    variant === "primary"
+      ? {}
+      : ({ "data-tone": STICKER_TONE[variant] } as Record<string, string>);
 
-  if ("href" in props && typeof props.href === "string") {
-    const { href, ...rest } = props as ButtonLinkProps;
+  if ("href" in rest && typeof rest.href === "string") {
+    const { href, ...anchorRest } = rest as ButtonLinkProps;
     return (
       <a
-        {...rest}
+        {...anchorRest}
+        {...tone}
         href={href}
         className={classes}
         ref={ref as Ref<HTMLAnchorElement>}
@@ -53,10 +73,11 @@ const Button = forwardRef<
     );
   }
 
-  const { type = "button", ...rest } = props as ButtonProps;
+  const { type = "button", ...buttonRest } = rest as ButtonProps;
   return (
     <button
-      {...rest}
+      {...buttonRest}
+      {...tone}
       type={type}
       className={classes}
       ref={ref as Ref<HTMLButtonElement>}

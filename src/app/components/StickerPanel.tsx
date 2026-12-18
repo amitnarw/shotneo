@@ -47,12 +47,12 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
         Vector shapes only. They sit over the device and under the type.
       </p>
 
-      <div className="sticker-grid my-1 mb-2 grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-[5px]" role="group" aria-label={`Sticker picker for panel ${slot}`}>
+      <div className="sticker-grid my-1 mb-2 grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-1.25" role="group" aria-label={`Sticker picker for panel ${slot}`}>
         {STICKER_GLYPHS.map((glyph) => (
           <button
             key={glyph}
             type="button"
-            className="sticker-choice min-h-11 overflow-hidden rounded-lg border border-line bg-transparent px-1.5 py-1 text-left text-[11px] leading-[1.15] text-ellipsis whitespace-nowrap disabled:opacity-45"
+            className="sticker-choice min-h-11 overflow-hidden rounded-xl px-2 py-1 text-left text-[11px] leading-[1.15] text-ellipsis whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45"
             disabled={value.length >= MEDIA_MAX_STICKERS}
             aria-label={`Add ${stickerLabel(glyph)} sticker to panel ${slot}`}
             onClick={() => add(glyph)}
@@ -155,6 +155,8 @@ export default function StickerPanel({ slot, value, onChange }: StickerPanelProp
             </div>
             <button
               type="button"
+              className="sticker-btn sticker-btn-sm self-start"
+              data-tone="paper"
               onClick={() => onChange(value.filter((_, i) => i !== index))}
               aria-label={`Remove sticker ${index + 1} from panel ${slot}`}
             >

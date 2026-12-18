@@ -52,6 +52,21 @@ describe("Button component", () => {
     expect(html).toContain('class="btn btn-primary extra"');
   });
 
+  it("switches to the Sticker Tile pill variants when asked", () => {
+    const sun = renderToStaticMarkup(
+      <Button variant="sun" size="sm" href="/build">
+        Go
+      </Button>,
+    );
+    expect(sun).toContain('class="sticker-btn sticker-btn-sm"');
+    expect(sun).toContain('data-tone="yellow"');
+    expect(sun).not.toContain("btn-primary");
+    const ink = renderToStaticMarkup(<Button variant="ink">Next</Button>);
+    expect(ink).toContain('data-tone="ink"');
+    expect(ink).not.toContain("variant=");
+    expect(ink).not.toContain("size=");
+  });
+
   it("forwards a ref without crashing static rendering", () => {
     const ref = createRef<HTMLButtonElement>();
     expect(() =>
@@ -131,8 +146,8 @@ describe("landing navbar CTA", () => {
     expect(html).toContain('href="/build"');
     // Migrated to Tailwind: the CTA carries the primary button's tokenised
     // recipe utilities instead of the legacy .btn / .btn-primary classes.
-    expect(html).toContain("bg-[image:var(--btn-primary-bg)]");
-    expect(html).toContain("shadow-[var(--btn-primary-shadow)]");
+    expect(html).toContain("bg-(image:--btn-primary-bg)");
+    expect(html).toContain("shadow-(--btn-primary-shadow)");
     expect(html).not.toContain('class="btn btn-primary"');
     expect(html).toContain("Make screenshots");
     expect(html).not.toContain("nav-cta");

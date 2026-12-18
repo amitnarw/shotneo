@@ -43,7 +43,7 @@ export default function ValidationPanel({
           : `${errors} error${errors === 1 ? "" : "s"} in this set.`}
       </p>
 
-      <ul className="my-3 flex list-disc flex-col gap-[7px] pl-[18px] text-[13px]">
+      <ul className="my-3 flex list-disc flex-col gap-1.75 pl-4.5 text-[13px]">
         {validation.issues.map((issue, index) => (
           <li
             key={`${issue.code}-${issue.assetId ?? "set"}-${index}`}
@@ -56,11 +56,21 @@ export default function ValidationPanel({
         ))}
       </ul>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="button" onClick={onBack}>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="sticker-btn sticker-btn-sm"
+          data-tone="paper"
+          onClick={onBack}
+        >
           Go back
         </button>
-        <button type="button" className="primary" onClick={onExportAnyway}>
+        <button
+          type="button"
+          className="sticker-btn sticker-btn-sm"
+          data-tone="orange"
+          onClick={onExportAnyway}
+        >
           Export anyway
         </button>
       </div>

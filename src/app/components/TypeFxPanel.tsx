@@ -221,6 +221,8 @@ export default function TypeFxPanel({ slot, value, onChange }: TypeFxPanelProps)
 
       <button
         type="button"
+        className="sticker-btn sticker-btn-sm self-start"
+        data-tone="paper"
         onClick={() =>
           onChange({
             ...value,

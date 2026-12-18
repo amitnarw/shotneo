@@ -66,7 +66,7 @@ export default function IconPicker({
               aria-checked={active}
               aria-label={name}
               onClick={() => onChange(name)}
-              className={`icon-choice flex min-h-[72px] cursor-pointer flex-col items-center gap-1 rounded-lg border p-1.5 ${active ? "active border-2 border-fg bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]" : "border-line bg-transparent"}`}
+              className={`icon-choice sticker-choice flex min-h-18 cursor-pointer flex-col items-center gap-1 rounded-xl p-1.5 ${active ? "active selected" : ""}`}
             >
               {preview && <img src={preview} alt="" width={ICON_SIZE} height={ICON_SIZE} />}
               <span className="icon-name max-w-full overflow-hidden text-[11px] text-ellipsis text-muted">{name}</span>
@@ -79,7 +79,9 @@ export default function IconPicker({
           aria-checked={value === null}
           aria-label="No icon"
           onClick={() => onChange(null)}
-          className={`icon-choice${value === null ? " active" : ""}`}
+          className={`icon-choice sticker-choice flex min-h-18 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl p-1.5 ${
+            value === null ? "active selected" : ""
+          }`}
         >
           <span className="icon-none max-w-full overflow-hidden text-sm text-ellipsis text-muted">—</span>
           <span className="icon-name max-w-full overflow-hidden text-[11px] text-ellipsis text-muted">None</span>

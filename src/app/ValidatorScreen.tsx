@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { ArrowUpRight, Check, X } from "lucide-react";
 import { formatBytes, findSize, validateSet } from "../core/specs";
 import type { AssetMeta, SetValidation, Store } from "../core/specs";
 import { formatAspect, hasAlphaChannel } from "./inspect";
+import { StickerGlyph, StickerTile } from "./components/Sticker";
 
 /**
  * The standalone validator.
@@ -93,9 +95,9 @@ export default function ValidatorScreen() {
   return (
     <>
       <section
-        className={`panel dropzone mt-5 mb-5 rounded-[10px] border border-dashed p-4 transition-[border-color,background] duration-120 ${
+        className={`panel dropzone relative mt-5 mb-5 overflow-hidden rounded-2xl border border-dashed p-4 shadow-[0_3px_0_var(--edge)] transition-[border-color,background] duration-120 max-[480px]:pr-10 ${
           dragging
-            ? "border-accent-text bg-[color-mix(in_srgb,var(--accent-text)_6%,var(--panel))]"
+            ? "border-[color-mix(in_srgb,var(--accent-text)_55%,var(--line))] bg-[color-mix(in_srgb,var(--accent-text)_6%,var(--panel))]"
             : "border-edge"
         }`}
         onDragOver={(event) => {
@@ -109,16 +111,24 @@ export default function ValidatorScreen() {
           void onFiles(event.dataTransfer.files);
         }}
       >
-        <div className="flex flex-wrap items-center gap-4">
-          <label>
-            Store{" "}
+        <div className="pointer-events-none absolute top-4 right-4 hidden items-center gap-2 max-[480px]:flex" aria-hidden="true">
+          <StickerTile tone="yellow" size={26} tilt={6}>
+            <StickerGlyph name="spark" />
+          </StickerTile>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="field flex items-center gap-2 text-[13px] text-muted">
+            Store
             <select value={store} onChange={(e) => setStore(e.target.value as Store)}>
               <option value="apple">App Store (iOS)</option>
               <option value="play">Google Play</option>
             </select>
           </label>
-          <label className="file relative">
+          <label className="file sticker-btn sticker-btn-sm relative" data-tone="yellow">
             {items.length > 0 ? "Add images" : "Choose images"}
+            <span className="sticker-btn-arrow" aria-hidden="true">
+              <ArrowUpRight strokeWidth={2.6} />
+            </span>
             <input
               className="sr-only"
               type="file"
@@ -128,7 +138,12 @@ export default function ValidatorScreen() {
             />
           </label>
           {items.length > 0 && (
-            <button type="button" onClick={() => setItems([])}>
+            <button
+              type="button"
+              className="sticker-btn sticker-btn-sm"
+              data-tone="paper"
+              onClick={() => setItems([])}
+            >
               Clear
             </button>
           )}
@@ -142,27 +157,38 @@ export default function ValidatorScreen() {
 
       {result && (
         <section
-          className={`panel my-5 rounded-[10px] border p-4 ${
+          className={`panel my-5 rounded-2xl border p-4 shadow-[0_3px_0_var(--edge)] ${
             result.ok
               ? "border-[color-mix(in_srgb,var(--ok)_50%,var(--line))]"
               : "border-[color-mix(in_srgb,var(--bad)_50%,var(--line))]"
           }`}
         >
-          <strong>
-            {result.ok ? "No blocking problems found." : "This set would be rejected."}
-          </strong>
-          <span className="text-muted">
-            {" "}
-            {items.length} image{items.length === 1 ? "" : "s"} checked for {storeLabel(store)}.
-          </span>
+          <div className="flex items-start gap-3">
+            <StickerTile
+              tone={result.ok ? "green" : "pink"}
+              size={36}
+              tilt={result.ok ? -5 : 5}
+              aria-hidden="true"
+            >
+              {result.ok ? <Check size={18} strokeWidth={3} /> : <X size={18} strokeWidth={3} />}
+            </StickerTile>
+            <p className="m-0 text-[15px] leading-[1.45]">
+              <strong>
+                {result.ok ? "No blocking problems found." : "This set would be rejected."}
+              </strong>{" "}
+              <span className="text-muted">
+                {items.length} image{items.length === 1 ? "" : "s"} checked for {storeLabel(store)}.
+              </span>
+            </p>
+          </div>
           {result.issues.length > 0 && (
-            <ul className="mt-3 ml-0 flex list-disc flex-col gap-1 pl-[18px] text-[13px]">
+            <ul className="mt-3 ml-0 flex list-disc flex-col gap-1 pl-4.5 text-[13px]">
               {result.issues.map((issue, i) => (
                 <li
                   key={i}
                   className={issue.severity === "error" ? "text-bad" : "text-warn"}
                 >
-                  <span className="mr-1 inline-block rounded border border-current px-[5px] py-px text-[11px] tracking-[0.06em] uppercase">{issue.severity}</span> {issue.message}
+                  <span className="mr-1 inline-block rounded border border-current px-1.25 py-px text-[11px] tracking-[0.06em] uppercase">{issue.severity}</span> {issue.message}
                 </li>
               ))}
             </ul>
@@ -174,7 +200,12 @@ export default function ValidatorScreen() {
               {countIssues(otherResult).errors === 1 ? "" : "s"},{" "}
               {countIssues(otherResult).warnings} warning
               {countIssues(otherResult).warnings === 1 ? "" : "s"}.{" "}
-              <button type="button" className="text-muted underline" onClick={() => setStore(other)}>
+              <button
+                type="button"
+                className="sticker-btn sticker-btn-sm ml-1 align-middle"
+                data-tone="paper"
+                onClick={() => setStore(other)}
+              >
                 Check as {storeLabel(other)}
               </button>
             </p>
@@ -183,9 +214,9 @@ export default function ValidatorScreen() {
       )}
 
       {items.length > 0 && (
-        <section className="panel my-5 rounded-[10px] border border-edge p-4">
+        <section className="panel my-5 rounded-2xl border border-edge p-4 shadow-[0_3px_0_var(--edge)]">
           <div className="max-w-full overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-sm [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-left [&_th]:border-b [&_th]:border-line [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted">
+            <table className="w-full min-w-140 border-collapse text-sm [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-1.5 [&_td]:text-left [&_th]:border-b [&_th]:border-line [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted">
               <thead>
                 <tr>
                   <th>File</th>
@@ -201,7 +232,7 @@ export default function ValidatorScreen() {
                   const spec = findSize(store, asset.width, asset.height);
                   return (
                     <tr key={`${name}-${index}`}>
-                      <td className="max-w-[260px] truncate">{name}</td>
+                      <td className="max-w-65 truncate">{name}</td>
                       <td>
                         {asset.width}×{asset.height}
                       </td>

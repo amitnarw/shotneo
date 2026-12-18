@@ -10,7 +10,7 @@
  * Node canvas writes colour-type 6 (alpha); these are decorative previews only,
  * never store uploads (the browser export asserts colour type 2).
  */
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getFrame, type Ctx2D } from "../src/core/render/frames";
@@ -880,6 +880,199 @@ if (process.argv.includes("--transform")) {
     const buf = canvas.toBuffer("image/webp");
     writeFileSync(join(dir, `play-${def.id}.webp`), buf);
     console.log(`transform/play-${def.id}.webp ${(buf.length / 1024).toFixed(0)} KB`);
+  }
+  return;
+}
+// Hero-art mode (`--hero-art`): composite the offline three.js characters
+// (out/hero-art/*.png, from scripts/render-hero-art.mjs) into the five
+// 1000x1500 hero fan posters: saturated ground, glow, headline, phone
+// mockup and the glossy 3D toy on top. Writes WebPs to public/landing/fan/.
+if (process.argv.includes("--hero-art")) {
+  mkdirSync(join(OUT, "fan"), { recursive: true });
+  const posterDefs: Record<
+    string,
+    {
+      art: string;
+      ground: [string, string];
+      glow: string;
+      title: [string, string];
+      sub: string;
+      phoneX: number;
+      phoneRot: number;
+      artY: number;
+      artSize: number;
+    }
+  > = {
+    "pop-01": {
+      art: "cloud",
+      ground: ["#8d7dff", "#5b49d8"],
+      glow: "rgba(255,255,255,0.20)",
+      title: ["Every spend,", "sorted."],
+      sub: "Budgets, cards and bills in one place.",
+      phoneX: 560,
+      phoneRot: 0.09,
+      artY: 330,
+      artSize: 990,
+    },
+    "bubble-01": {
+      art: "robot",
+      ground: ["#ff8a98", "#f25c7c"],
+      glow: "rgba(255,255,255,0.22)",
+      title: ["Money,", "made clear."],
+      sub: "See every dollar in one place.",
+      phoneX: 440,
+      phoneRot: -0.08,
+      artY: 320,
+      artSize: 1000,
+    },
+    "bold-01": {
+      art: "blob",
+      ground: ["#12c3d6", "#0097b2"],
+      glow: "rgba(255,255,255,0.24)",
+      title: ["Spend less,", "save more."],
+      sub: "Budgets that keep themselves.",
+      phoneX: 510,
+      phoneRot: -0.05,
+      artY: 300,
+      artSize: 1040,
+    },
+    "tint-01": {
+      art: "square",
+      ground: ["#63df7d", "#1fb45c"],
+      glow: "rgba(255,255,255,0.22)",
+      title: ["Goals you'll", "actually hit."],
+      sub: "Save a little, often.",
+      phoneX: 545,
+      phoneRot: 0.08,
+      artY: 310,
+      artSize: 1010,
+    },
+    "signal-01": {
+      art: "laptop",
+      ground: ["#5c78ff", "#3348dc"],
+      glow: "rgba(255,255,255,0.20)",
+      title: ["Your wallet,", "in one view."],
+      sub: "Accounts, cards and savings together.",
+      phoneX: 455,
+      phoneRot: -0.09,
+      artY: 330,
+      artSize: 1000,
+    },
+  };
+  const shot = fakeScreenshot();
+  for (const slot of FAN_SLOTS) {
+    const def = posterDefs[slot.id];
+    if (!def) continue;
+    const art = await loadImage(join("out", "hero-art", `${def.art}.png`));
+    const W2 = 1000;
+    const H2 = 1500;
+    const canvas = createCanvas(W2, H2);
+    const ctx = canvas.getContext("2d");
+    const g = ctx as unknown as {
+      createLinearGradient(x0: number, y0: number, x1: number, y1: number): { addColorStop(o: number, c: string): void };
+      createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): { addColorStop(o: number, c: string): void };
+      save(): void; restore(): void; translate(x: number, y: number): void; rotate(a: number): void; clip(): void;
+      shadowColor: string; shadowBlur: number; shadowOffsetY: number; globalAlpha: number;
+      textBaseline: string; imageSmoothingEnabled: boolean; imageSmoothingQuality: string;
+    };
+
+    // Ground gradient.
+    const bg = g.createLinearGradient(0, 0, 0, H2);
+    bg.addColorStop(0, def.ground[0]);
+    bg.addColorStop(1, def.ground[1]);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W2, H2);
+
+    // Soft studio bloom behind the character.
+    const bloom = g.createRadialGradient(500, 840, 40, 500, 840, 620);
+    bloom.addColorStop(0, def.glow);
+    bloom.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = bloom;
+    ctx.fillRect(0, 0, W2, H2);
+
+    // Quiet concentric arcs in the upper corner for depth.
+    ctx.strokeStyle = "rgba(255,255,255,0.10)";
+    ctx.lineWidth = 3;
+    for (const r of [250, 390, 540]) {
+      ctx.beginPath();
+      ctx.arc(1010, 60, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Fine grain so the flat colour never bands.
+    for (let i = 0; i < 5200; i++) {
+      const x = (i * 197.13 + (i * i) % 997) % W2;
+      const y = (i * 313.71 + (i * i) % 1499) % H2;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.03)";
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    // Headline + subline.
+    ctx.textAlign = "left";
+    g.textBaseline = "alphabetic";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 94px Archivo, sans-serif";
+    ctx.fillText(def.title[0], 64, 162);
+    ctx.fillText(def.title[1], 64, 256);
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "600 33px Inter, sans-serif";
+    ctx.fillText(def.sub, 64, 322);
+
+    // Phone mockup tucked behind the character.
+    const pw = 392;
+    const ph = pw * (2064 / 952);
+    g.save();
+    g.translate(def.phoneX, 1140);
+    g.rotate(def.phoneRot);
+    g.shadowColor = "rgba(10, 8, 24, 0.34)";
+    g.shadowBlur = 70;
+    g.shadowOffsetY = 34;
+    ctx.fillStyle = "#14151c";
+    roundRect(ctx, -pw / 2 - 16, -ph / 2 - 16, pw + 32, ph + 32, 58);
+    ctx.fill();
+    g.shadowColor = "transparent";
+    g.shadowBlur = 0;
+    g.shadowOffsetY = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.24)";
+    ctx.lineWidth = 3;
+    roundRect(ctx, -pw / 2 - 16, -ph / 2 - 16, pw + 32, ph + 32, 58);
+    ctx.stroke();
+    g.save();
+    roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 44);
+    g.clip();
+    ctx.drawImage(shot as never, -pw / 2, -ph / 2, pw, ph);
+    g.restore();
+    ctx.fillStyle = "#05060a";
+    roundRect(ctx, -pw * 0.16, -ph / 2 + 18, pw * 0.32, pw * 0.085, pw * 0.043);
+    ctx.fill();
+    g.restore();
+
+    // Glossy 3D character on top, with a soft cast shadow.
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.shadowColor = "rgba(12, 8, 28, 0.30)";
+    g.shadowBlur = 54;
+    g.shadowOffsetY = 28;
+    ctx.drawImage(
+      art as never,
+      W2 / 2 - def.artSize / 2,
+      def.artY,
+      def.artSize,
+      def.artSize,
+    );
+    g.restore();
+
+    // Bottom vignette so the card sinks into the fan.
+    const shade = g.createLinearGradient(0, 1120, 0, H2);
+    shade.addColorStop(0, "rgba(0,0,0,0)");
+    shade.addColorStop(1, "rgba(0,0,0,0.24)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 1120, W2, 380);
+
+    const buf = canvas.toBuffer("image/webp");
+    writeFileSync(join(OUT, "fan", `${slot.id}.webp`), buf);
+    console.log(`fan/${slot.id}.webp ${(buf.length / 1024).toFixed(0)} KB`);
   }
   return;
 }

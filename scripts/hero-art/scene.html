@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>shotneo hero art</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script>
+      window.addEventListener("error", (e) => {
+        window.__heroArtError = String(e.message || e.error);
+      });
+      window.addEventListener("unhandledrejection", (e) => {
+        window.__heroArtError = String(e.reason);
+      });
+    </script>
+    <script type="module" src="/scripts/hero-art/scene.js"></script>
+  </body>
+</html>

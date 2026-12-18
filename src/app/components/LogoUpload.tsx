@@ -105,15 +105,16 @@ export default function LogoUpload({ value, onChange }: LogoUploadProps) {
           <img
             src={value.dataUrl}
             alt={`Current logo: ${value.name}`}
-            className="max-h-10 max-w-[140px] rounded bg-[rgba(127,127,127,0.08)] object-contain"
+            className="max-h-10 max-w-35 rounded bg-[rgba(127,127,127,0.08)] object-contain"
           />
           <span className="muted small min-w-0 overflow-hidden text-[13px] text-ellipsis whitespace-nowrap text-muted">
             {value.name}
           </span>
           <button
             type="button"
+            className="sticker-btn sticker-btn-sm ml-auto"
+            data-tone="paper"
             onClick={handleRemove}
-            className="ml-auto cursor-pointer rounded-lg border border-line bg-transparent px-2.5 py-1 text-xs"
           >
             Remove logo
           </button>

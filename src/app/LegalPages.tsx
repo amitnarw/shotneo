@@ -8,17 +8,23 @@
  */
 
 import { Link } from "react-router";
+import { StickerGlyph, StickerTile } from "./components/Sticker";
 
 export function PrivacyPage() {
   return (
-    <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
       <p className="text-[13px] text-muted">
         <Link to="/build" className="text-xs text-muted underline">
           Back to the tool
         </Link>
       </p>
 
-      <h2>Privacy</h2>
+      <h2 className="flex items-center gap-3">
+        <StickerTile tone="teal" size={36} tilt={-6} aria-hidden="true">
+          <StickerGlyph name="poster" />
+        </StickerTile>
+        Privacy
+      </h2>
       <p>
         shotneo runs in your browser. Your screenshots are opened and drawn in this tab.
         They are never uploaded. There is no account, no database, and no sign-in.
@@ -66,14 +72,19 @@ export function PrivacyPage() {
 
 export function DeviceFramesPage() {
   return (
-    <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
       <p className="text-[13px] text-muted">
         <Link to="/build" className="text-xs text-muted underline">
           Back to the tool
         </Link>
       </p>
 
-      <h2>Device frames</h2>
+      <h2 className="flex items-center gap-3">
+        <StickerTile tone="yellow" size={36} tilt={-6} aria-hidden="true">
+          <StickerGlyph name="dots" />
+        </StickerTile>
+        Device frames
+      </h2>
       <p>
         Every phone shell in this tool is a simple shape drawn in code: rounded rectangle,
         bezel, screen cut-out, and sometimes a camera island or punch hole. None of it is
@@ -105,14 +116,19 @@ export function DeviceFramesPage() {
 
 export function TermsPage() {
   return (
-    <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
       <p className="text-[13px] text-muted">
         <Link to="/build" className="text-xs text-muted underline">
           Back to the tool
         </Link>
       </p>
 
-      <h2>Terms of use</h2>
+      <h2 className="flex items-center gap-3">
+        <StickerTile tone="pink" size={36} tilt={-6} aria-hidden="true">
+          <StickerGlyph name="spark" />
+        </StickerTile>
+        Terms of use
+      </h2>
       <p>
         shotneo is a free tool. It turns screenshots you supply into store-ready images,
         all in your browser. By using it you agree to these terms.

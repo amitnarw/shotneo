@@ -246,10 +246,20 @@ export default function MediaPanel({
             I have the rights to use this image.
           </p>
           <div className={ROW}>
-            <button type="button" className="primary" onClick={confirmRights}>
+            <button
+              type="button"
+              className="sticker-btn sticker-btn-sm"
+              data-tone="orange"
+              onClick={confirmRights}
+            >
               Add image
             </button>
-            <button type="button" onClick={() => setPending(null)}>
+            <button
+              type="button"
+              className="sticker-btn sticker-btn-sm"
+              data-tone="paper"
+              onClick={() => setPending(null)}
+            >
               Cancel
             </button>
           </div>
@@ -282,7 +292,7 @@ export default function MediaPanel({
               <div className={`${ROW} mt-auto pt-0.5`}>
                 <button
                   type="button"
-                  className="px-2 py-[3px] text-[11px]"
+                  className="sticker-icon-btn min-h-11 min-w-11 gap-1 px-2 py-1 text-[11px]"
                   onClick={() => onApplyAsset(asset)}
                   aria-label={`Use ${asset.name} on panel ${slot}`}
                 >
@@ -290,7 +300,7 @@ export default function MediaPanel({
                 </button>
                 <button
                   type="button"
-                  className="px-2 py-[3px] text-[11px]"
+                  className="sticker-icon-btn min-h-11 min-w-11 gap-1 px-2 py-1 text-[11px]"
                   onClick={() => onRemoveAsset(asset.id)}
                   aria-label={`Delete ${asset.name}`}
                 >
@@ -472,6 +482,8 @@ export default function MediaPanel({
 
           <button
             type="button"
+            className="sticker-btn sticker-btn-sm self-start"
+            data-tone="paper"
             onClick={() => onChange({ ...value, backdrop: null })}
             aria-label={`Remove backdrop from panel ${slot}`}
           >
@@ -586,6 +598,8 @@ export default function MediaPanel({
 
           <button
             type="button"
+            className="sticker-btn sticker-btn-sm self-start"
+            data-tone="paper"
             onClick={() => onChange({ ...value, cutout: null })}
             aria-label={`Remove cutout from panel ${slot}`}
           >

@@ -20,7 +20,9 @@
  * id="how-it-works" anchor so existing showcase/footer links keep working.
  */
 
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
+import { StickerGlyph, StickerTile } from "./Sticker";
 
 /* Four finished screenshot previews already shipped with the landing page.
    They keep the reference's floating portrait positions and proportions,
@@ -41,27 +43,30 @@ const PLAY_SPEC_TEXT =
 export default function LandingScaling() {
   return (
     <section
-      className="scaling-band bg-scaling-bg py-[100px] font-display text-scaling-fg max-[640px]:pt-16 max-[640px]:pb-[72px]"
+      className="scaling-band bg-scaling-bg py-25 font-display text-scaling-fg max-sm:pt-16 max-sm:pb-18"
       id="sizes"
       aria-labelledby="sizes-heading"
     >
       <div className="landing-shell scroll-mt-20" id="how-it-works">
         <h2
-          className="m-0 mb-12 text-[clamp(28px,4vw,40px)] font-medium leading-[1.15] tracking-[-0.02em] text-scaling-fg max-[640px]:mb-8"
+          className="m-0 mb-12 flex items-center gap-3 text-[clamp(28px,4vw,40px)] font-medium leading-[1.15] tracking-[-0.02em] text-scaling-fg max-sm:mb-8"
           id="sizes-heading"
           data-reveal
         >
+          <StickerTile tone="violet" size={40} tilt={-6} aria-hidden="true">
+            <StickerGlyph name="dots" />
+          </StickerTile>
           Sizes in the ZIP
         </h2>
 
         <div
-          className="grid grid-cols-1 gap-2 min-[641px]:grid-cols-2 min-[641px]:[grid-template-areas:'team_stat'_'team_quote'_'clients_clients'_'tech_tech'] min-[981px]:grid-cols-[350fr_333fr_333fr] min-[981px]:grid-rows-[96fr_252fr_98fr] min-[981px]:[grid-template-areas:'team_stat_clients'_'team_stat_quote'_'team_tech_tech'] min-[981px]:aspect-[1030/465]"
+          className="grid grid-cols-1 gap-2 min-[641px]:grid-cols-2 min-[641px]:[grid-template-areas:'team_stat'_'team_quote'_'clients_clients'_'tech_tech'] min-[981px]:grid-cols-[350fr_333fr_333fr] min-[981px]:grid-rows-[96fr_252fr_98fr] min-[981px]:[grid-template-areas:'team_stat_clients'_'team_stat_quote'_'team_tech_tech'] min-[981px]:aspect-1030/465"
           data-reveal-group
         >
           {/* Screenshot mosaic: the reference's 4x4 tile lattice with four
               real finished screenshot previews floated over it. */}
-          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-[26px] pt-[18px] pb-6 min-[641px]:[grid-area:team]">
-            <div className="relative aspect-[298/292] w-full" aria-hidden="true">
+          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-6.5 pt-4.5 pb-6 min-[641px]:[grid-area:team]">
+            <div className="relative aspect-298/292 w-full" aria-hidden="true">
               <div className="scaling-tiles grid h-full w-full grid-cols-4 grid-rows-4 gap-3">
                 {Array.from({ length: 16 }).map((_, i) => (
                   <span
@@ -73,7 +78,7 @@ export default function LandingScaling() {
               {MOSAIC_SHOTS.map((shot) => (
                 <figure
                   key={shot.src}
-                  className={`absolute m-0 aspect-[64/66] w-[21.5%] overflow-hidden rounded-lg border border-[rgba(23,20,16,0.08)] shadow-[0_2px_8px_rgba(23,20,16,0.16)] ${shot.pos}`}
+                  className={`absolute m-0 aspect-64/66 w-[21.5%] overflow-hidden rounded-lg border border-[rgba(23,20,16,0.08)] shadow-[0_2px_8px_rgba(23,20,16,0.16)] ${shot.pos}`}
                 >
                   <img
                     src={shot.src}
@@ -93,10 +98,11 @@ export default function LandingScaling() {
               </p>
               <Link
                 to="/validate"
-                className="mt-3 inline-flex min-h-11 items-center gap-[10px] rounded-[10px] bg-scaling-cta-bg py-[5px] pr-[18px] pl-[5px] text-[13.5px] font-semibold text-scaling-cta-fg no-underline transition-[opacity_0.2s_ease] hover:opacity-[0.85]"
+                className="sticker-btn sticker-btn-sm mt-3"
+                data-tone="ink"
               >
                 <span
-                  className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-[#ffc61a]"
+                  className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-(--sticker-yellow) text-ink shadow-[0_2px_0_var(--sticker-yellow-lip)] rotate-[-4deg]"
                   aria-hidden="true"
                 >
                   <svg width="15" height="15" viewBox="0 0 15 15">
@@ -107,26 +113,27 @@ export default function LandingScaling() {
                   </svg>
                 </span>
                 Check sizes
+                <ArrowUpRight size={15} strokeWidth={2.6} aria-hidden="true" />
               </Link>
             </div>
           </article>
 
           {/* Required iPhone size with the section lede underneath. */}
-          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-[30px] pt-7 pb-[30px] min-[641px]:[grid-area:stat] max-[980px]:min-h-[240px]">
+          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-7.5 pt-7 pb-7.5 min-[641px]:[grid-area:stat] max-[980px]:min-h-60">
             <div
               className="scaling-stat-deco pointer-events-none absolute inset-0"
               aria-hidden="true"
             />
-            <p className="relative m-0 text-[clamp(32px,4.4vw,46px)] leading-[1.02] tracking-[-0.04em] text-scaling-fg tabular-nums whitespace-nowrap [font-weight:550]">
+            <p className="relative m-0 text-[clamp(32px,4.4vw,46px)] leading-[1.02] tracking-[-0.04em] text-scaling-fg tabular-nums whitespace-nowrap font-[550]">
               1179×2556
             </p>
-            <p className="relative m-0 mt-1 text-[clamp(20px,2.6vw,27px)] leading-none tracking-[-0.03em] text-scaling-muted tabular-nums whitespace-nowrap [font-weight:500]">
+            <p className="relative m-0 mt-1 text-[clamp(20px,2.6vw,27px)] leading-none tracking-[-0.03em] text-scaling-muted tabular-nums whitespace-nowrap font-medium">
               or 1206×2622
             </p>
             <p className="relative m-0 mt-3 text-[14px] text-scaling-muted">
               iPhone medium · required
             </p>
-            <p className="relative mt-auto mb-0 max-w-[270px] text-[13.5px] leading-[1.55] text-scaling-muted max-[980px]:mt-8">
+            <p className="relative mt-auto mb-0 max-w-67.5 text-[13.5px] leading-[1.55] text-scaling-muted max-[980px]:mt-8">
               The default ZIP has the iPhone sizes Apple requires, the larger iPhone size, and the
               Google Play sizes.
             </p>
@@ -135,7 +142,7 @@ export default function LandingScaling() {
           {/* Optional iPhone size, as one complete compact spec row. */}
           <article className="flex items-center relative overflow-hidden rounded-2xl bg-scaling-card px-4 py-3.5 min-[641px]:px-5 min-[641px]:[grid-area:clients] max-[980px]:min-h-16 max-[340px]:px-3 max-[340px]:py-3">
             <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#ffc61a] max-[340px]:h-8 max-[340px]:w-8"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#ffc61a] shadow-[0_2px_0_#c99a00] rotate-[-4deg] max-[340px]:h-8 max-[340px]:w-8"
               aria-hidden="true"
             >
               <svg width="12" height="15" viewBox="0 0 12 14" fill="none">
@@ -160,29 +167,29 @@ export default function LandingScaling() {
           </article>
 
           {/* Coming-soon note with the spec-check stamp. */}
-          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card p-[30px] min-[641px]:[grid-area:quote] max-[980px]:min-h-[220px]">
+          <article className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card p-7.5 min-[641px]:[grid-area:quote] max-[980px]:min-h-55">
             <div
               className="scaling-quote-deco pointer-events-none absolute -top-2 -right-2 grid grid-cols-[repeat(4,52px)] gap-2"
               aria-hidden="true"
             >
               {Array.from({ length: 12 }).map((_, i) => (
-                <span key={i} className="h-[52px] rounded-lg bg-[rgba(246,183,90,0.16)]" />
+                <span key={i} className="h-13 rounded-lg bg-[rgba(246,183,90,0.16)]" />
               ))}
             </div>
             <p className="relative m-0 text-[20px] font-semibold tracking-[-0.01em] text-scaling-fg">
               Coming soon
             </p>
-            <p className="relative m-0 mt-[14px] max-w-[268px] text-[13.5px] leading-[1.5] text-scaling-muted">
+            <p className="relative m-0 mt-3.5 max-w-67 text-[13.5px] leading-normal text-scaling-muted">
               iPad, tablet, and desktop sets are coming soon. The checker already handles those
               sizes.
             </p>
-            <p className="relative mt-auto mb-0 inline-flex w-fit items-center self-start rounded-full border border-scaling-line bg-scaling-chip px-3 py-[5px] font-mono text-[11.5px] font-semibold whitespace-nowrap text-scaling-chip-fg shadow-[0_1px_4px_rgba(23,20,16,0.1)]">
+            <p className="relative mt-auto mb-0 inline-flex w-fit items-center self-start rounded-full border border-scaling-line bg-scaling-chip px-3 py-1.25 font-mono text-[11.5px] font-semibold whitespace-nowrap text-scaling-chip-fg shadow-[0_1px_4px_rgba(23,20,16,0.1)]">
               Specs checked December 2026
             </p>
           </article>
 
           {/* Google Play sizes rail: both Play outputs together, readable. */}
-          <article className="flex flex-col items-stretch gap-3 relative overflow-hidden rounded-2xl bg-scaling-card px-5 py-4 min-[641px]:py-5 min-[741px]:min-h-[88px] min-[741px]:flex-row min-[741px]:items-center min-[741px]:gap-0 min-[741px]:py-0 min-[741px]:pl-[30px] min-[741px]:pr-6 min-[641px]:[grid-area:tech]">
+          <article className="flex flex-col items-stretch gap-3 relative overflow-hidden rounded-2xl bg-scaling-card px-5 py-4 min-[641px]:py-5 min-[741px]:min-h-22 min-[741px]:flex-row min-[741px]:items-center min-[741px]:gap-0 min-[741px]:py-0 min-[741px]:pl-7.5 min-[741px]:pr-6 min-[641px]:[grid-area:tech]">
             <p className="m-0 shrink-0 text-[14px] font-medium text-scaling-fg min-[741px]:text-[15px]">
               Google Play sizes
             </p>

@@ -27,8 +27,9 @@
  */
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
+import { StickerGlyph, StickerTile } from "./Sticker";
 
 export interface TransformPair {
   id: string;
@@ -511,15 +512,26 @@ export default function LandingTransform() {
     >
       <div className="landing-shell relative z-3 text-center">
         <h2
-          className="m-0 text-[min(5.6vw,_6.6vh)] font-light leading-[1.05] tracking-[-0.025em] text-[var(--tf-fg)] text-balance max-[760px]:text-[min(7.6vw,_5.8vh)] max-[760px]:leading-[1.08]"
+          className="m-0 text-[min(5.6vw,6.6vh)] font-light leading-[1.05] tracking-tight text-(--tf-fg) text-balance max-[760px]:text-[min(7.6vw,5.8vh)] max-[760px]:leading-[1.08]"
           id="transform-heading"
           data-reveal
         >
           <span className="block">From raw screenshots</span>
-          <span className="block">to Play Store ready.</span>
+          <span className="block">
+            to Play Store ready.
+            <StickerTile
+              tone="yellow"
+              size={38}
+              tilt={5}
+              className="ml-3 hidden align-middle min-[761px]:inline-flex"
+              aria-hidden="true"
+            >
+              <StickerGlyph name="poster" />
+            </StickerTile>
+          </span>
         </h2>
         <p
-          className="mx-auto mt-[1.4vh] max-w-[min(540px,_60vw)] text-[min(1.25vw,_1.75vh)] leading-[1.5] text-[var(--tf-muted)] max-[760px]:mt-[1.5vh] max-[760px]:max-w-[88%] max-[760px]:text-[max(13px,_min(3.5vw,_1.7vh))]"
+          className="mx-auto mt-[1.4vh] max-w-[min(540px,60vw)] text-[min(1.25vw,1.75vh)] leading-normal text-(--tf-muted) max-[760px]:mt-[1.5vh] max-[760px]:max-w-[88%] max-[760px]:text-[max(13px,min(3.5vw,1.7vh))]"
           data-reveal
         >
           Drop in the screen you already took on your phone — Shotneo adds the headline,
@@ -527,21 +539,14 @@ export default function LandingTransform() {
         </p>
         <Link
           to="/build"
-          className={[
-            "inline-flex items-center gap-2 min-h-[min(52px,_5.6vh)] mt-[2.2vh] px-[min(30px,_2.2vw)] rounded-full",
-            "bg-[var(--tf-cta-bg)] border border-[var(--tf-cta-line)]",
-            "box-shadow-[var(--tf-cta-glow),var(--tf-cta-shadow)]",
-            "text-[var(--tf-cta-fg)] text-[min(14px,_1.8vh)] font-medium no-underline",
-            "transition-[transform_0.25s_ease,border-color_0.25s_ease]",
-            "hover:-translate-y-[1px] hover:border-[var(--tf-cta-line-hover)]",
-            "focus-visible:outline-[2px_solid_var(--tf-beam-mid)] focus-visible:outline-offset-[3px]",
-            "motion-reduce:transition-none",
-            "max-[760px]:min-h-[46px] max-[760px]:px-[24px] max-[760px]:text-[14px]",
-          ].join(' ')}
+          className="sticker-btn sticker-btn-sm mt-[2.2vh]"
+          data-tone="yellow"
           data-reveal
         >
           Make Play screenshots
-          <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
+          <span className="sticker-btn-arrow" aria-hidden="true">
+            <ArrowUpRight strokeWidth={2.6} />
+          </span>
         </Link>
       </div>
 

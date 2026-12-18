@@ -52,29 +52,43 @@ export default function ColourPanel({
         <span className={`${MUTED_SMALL} text-[12px] whitespace-nowrap`}>Adapt or manual</span>
       </div>
 
-      <div className="radio-row flex flex-wrap items-center gap-2 [&_label]:cursor-pointer [&_label]:text-xs [&_input]:accent-[var(--accent)]">
-        <input
-          id="colour-mode-adapt"
-          type="radio"
-          value="adapt"
-          checked={mode === "adapt"}
-          onChange={() => {
-            setMode("adapt");
-            emit({ mode: "adapt" });
-          }}
-        />
-        <label htmlFor="colour-mode-adapt">Adapt to app palette</label>
-        <input
-          id="colour-mode-manual"
-          type="radio"
-          value="manual"
-          checked={mode === "manual"}
-          onChange={() => {
-            setMode("manual");
-            emit({ mode: "manual" });
-          }}
-        />
-        <label htmlFor="colour-mode-manual">Manual colours</label>
+      <div className="radio-row flex flex-wrap items-center gap-2">
+        <label
+          className={`sticker-choice relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 py-2 text-xs font-semibold has-[input:focus-visible]:[outline:3px_solid_var(--focus)] has-[input:focus-visible]:outline-offset-2 ${
+            mode === "adapt" ? "selected" : ""
+          }`}
+        >
+          <input
+            id="colour-mode-adapt"
+            className="sr-only"
+            type="radio"
+            value="adapt"
+            checked={mode === "adapt"}
+            onChange={() => {
+              setMode("adapt");
+              emit({ mode: "adapt" });
+            }}
+          />
+          Adapt to app palette
+        </label>
+        <label
+          className={`sticker-choice relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 py-2 text-xs font-semibold has-[input:focus-visible]:[outline:3px_solid_var(--focus)] has-[input:focus-visible]:outline-offset-2 ${
+            mode === "manual" ? "selected" : ""
+          }`}
+        >
+          <input
+            id="colour-mode-manual"
+            className="sr-only"
+            type="radio"
+            value="manual"
+            checked={mode === "manual"}
+            onChange={() => {
+              setMode("manual");
+              emit({ mode: "manual" });
+            }}
+          />
+          Manual colours
+        </label>
       </div>
 
       {mode === "manual" && (

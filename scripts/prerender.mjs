@@ -26,7 +26,7 @@ const ROUTES = [
     file: "dist/index.html",
     title: "shotneo: App Store and Google Play screenshots",
     description: DESCRIPTION,
-    expect: "Screenshots that",
+    expect: "Add your phone screenshots",
   },
   {
     path: "/validate",

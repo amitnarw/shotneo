@@ -29,7 +29,6 @@ import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
 import { DeviceFramesPage, PrivacyPage, TermsPage } from "./app/LegalPages";
 import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
-import HeroContendersPreview from "./app/components/HeroContendersPreview";
 import { SPONSOR, adsEnabled } from "./app/ads";
 
 const SetBuilder = lazy(() => import("./app/SetBuilder"));
@@ -66,7 +65,8 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className="theme-toggle inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+      className="theme-toggle sticker-choice inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+      data-tone="yellow"
       aria-pressed={theme === "dark"}
       aria-label="Dark theme"
       onClick={flip}
@@ -82,24 +82,20 @@ function ThemeToggle() {
 }
 
 const MASTHEAD_NAV_LINK =
-  "inline-flex min-h-11 items-center rounded-lg border border-transparent px-3.5 py-[7px] no-underline";
+  "sticker-choice inline-flex min-h-11 items-center rounded-full px-3.5 py-1.75 no-underline";
 
 function MastheadNav() {
   return (
     <nav className="flex gap-1.5">
       <NavLink
         to="/build"
-        className={({ isActive }) =>
-          `${MASTHEAD_NAV_LINK} ${isActive ? "border border-fg bg-fg text-page" : ""}`
-        }
+        className={({ isActive }) => `${MASTHEAD_NAV_LINK}${isActive ? " selected" : ""}`}
       >
         Make a set
       </NavLink>
       <NavLink
         to="/validate"
-        className={({ isActive }) =>
-          `${MASTHEAD_NAV_LINK} ${isActive ? "border border-fg bg-fg text-page" : ""}`
-        }
+        className={({ isActive }) => `${MASTHEAD_NAV_LINK}${isActive ? " selected" : ""}`}
       >
         Check sizes
       </NavLink>
@@ -121,8 +117,7 @@ function RootLayout() {
   const { pathname } = useLocation();
   const isBuild = pathname === "/build";
   const isLanding = pathname === "/";
-  const isContenders = pathname === "/hero-contenders";
-  const isFullBleed = isLanding || isContenders;
+  const isFullBleed = isLanding;
 
   // The skip link moves focus instead of changing the hash: a plain anchor
   // would navigate away from the builder.
@@ -142,12 +137,12 @@ function RootLayout() {
           ? "main-studio max-w-none p-0"
           : isFullBleed
             ? "max-w-none p-0"
-            : "mx-auto max-w-[1180px] px-5 pt-10 pb-20"
+            : "mx-auto max-w-295 px-5 pt-10 pb-20"
       }
     >
       <ScrollToTop />
       <a
-        className="skip-link absolute -top-12 left-4 z-[60] rounded-b-[10px] bg-fg px-4 py-2.5 font-bold text-page no-underline transition-[top] duration-120 focus-visible:top-0"
+        className="skip-link absolute -top-12 left-4 z-60 rounded-b-[10px] bg-fg px-4 py-2.5 font-bold text-page no-underline transition-[top] duration-120 focus-visible:top-0"
         href="#main"
         onClick={skipToContent}
       >
@@ -187,12 +182,11 @@ function RootLayout() {
         </>
       )}
 
-      {!isContenders && <SponsorSlot sponsor={SPONSOR} />}
-      {!isContenders && <AdSlot enabled={!isBuild && adsEnabled()} />}
+      <SponsorSlot sponsor={SPONSOR} />
+      <AdSlot enabled={!isBuild && adsEnabled()} />
 
       {/* Landing carries its own footer (LandingFooter, inside LandingScreen);
-          the full-bleed contender preview is self-contained; every other
-          route keeps this small one. */}
+          every other route keeps this small one. */}
       {!isFullBleed && (
         <footer className="text-[13px] text-muted">
           Sizes checked December 2026. Your screenshots stay in this tab and never get uploaded.
@@ -220,7 +214,6 @@ export const routes: RouteObject[] = [
           </Suspense>
         ),
       },
-      { path: "/hero-contenders", element: <HeroContendersPreview /> },
       { path: "/validate", element: <ValidatorScreen /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/terms", element: <TermsPage /> },

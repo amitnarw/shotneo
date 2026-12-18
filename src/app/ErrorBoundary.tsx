@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!this.state.failed) return this.props.children;
     return (
       <main>
-        <article className="panel legal mx-auto mb-6 max-w-[760px] rounded-[10px] border border-edge p-4 leading-[1.65] [&_h2]:mt-0">
+        <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_h2]:mt-0">
           <h2>Something went wrong</h2>
           <p>
             Shotneo hit an unexpected error. Your screenshots were only ever in this tab,
@@ -35,7 +35,8 @@ export default class ErrorBoundary extends Component<Props, State> {
           <p>
             <button
               type="button"
-              className="button primary inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-brand bg-brand px-[18px] py-[11px] text-[15px] font-semibold text-accent-ink"
+              className="sticker-btn sticker-btn-sm"
+              data-tone="orange"
               onClick={() => window.location.reload()}
             >
               Reload Shotneo

@@ -20,11 +20,18 @@ import {
   Sun,
 } from "lucide-react";
 import { Link } from "react-router";
+import LandingFinalCta from "./components/LandingFinalCta";
 import LandingFooter from "./components/LandingFooter";
 import LandingHero from "./components/LandingHero";
+import { HeroTagLab } from "./components/HeroTags";
 import LandingScaling from "./components/LandingScaling";
 import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
 import LandingTransform from "./components/LandingTransform";
+import {
+  STICKER_TONES,
+  StickerGlyph,
+  StickerTile,
+} from "./components/Sticker";
 
 export const THEME_KEY = "shotneo.ui.theme";
 
@@ -401,31 +408,33 @@ const ICON_RAIL_REPEATS = 3;
 /** Shared landing section heading + lede recipes. Kept as complete class
  *  strings so Tailwind scans every variant and the call sites stay readable. */
 const LANDING_H2 =
-  "m-0 mb-2.5 text-[44px] leading-[1.05] font-[820] tracking-[-0.015em] [font-stretch:110%] text-balance max-[900px]:text-[30px]";
-const LANDING_LEDE = "m-0 mb-[38px] max-w-[54ch] text-[17px] leading-[1.55]";
+  "m-0 mb-2.5 text-[44px] leading-[1.05] font-[820] tracking-[-0.015em] font-stretch-110% text-balance max-[900px]:text-[30px]";
+const LANDING_LEDE = "m-0 mb-9.5 max-w-[54ch] text-[17px] leading-[1.55]";
 const LANDING_NAV_LINK =
-  "inline-flex min-h-10 items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap text-hero-pill-fg no-underline hover:bg-hero-pill-hover hover:text-hero-fg max-[760px]:text-sm";
+  "inline-flex min-h-10 items-center rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-hero-pill-fg no-underline transition-colors duration-200 hover:bg-hero-pill-hover hover:text-hero-fg max-[760px]:text-sm";
+const LANDING_NAV_LINK_ACTIVE =
+  "bg-hero-pill-active text-hero-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] hover:bg-hero-pill-active hover:text-hero-fg";
 
 /** Landing nav shell: the sticky transparent header that expands to the full
  *  viewport width once `.nav-solid` is toggled on scroll, plus its frosted
  *  `::before` veil. `landing-nav` stays as the JS/test hook class. */
 const LANDING_NAV =
-  "landing-nav sticky top-0 z-40 mx-auto w-[min(1300px,calc(100%_-_48px))] bg-transparent pt-4 pb-3 text-hero-fg transition-[width] duration-[350ms] ease-[ease] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-14 before:-z-[1] before:opacity-0 before:transition-opacity before:duration-300 before:ease-[ease] before:content-[''] before:backdrop-blur-[16px] before:backdrop-saturate-[1.4] before:[-webkit-mask-image:linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] before:[mask-image:linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] [&.nav-solid]:w-full [&.nav-solid]:before:opacity-100";
+  "landing-nav sticky top-0 z-40 mx-auto w-[min(1300px,calc(100%-48px))] bg-transparent pt-4 pb-3 text-hero-fg transition-[width] duration-350 ease-[ease] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-14 before:z-[-1] before:opacity-0 before:transition-opacity before:duration-300 before:ease-[ease] before:content-[''] before:backdrop-blur-lg before:backdrop-saturate-[1.4] before:[-webkit-mask-image:linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] before:mask-[linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] [&.nav-solid]:w-full [&.nav-solid]:before:opacity-100";
 
 /** Primary CTA in the landing nav: the same tokenised orange pressable recipe
  *  as components/Button (.btn/.btn-primary in styles.css) expressed as
  *  Tailwind utilities, with the inherited nav text-shadow cancelled while
  *  scrolled. */
 const LANDING_NAV_CTA =
-  "inline-flex h-8 min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[image:var(--btn-primary-bg)] px-3 text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap text-[var(--btn-primary-fg)] no-underline shadow-[var(--btn-primary-shadow)] transition-[filter,scale,translate,box-shadow] duration-150 ease-out select-none outline-none [.nav-solid_&]:[text-shadow:none] hover:[filter:var(--btn-primary-hover-filter)] focus-visible:shadow-[var(--btn-primary-focus-shadow)] active:translate-y-[var(--btn-press-y)] active:scale-[var(--btn-press-scale)] active:shadow-[var(--btn-primary-active-shadow)] active:focus-visible:shadow-[var(--btn-primary-active-focus-shadow)] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none";
+  "inline-flex h-8 min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-(image:--btn-primary-bg) px-3 text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap text-(--btn-primary-fg) no-underline shadow-(--btn-primary-shadow) transition-[filter,scale,translate,box-shadow] duration-150 ease-out select-none outline-none [.nav-solid_&]:[text-shadow:none] hover:filter-(--btn-primary-hover-filter) focus-visible:shadow-(--btn-primary-focus-shadow) active:translate-y-(--btn-press-y) active:scale-(--btn-press-scale) active:shadow-(--btn-primary-active-shadow) active:focus-visible:shadow-(--btn-primary-active-focus-shadow) disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none";
 
 /** Full Tailwind recipes for the launch band's pill pair. Kept as complete
  *  class strings so utility scanning sees every variant and both themes
  *  stay readable at the call site. */
 const LAUNCH_PRIMARY_BUTTON =
-  "inline-flex min-h-[27px] items-center justify-center whitespace-nowrap rounded-full border border-ink bg-ink px-3.5 py-[5px] text-xs leading-normal font-medium text-white no-underline transition-colors hover:border-brand hover:bg-brand hover:text-white dark:border-white dark:bg-white dark:text-night dark:hover:border-brand dark:hover:bg-brand dark:hover:text-white";
+  "inline-flex min-h-6.75 items-center justify-center whitespace-nowrap rounded-full border border-ink bg-ink px-3.5 py-1.25 text-xs leading-normal font-medium text-white no-underline transition-colors hover:border-brand hover:bg-brand hover:text-white dark:border-white dark:bg-white dark:text-night dark:hover:border-brand dark:hover:bg-brand dark:hover:text-white";
 const LAUNCH_SECONDARY_BUTTON =
-  "inline-flex min-h-[27px] items-center justify-center whitespace-nowrap rounded-full border border-transparent bg-black/5 px-3.5 py-[5px] text-xs leading-normal font-medium text-ink no-underline transition-colors hover:border-black/20 dark:bg-white/10 dark:text-white dark:hover:border-white/25";
+  "inline-flex min-h-6.75 items-center justify-center whitespace-nowrap rounded-full border border-transparent bg-black/5 px-3.5 py-1.25 text-xs leading-normal font-medium text-ink no-underline transition-colors hover:border-black/20 dark:bg-white/10 dark:text-white dark:hover:border-white/25";
 
 export default function LandingScreen() {
   const rootRef = useRef<HTMLElement | null>(null);
@@ -590,7 +599,7 @@ export default function LandingScreen() {
     // scrolls past the viewport top it gains its frosted bar. Independent
     // of GSAP/reduced-motion: legibility must not depend on animation.
     const navEl = root.querySelector(".landing-nav");
-    const heroEl = root.querySelector(".hero-ref");
+    const heroEl = root.querySelector<HTMLElement>(".hero-ref");
     const navObserver =
       heroEl && navEl
         ? new IntersectionObserver(([entry]) => {
@@ -625,103 +634,41 @@ export default function LandingScreen() {
       lenis.on("scroll", onScroll);
 
       const ctx = gsap.context(() => {
-        // Intro: the card fan flies in first, then type, then small chrome.
+        // Intro: the card pack rises from the bottom edge as one stack,
+        // then fans out into its resting spread, followed by type and chrome.
         const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
+        const fan = root.querySelector<HTMLElement>(".hero-fan");
 
-        // Hero cards: the left pair sweeps in from the left edge, the right
-        // pair from the right, the centre card rises from below. Each card
-        // travels stretched along its motion and leaning back against it,
-        // then lands with a jelly wobble: squash/stretch and skew settle on
-        // an elastic ease that overshoots 1 a few times before resting.
-        // Driven through CSS variables (see .hero-fan figure in styles.css)
-        // so the cards' responsive calc() transforms are never overwritten.
-        // [selector, direction (-1 left, 1 right, 0 below), start time]
-        const fanEntrances: Array<[string, -1 | 0 | 1, number]> = [
-          [".fan-c0", 0, 0],
-          [".fan-c1", -1, 0.1],
-          [".fan-c2", 1, 0.1],
-          [".fan-c3", -1, 0.2],
-          [".fan-c4", 1, 0.2],
-        ];
-        for (const [selector, dir, at] of fanEntrances) {
-          const card = root.querySelector<HTMLElement>(selector);
-          if (!card) continue;
-          gsap.set(card, {
-            opacity: 0,
-            "--in-x": `${dir * 70}vw`,
-            "--in-y": dir === 0 ? "38vh" : "6vh",
-            // Stretched along the travel direction (vertical for the riser).
-            "--j-sx": dir === 0 ? 0.9 : 1.16,
-            "--j-sy": dir === 0 ? 1.14 : 0.88,
-            // Top trails the motion: a card moving right leans its top left.
-            "--j-skew": `${dir * -11}deg`,
+        // Hero cards: driven through CSS variables (see .hero-fan figure and
+        // .fan-c* in styles.css) so the responsive geometry is never
+        // overwritten. --fan-rise lifts the whole pack from below the hero
+        // clip; --fan-spread fans offsets, stagger and tilt out from a tight
+        // upright deck to the resting layout.
+        if (fan) {
+          gsap.set(fan, {
+            "--fan-spread": 0.3,
+            "--fan-rise": "40vh",
+            "--fan-depth": "-420px",
           });
+          gsap.set(".hero-fan figure", { opacity: 1 });
           intro
-            .to(card, { opacity: 1, duration: 0.35, ease: "power1.out" }, at)
-            .to(card, { "--in-x": "0vw", "--in-y": "0vh", duration: 1.05, ease: "expo.out" }, at)
-            .to(
-              card,
-              {
-                "--j-sx": 1,
-                "--j-sy": 1,
-                "--j-skew": "0deg",
-                duration: 1.5,
-                ease: "elastic.out(1, 0.32)",
-              },
-              at + 0.32,
-            );
+            .fromTo(
+              ".hero-fan figure",
+              { opacity: 0 },
+              { opacity: 1, duration: 0.45, stagger: 0.06, ease: "power2.out" },
+              0,
+            )
+            .to(fan, { "--fan-depth": "0px", duration: 1.15, ease: "power3.out" }, 0)
+            .to(fan, { "--fan-rise": "0vh", duration: 0.95, ease: "power3.out" }, 0)
+            .to(fan, { "--fan-spread": 1, duration: 1.2, ease: "back.out(1.4)" }, 0.55);
         }
         // Cards are parked off-screen now: lift the pre-paint hide.
         document.documentElement.classList.remove("fan-intro");
 
         intro
           .from(".hero-ref h1", { y: 30, opacity: 0, duration: 0.7 }, 0.12)
-          .from(".hero-eyebrow", { y: 14, opacity: 0, duration: 0.5 }, 0.24)
           .from(".hero-sub", { y: 20, opacity: 0, duration: 0.55 }, 0.34)
-          .from(
-            ".hero-sticker",
-            { scale: 0.55, opacity: 0, duration: 0.45, ease: "back.out(1.7)", stagger: 0.12 },
-            0.5,
-          )
-          .from(".fan-cta", { y: 10, opacity: 0, duration: 0.4 }, 0.62);
-
-        // Cursor stickers wander like a person exploring the page: eased
-        // moves between waypoints in their own side zone, with human
-        // hesitations (empty tweens) between moves and a slight tilt that
-        // trails each move. Paths/phases differ so they never move in sync.
-        // Transform/rotation only; never created under reduced motion (the
-        // effect returns early above), so the stickers then sit still.
-        const wanderLeft = gsap.timeline({
-          repeat: -1,
-          repeatDelay: 1.4,
-          delay: 1.7,
-          defaults: { ease: "power2.inOut" },
-        });
-        wanderLeft
-          .to(".sticker-left", { x: 52, y: -20, rotation: 3, duration: 1.6 })
-          .to(".sticker-left", { duration: 0.9 })
-          .to(".sticker-left", { x: 16, y: 14, rotation: -2, duration: 1.3 })
-          .to(".sticker-left", { duration: 1.5 })
-          .to(".sticker-left", { x: 48, y: 36, rotation: 4, duration: 1.8 })
-          .to(".sticker-left", { duration: 0.7 })
-          .to(".sticker-left", { x: 20, y: -8, rotation: -3, duration: 1.5 })
-          .to(".sticker-left", { duration: 1.1 })
-          .to(".sticker-left", { x: 0, y: 0, rotation: 0, duration: 1.4 });
-        const wanderRight = gsap.timeline({
-          repeat: -1,
-          repeatDelay: 1.9,
-          delay: 2.6,
-          defaults: { ease: "power2.inOut" },
-        });
-        wanderRight
-          .to(".sticker-right", { x: -58, y: -16, rotation: -3, duration: 1.9 })
-          .to(".sticker-right", { duration: 1.2 })
-          .to(".sticker-right", { x: -20, y: 18, rotation: 2, duration: 1.4 })
-          .to(".sticker-right", { duration: 0.8 })
-          .to(".sticker-right", { x: -66, y: 34, rotation: -4, duration: 1.7 })
-          .to(".sticker-right", { duration: 1.6 })
-          .to(".sticker-right", { x: -28, y: -6, rotation: 3, duration: 1.5 })
-          .to(".sticker-right", { x: 0, y: 0, rotation: 0, duration: 1.6 });
+          .from(".fan-cta", { y: 10, opacity: 0, duration: 0.4 }, 0.85);
 
         // Gentle parallax as the hero leaves the viewport.
         gsap.to(".hero-fan", {
@@ -755,6 +702,45 @@ export default function LandingScreen() {
 
       }, root);
 
+      // Pointer-reactive 3D tilt: the whole stage leans toward the cursor;
+      // the per-card Z depths turn that into real parallax. Fine pointers
+      // only (skipped on touch), and never created under reduced motion
+      // because the effect returns early above.
+      const hero = root.querySelector<HTMLElement>(".hero-ref");
+      const stage = root.querySelector<HTMLElement>(".hero-fan-stage");
+      let onPointerMove: ((event: PointerEvent) => void) | undefined;
+      let onPointerLeave: (() => void) | undefined;
+      if (hero && stage) {
+        const tiltY = gsap.quickTo(stage, "rotationY", {
+          duration: 0.7,
+          ease: "power3.out",
+        });
+        const tiltX = gsap.quickTo(stage, "rotationX", {
+          duration: 0.7,
+          ease: "power3.out",
+        });
+        onPointerMove = (event: PointerEvent) => {
+          if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+          const rect = hero.getBoundingClientRect();
+          const nx = Math.max(
+            -1,
+            Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1),
+          );
+          const ny = Math.max(
+            -1,
+            Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1),
+          );
+          tiltY(nx * 6);
+          tiltX(-ny * 4);
+        };
+        onPointerLeave = () => {
+          tiltY(0);
+          tiltX(0);
+        };
+        hero.addEventListener("pointermove", onPointerMove);
+        hero.addEventListener("pointerleave", onPointerLeave);
+      }
+
       // In-page anchors (#templates etc.) glide via Lenis; route links are
       // real paths (/build), not #-anchors, so they never reach this handler.
       const onClick = (event: MouseEvent) => {
@@ -773,6 +759,8 @@ export default function LandingScreen() {
 
       cleanup = () => {
         root.removeEventListener("click", onClick);
+        if (hero && onPointerMove) hero.removeEventListener("pointermove", onPointerMove);
+        if (hero && onPointerLeave) hero.removeEventListener("pointerleave", onPointerLeave);
         ctx.revert();
         lenis.off("scroll", onScroll);
         gsap.ticker.remove(raf);
@@ -791,9 +779,9 @@ export default function LandingScreen() {
   return (
     <section className="landing relative block overflow-x-clip [&_section[id]]:scroll-mt-20" ref={rootRef}>
       <header className={LANDING_NAV}>
-        <div className="grid min-h-[54px] max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-2 transition-[padding-inline] duration-[350ms] [.nav-solid_&]:px-[clamp(16px,2.5vw,32px)] [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)] max-[900px]:grid-cols-[1fr_auto]">
+        <div className="grid min-h-13.5 max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-2 transition-[padding-inline] duration-350 [.nav-solid_&]:px-[clamp(16px,2.5vw,32px)] [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)] max-[900px]:grid-cols-[1fr_auto]">
           <Link
-            className="wordmark inline-flex min-h-11 items-center justify-self-start text-xl font-extrabold tracking-[-0.02em] whitespace-nowrap text-hero-fg no-underline max-[640px]:text-[18px]"
+            className="wordmark inline-flex min-h-11 items-center justify-self-start text-xl font-extrabold tracking-[-0.02em] whitespace-nowrap text-hero-fg no-underline max-sm:text-[18px]"
             to="/"
             aria-label="shotneo home"
           >
@@ -801,9 +789,11 @@ export default function LandingScreen() {
           </Link>
           <nav
             aria-label="Landing"
-            className="flex justify-self-center gap-2.5 rounded-full bg-hero-pill-bg px-2.5 py-[5px] max-[760px]:gap-3.5 max-[900px]:hidden"
+            className="flex justify-self-center gap-1 rounded-full border border-hero-fg/6 bg-hero-pill-bg px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] max-[900px]:hidden"
           >
-            <a href="#templates" className={LANDING_NAV_LINK}>Templates</a>
+            <a href="#templates" className={`${LANDING_NAV_LINK} ${LANDING_NAV_LINK_ACTIVE}`}>
+              Templates
+            </a>
             <a href="#sizes" className={LANDING_NAV_LINK}>Sizes</a>
             <a href="#faq" className={LANDING_NAV_LINK}>FAQ</a>
             <Link to="/build" className={LANDING_NAV_LINK}>Builder</Link>
@@ -818,7 +808,7 @@ export default function LandingScreen() {
       </header>
 
       {/* Reference hero: nav, eyebrow, two-line headline, subcopy, cursor
-          stickers and the bottom-clipped template fan. */}
+          stickers and the bottom-clipped poster fan. */}
       <LandingHero />
 
       {/* Crossed-tape marquee under the hero: a bold brand-yellow tape
@@ -828,26 +818,26 @@ export default function LandingScreen() {
           The band's own padding is the breathing room before the next
           section. The sentence carries the same meaning for screen
           readers; both tapes are decorative. */}
-      <div className="icon-rail group relative z-[3] grid items-center overflow-x-clip overflow-y-visible bg-hero-bg px-0 pt-0 pb-[clamp(20px,2.5vw,40px)] dark:bg-[linear-gradient(to_bottom,var(--hero-bg)_45%,#000)]">
+      <div className="icon-rail group relative z-3 grid items-center overflow-x-clip overflow-y-visible bg-hero-bg px-0 pt-[clamp(20px,3vw,44px)] pb-[clamp(20px,2.5vw,40px)] dark:bg-[linear-gradient(to_bottom,var(--hero-bg)_45%,#000)]">
         <span className="sr-only">
           App Store and Google Play: exact store sizes, {SHOWCASE_TEMPLATE_COUNT} templates,
           nothing uploaded, no watermark, free forever, ZIP download.
         </span>
         <div
-          className="rail-tape rail-tape-back col-start-1 row-start-1 -ml-[6vw] w-[112vw] translate-y-[calc(var(--rail-tuck)*-1)] overflow-hidden border-y border-[color-mix(in_srgb,var(--hero-fg)_14%,transparent)] bg-[color-mix(in_srgb,var(--hero-fg)_5%,var(--hero-bg))] py-[11px] text-[color-mix(in_srgb,var(--hero-fg)_42%,transparent)] [rotate:2.6deg] [-webkit-mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] [mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)]"
+          className="rail-tape rail-tape-back col-start-1 row-start-1 ml-[-6vw] w-[112vw] translate-y-[calc(var(--rail-tuck)*-1)] overflow-hidden border-y border-[color-mix(in_srgb,var(--hero-fg)_14%,transparent)] bg-[color-mix(in_srgb,var(--hero-fg)_5%,var(--hero-bg))] py-2.75 text-[color-mix(in_srgb,var(--hero-fg)_42%,transparent)] rotate-[2.6deg] [-webkit-mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] mask-[linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)]"
           aria-hidden="true"
         >
-          <div className="icon-rail-track rail-track-reverse flex w-max [animation:icon-rail-scroll_70s_linear_infinite] [animation-direction:reverse] [animation-duration:90s] group-hover:[animation-play-state:paused] motion-reduce:[animation:none]">
+          <div className="icon-rail-track rail-track-reverse flex w-max animate-[icon-rail-scroll_70s_linear_infinite] [animation-direction:reverse] [animation-duration:90s] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
             {[0, 1].map((copy) => (
               <div className="icon-rail-group flex items-center" key={copy}>
                 {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
                   ICON_RAIL.map((item) => (
                     <span
-                      className="rail-word inline-flex items-center font-mono text-[12.5px] font-medium whitespace-nowrap uppercase tracking-[0.14em] max-[640px]:text-[11px]"
+                      className="rail-word inline-flex items-center font-mono text-[12.5px] font-medium whitespace-nowrap uppercase tracking-[0.14em] max-sm:text-[11px]"
                       key={`${seq}-${item.label}`}
                     >
                       {item.label}
-                      <span className="rail-sep mx-[26px] text-[0.85em] opacity-55 max-[640px]:mx-[18px]">✦</span>
+                      <span className="rail-sep mx-6.5 text-[0.85em] opacity-55 max-sm:mx-4.5">✦</span>
                     </span>
                   )),
                 )}
@@ -856,23 +846,27 @@ export default function LandingScreen() {
           </div>
         </div>
         <div
-          className="rail-tape rail-tape-front relative z-[1] col-start-1 row-start-1 -ml-[6vw] w-[112vw] translate-y-[calc(var(--rail-tuck)*-1)] overflow-hidden bg-[#ffc700] py-[13px] text-ink shadow-[0_22px_44px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-1px_0_rgba(0,0,0,0.14)] [rotate:-2.2deg] [-webkit-mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] [mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] max-[640px]:py-2.5"
+          className="rail-tape rail-tape-front relative z-1 col-start-1 row-start-1 ml-[-6vw] w-[112vw] translate-y-[calc(var(--rail-tuck)*-1)] overflow-hidden bg-[#ffc700] py-3.25 text-ink shadow-[0_22px_44px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-1px_0_rgba(0,0,0,0.14)] rotate-[-2.2deg] [-webkit-mask-image:linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] mask-[linear-gradient(to_right,transparent_4%,black_11%,black_89%,transparent_96%)] max-sm:py-2.5"
           aria-hidden="true"
         >
-          <div className="icon-rail-track flex w-max [animation:icon-rail-scroll_70s_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:[animation:none]">
+          <div className="icon-rail-track flex w-max animate-[icon-rail-scroll_70s_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
             {[0, 1].map((copy) => (
               <div className="icon-rail-group flex items-center" key={copy}>
                 {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
-                  ICON_RAIL.map((item) => (
+                  ICON_RAIL.map((item, index) => (
                     <span
-                      className="icon-rail-item inline-flex items-center gap-2.5 font-mono text-sm font-semibold whitespace-nowrap uppercase tracking-[0.05em] max-[640px]:text-xs"
+                      className="icon-rail-item inline-flex items-center gap-2.5 font-mono text-sm font-semibold whitespace-nowrap uppercase tracking-wider max-sm:text-xs"
                       key={`${seq}-${item.label}`}
                     >
-                      <span className="rail-icon inline-flex size-[30px] flex-none items-center justify-center rounded-full bg-ink text-[#ffc700] max-[640px]:size-[26px] [&_svg]:block [&_svg]:size-[15px]">
+                      <span
+                        className={`rail-icon inline-flex size-7.5 flex-none items-center justify-center rounded-[9px] bg-ink text-[#ffc700] shadow-[0_3px_0_rgba(0,0,0,0.35)] max-sm:size-6.5 [&_svg]:block [&_svg]:size-[15px] ${
+                          (seq + index) % 2 === 0 ? "rotate-[-5deg]" : "rotate-[5deg]"
+                        }`}
+                      >
                         {item.icon}
                       </span>
                       {item.label}
-                      <span className="rail-sep mx-[26px] text-[0.85em] opacity-55 max-[640px]:mx-[18px]">✦</span>
+                      <span className="rail-sep mx-6.5 text-[0.85em] opacity-55 max-sm:mx-4.5">✦</span>
                     </span>
                   )),
                 )}
@@ -899,15 +893,35 @@ export default function LandingScreen() {
 
       <div className="landing-shell">
         <section className="section-pad" id="good-to-know" aria-labelledby="proof-heading">
-          <h2 className={LANDING_H2} id="proof-heading" data-reveal>Good to know</h2>
+          <h2
+            className={`${LANDING_H2} flex items-center gap-3`}
+            id="proof-heading"
+            data-reveal
+          >
+            <StickerTile tone="teal" size={40} tilt={-6} aria-hidden="true">
+              <StickerGlyph name="poster" />
+            </StickerTile>
+            Good to know
+          </h2>
           <p className={`${LANDING_LEDE} text-muted`} data-reveal>What it does, and what it doesn't.</p>
           <ul className="proof-rows m-0 list-none border-b border-line p-0" data-reveal-group>
-            {PROOF.map(([title, body]) => (
+            {PROOF.map(([title, body], index) => (
               <li
                 key={title}
-                className="grid grid-cols-[1fr_1.4fr] gap-7 border-t border-line py-5 max-[900px]:grid-cols-1 max-[900px]:gap-1"
+                className="grid grid-cols-[1fr_1.4fr] items-start gap-7 border-t border-line py-5 max-[900px]:grid-cols-1 max-[900px]:gap-1"
               >
-                <strong className="text-[17px]">{title}</strong>
+                <strong className="flex items-start gap-3 text-[17px]">
+                  <StickerTile
+                    tone={STICKER_TONES[index % STICKER_TONES.length]}
+                    size={28}
+                    tilt={index % 2 === 0 ? -5 : 4}
+                    className="mt-0.5"
+                    aria-hidden="true"
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </StickerTile>
+                  <span>{title}</span>
+                </strong>
                 <span className="text-[15px] leading-[1.55] text-muted">{body}</span>
               </li>
             ))}
@@ -915,13 +929,28 @@ export default function LandingScreen() {
         </section>
 
         <section className="section-pad" id="faq" aria-labelledby="faq-heading">
-          <h2 className={LANDING_H2} id="faq-heading" data-reveal>Questions</h2>
+          <h2
+            className={`${LANDING_H2} flex items-center gap-3`}
+            id="faq-heading"
+            data-reveal
+          >
+            <StickerTile tone="violet" size={40} tilt={6} aria-hidden="true">
+              <StickerGlyph name="spark" />
+            </StickerTile>
+            Questions
+          </h2>
           <p className={`${LANDING_LEDE} text-muted`} data-reveal>Short answers, no fine print.</p>
           <div className="landing-faq2 border-b border-line" data-reveal-group>
             {FAQ.map(([q, a]) => (
               <details key={q} className="group border-t border-line">
-                <summary className="flex min-h-[54px] cursor-pointer list-none items-center py-1.5 text-[17px] font-bold after:ml-auto after:text-[13px] after:text-muted after:content-['▾'] [details[open]_&]:after:content-['▴'] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-13.5 cursor-pointer list-none items-center gap-3 py-1.5 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
                   {q}
+                  <span
+                    className="faq-arrow ml-auto grid size-7 shrink-0 place-items-center rounded-[9px] bg-(--sticker-yellow) text-[13px] leading-none text-ink shadow-[0_3px_0_var(--sticker-yellow-lip)] transition-transform duration-150 group-open:rotate-180"
+                    aria-hidden="true"
+                  >
+                    ▾
+                  </span>
                 </summary>
                 <p className="m-0 mb-5 max-w-[64ch] text-[15px] leading-[1.6] text-muted group-open:animate-[faq-open_0.35s_ease_both]">{a}</p>
               </details>
@@ -930,22 +959,9 @@ export default function LandingScreen() {
         </section>
       </div>
 
-      <div className="final-cta bg-tape px-0 py-20 text-tape-ink">
-        <div className="landing-shell">
-          <div className="final-cta-inner max-w-[640px]" data-reveal>
-            <h2 className={`${LANDING_H2} max-w-[18ch] text-tape-ink`}>Your first set takes a minute.</h2>
-            <Link
-              to="/build"
-              className="primary mt-3.5 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[10px] border border-tape-ink bg-tape-ink px-[26px] py-3 text-[17px] font-semibold text-page no-underline"
-            >
-              Make a set
-            </Link>
-            <p className="final-proof m-0 mt-[18px] text-[15px]">
-              It&rsquo;s free. No account or watermark, and your screenshots stay in this tab.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* Closing CTA: acid-lime scalloped banner with avatar + copy on the
+          left and two floating app-icon tiles on the right. */}
+      <LandingFinalCta />
 
       {/* Launch band: Tailwind-styled white/ink surface in light mode and
           near-black/white in dark mode, separated from the sections above
@@ -959,7 +975,7 @@ export default function LandingScreen() {
           are the CC photos in public/launch (see
           scripts/make-launch-assets.mjs). */}
       <section
-        className="launch-band relative isolate my-12 grid min-h-[620px] place-items-center overflow-hidden bg-white pt-[72px] pb-24 text-center text-ink sm:my-20 sm:min-h-[720px] sm:pt-24 sm:pb-[138px] dark:bg-night dark:text-white"
+        className="launch-band relative isolate my-12 grid min-h-155 place-items-center overflow-hidden bg-white pt-18 pb-24 text-center text-ink sm:my-20 sm:min-h-180 sm:pt-24 sm:pb-34.5 dark:bg-night dark:text-white"
         aria-labelledby="launch-heading"
       >
         <div className="launch-fade-y pointer-events-none absolute inset-0 z-0" aria-hidden="true">
@@ -999,15 +1015,15 @@ export default function LandingScreen() {
             </div>
           </div>
         </div>
-        <div className="launch-whirl-fade pointer-events-none absolute inset-0 z-[1]" aria-hidden="true">
+        <div className="launch-whirl-fade pointer-events-none absolute inset-0 z-1" aria-hidden="true">
           <canvas
             ref={whirlRef}
             className="launch-whirl pointer-events-none absolute inset-0 h-full w-full"
             aria-hidden="true"
           />
         </div>
-        <div className="landing-shell relative z-[2]" data-reveal>
-          <span className="inline-flex items-center gap-[5px] rounded-full border border-black/10 bg-black/5 px-2.5 py-[3px] text-[11px] leading-[1.35] font-medium tracking-[0.005em] whitespace-nowrap text-ink/90 dark:border-white/10 dark:bg-white/10 dark:text-white/90">
+        <div className="landing-shell relative z-2" data-reveal>
+          <span className="inline-flex items-center gap-1.25 rounded-full border border-black/10 bg-black/5 px-2.5 py-0.75 text-[11px] leading-[1.35] font-medium tracking-[0.005em] whitespace-nowrap text-ink/90 dark:border-white/10 dark:bg-white/10 dark:text-white/90">
             <svg width="9" height="9" viewBox="0 0 10 10" className="block shrink-0" aria-hidden="true">
               <rect x="0" y="0" width="4" height="4" rx="0.8" fill="currentColor" />
               <rect x="6" y="0" width="4" height="4" rx="0.8" fill="currentColor" />
@@ -1018,13 +1034,13 @@ export default function LandingScreen() {
           </span>
           <h2
             id="launch-heading"
-            className="mx-auto mt-4 max-w-[780px] font-display text-4xl leading-[1.06] font-medium tracking-[-0.032em] text-ink sm:text-[clamp(36px,4.3vw,66px)] dark:text-white"
+            className="mx-auto mt-4 max-w-195 font-display text-4xl leading-[1.06] font-medium tracking-[-0.032em] text-ink sm:text-[clamp(36px,4.3vw,66px)] dark:text-white"
           >
             Connecting you to
             <br />
             experiences
           </h2>
-          <div className="mt-[18px] flex flex-wrap items-center justify-center gap-1.5">
+          <div className="mt-4.5 flex flex-wrap items-center justify-center gap-1.5">
             <Link to="/build" className={LAUNCH_PRIMARY_BUTTON}>
               Browse Venues
             </Link>
@@ -1036,6 +1052,8 @@ export default function LandingScreen() {
       </section>
 
       <LandingFooter />
+
+      <HeroTagLab />
     </section>
   );
 }

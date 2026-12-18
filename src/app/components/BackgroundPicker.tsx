@@ -116,10 +116,8 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
         type="button"
         aria-pressed={!active}
         onClick={() => onChange(null)}
-        className={`mt-2.5 flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left ${
-          !active
-            ? "border-2 border-fg bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]"
-            : "border border-line bg-transparent"
+        className={`sticker-choice mt-2.5 flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-[14px] px-3 py-2 text-left ${
+          !active ? "selected" : ""
         }`}
       >
         <span className="text-[13px] font-semibold">Template default</span>
@@ -139,11 +137,7 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
               role="tab"
               aria-pressed={isFamily}
               onClick={() => setFamily(f)}
-              className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs ${
-                isFamily
-                  ? "border-fg bg-fg text-page"
-                  : "border-line bg-transparent text-fg"
-              }`}
+              className="sticker-choice cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold"
             >
               {FAMILY_LABELS[f]}
             </button>
@@ -160,13 +154,11 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
               type="button"
               aria-pressed={isPreset}
               onClick={() => setPreset(p.id)}
-              className={`flex min-h-[120px] cursor-pointer flex-col items-center gap-[5px] rounded-lg p-1.5 ${
-                isPreset
-                  ? "border-2 border-fg bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]"
-                  : "border border-line bg-transparent"
+              className={`sticker-choice flex min-h-30 cursor-pointer flex-col items-center gap-1.25 rounded-xl p-1.5 ${
+                isPreset ? "selected" : ""
               }`}
             >
-              <div className="mb-1 flex min-h-7 gap-[3px]">
+              <div className="mb-1 flex min-h-7 gap-0.75">
                 {p.swatches.map((color: string, i: number) => (
                   <span
                     key={i}
@@ -198,7 +190,7 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
           <label>Seed</label>
           <div className="flex items-center gap-1.5">
             <input
-              className="w-[110px]"
+              className="w-27.5"
               type="number"
               min={0}
               max={9999}
@@ -212,9 +204,10 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
             />
             <button
               type="button"
+              className="sticker-btn sticker-btn-sm"
+              data-tone="paper"
               onClick={handleSeedShuffle}
               disabled={!active}
-              className={`px-2.5 py-0 text-xs ${active ? "cursor-pointer" : "cursor-default"}`}
             >
               Shuffle
             </button>
@@ -256,7 +249,7 @@ export default function BackgroundPicker({ selection, onChange }: BackgroundPick
             return (
               <label
                 key={overlay}
-                className={`flex items-center gap-[5px] text-xs ${
+                className={`flex items-center gap-1.25 text-xs ${
                   active ? "cursor-pointer" : "cursor-default"
                 }`}
               >

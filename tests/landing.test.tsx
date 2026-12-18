@@ -12,6 +12,7 @@ import LandingScreen, {
   launchWhirlOffset,
 } from "../src/app/LandingScreen";
 import { SHOWCASE_TEMPLATE_COUNT } from "../src/app/components/LandingShowcase";
+import { HERO_TAG_SCENES, HERO_TAG_STYLES } from "../src/app/components/HeroTags";
 import {
   TRANSFORM_PAIRS,
   TRANSFORM_STEP,
@@ -40,23 +41,138 @@ describe("landing screen", () => {
 
   it("renders the hero", () => {
     expect(html).toContain("shotneo");
-    // Reference hero headline: bold line one with template proof, light
-    // orange line two opening with serif "sell" and an inline export tile.
-    expect(html).toMatch(/<span class="block font-bold">Screenshots that /);
-    expect(html).toMatch(
-      /<span class="block font-light text-hero-sell \[&amp;_em\]:font-hero-serif \[&amp;_em\]:font-light \[&amp;_em\]:italic \[&amp;_em\]:tracking-\[-0\.012em\]"><em>sell<\/em> /,
-    );
-    expect(html).toContain("your app.</span>");
-    expect(html).toContain(`${SHOWCASE_TEMPLATE_COUNT} templates</span>`);
-    expect(html).toContain(">EXPORT</span>");
-    // Inline widgets are decorative so the heading still reads as one phrase.
-    expect(html).toMatch(/aria-hidden="true"><span class="inline-flex h-\[0\.56em\]/);
-    expect(html).toMatch(/aria-hidden="true"><svg viewBox="0 0 24 24"/);
+    // "Build Your Identity" hero: bold sans line one, Newsreader italic
+    // line two in the theme ink, with inline decorative sticker motifs
+    // (3D character avatar trio, lime arrow pill, sparkle). The accessible
+    // headline text stays plain: "Screenshots that sell your app."
+    expect(html).toContain("hero-inline-avatars");
+    expect(html).toContain("hero-inline-arrow");
+    expect(html).toContain("hero-inline-spark");
+    expect(html).toContain("font-hero-editorial font-medium italic");
+    expect(html).toContain("<em>sell</em>");
+    const h1Markup = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+    const h1Text = h1Markup
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(h1Text).toBe("Screenshots that sell your app.");
+    expect(html).not.toContain("data-hero-poster-pair");
+    expect(html).not.toContain("data-hero-poster-card");
+    // The old template counter pill and EXPORT tile are retired.
+    expect(html).not.toContain(`${SHOWCASE_TEMPLATE_COUNT} templates</span>`);
+    expect(html).not.toContain(">EXPORT</span>");
     expect(html).toMatch(/sizes the stores ask for/i);
-    // Sticker pills + the fan CTA pill overlapping the centre card.
+    // Cursor pills + the white fan CTA pill riding the centre card.
     expect(html).toContain("Raw screenshot");
     expect(html).toContain("Store-ready");
     expect(html).toContain("fan-cta");
+    expect(html).toContain("sticker-btn");
+    // One persistent tag stage: two actor slots (pill / cursor / mascot /
+    // mini CTA forms) plus a shared FX layer. The scene loop lives in
+    // HeroTags; static markup composes scene 1 and never includes the
+    // dev-only scene picker.
+    expect(html).toContain('class="hero-tag-layer"');
+    expect(html).toContain('data-style="marker"');
+    expect(html).toContain("hero-tag--left");
+    expect(html).toContain("hero-tag--right");
+    expect(html).toContain("hero-tag-actor--pill");
+    expect(html).toContain("hero-tag-actor--cursor");
+    expect(html).toContain("hero-tag-actor--mascot");
+    expect(html).toContain("hero-tag-actor--cta");
+    expect(html).toContain("hero-tag-fx");
+    expect(html).toContain("hero-tag-marker");
+    expect(html).toContain("hero-tag-trail");
+    expect(html).toContain("hero-tag-ring");
+    expect(html).toContain("hero-tag-confetti");
+    expect(html).toContain("hero-tag-ghost");
+    expect(html).toContain("hero-tag-cta-progress");
+    expect(html).not.toContain("data-hero-tags");
+    expect(html).not.toContain("hero-tag--pinned");
+    expect(html).not.toContain("hero-tag-layer--annotated");
+    expect(html).not.toContain('class="hero-tag-lab"');
+    expect(html).not.toContain("hero-tag-lab-row");
+  });
+
+  it("animates the hero inline motifs infinitely and stops for reduced motion", () => {
+    const css = readFileSync("src/styles.css", "utf-8");
+    const infiniteRules: Array<[string, RegExp]> = [
+      [
+        "avatar trio",
+        /\.hero-inline-avatar\s*\{[^}]*animation:\s*hero-inline-avatar-bob\s+[^;]*\binfinite\b/,
+      ],
+      [
+        "arrow pill",
+        /\.hero-inline-arrow\s*\{[^}]*animation:\s*hero-inline-arrow-nudge\s+[^;]*\binfinite\b/,
+      ],
+      [
+        "arrow glyph",
+        /\.hero-inline-arrow svg\s*\{[^}]*animation:\s*hero-inline-arrow-glyph\s+[^;]*\binfinite\b/,
+      ],
+      [
+        "main sparkle",
+        /\.hero-inline-spark-main\s*\{[^}]*animation:\s*hero-inline-spark-twinkle\s+[^;]*\binfinite\b/,
+      ],
+      [
+        "small sparkle",
+        /\.hero-inline-spark-small\s*\{[^}]*animation:\s*hero-inline-spark-twinkle-small\s+[^;]*\binfinite\b/,
+      ],
+    ];
+    for (const [label, rule] of infiniteRules) {
+      expect(css, label).toMatch(rule);
+    }
+    for (const name of [
+      "hero-inline-avatar-bob",
+      "hero-inline-arrow-nudge",
+      "hero-inline-arrow-glyph",
+      "hero-inline-spark-twinkle",
+      "hero-inline-spark-twinkle-small",
+    ]) {
+      expect(css).toContain(`@keyframes ${name} {`);
+    }
+    // Decorative motion must switch off completely with reduced motion.
+    const reduced = css.match(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.hero-inline-avatar,\s*\.hero-inline-arrow,\s*\.hero-inline-arrow svg,\s*\.hero-inline-spark-main,\s*\.hero-inline-spark-small \{\s*animation: none;\s*\}\s*\}/,
+    );
+    expect(reduced).not.toBeNull();
+  });
+
+  it("ships four switchable hero tag skins with one inline glyph per tag", () => {
+    expect(HERO_TAG_STYLES.map((style) => style.id)).toEqual([
+      "ticket",
+      "marker",
+      "shipping",
+      "glass",
+    ]);
+    const css = readFileSync("src/styles.css", "utf-8");
+    for (const style of HERO_TAG_STYLES) {
+      expect(css).toContain(`.hero-tag-layer[data-style="${style.id}"] .hero-tag-pill`);
+    }
+    expect(css).toContain(".hero-tag-chip .hero-tag-glyph {\n  display: none !important;");
+    expect(css).toContain('.hero-tag-layer[data-style="marker"] .hero-tag[data-tone="raw"]');
+    expect(css).toContain("--tag-face: #0b766c;");
+    expect(css).toContain("color: #fffdf8;");
+    expect(css).toContain("url(#hero-marker-rough)");
+  });
+
+  it("rotates a curated hero tag scene loop without the retired pinned variant", () => {
+    const ids = HERO_TAG_SCENES.map((scene) => scene.id);
+    expect(ids).toEqual([
+      "click",
+      "chips",
+      "story",
+      "drag-pop",
+      "underline",
+      "chase",
+      "lean-in",
+      "cursors",
+      "mascot",
+      "mini-cta",
+    ]);
+    expect(ids).not.toContain("pinned");
+    expect(HERO_TAG_SCENES.every((scene) => scene.dwell >= 6.5 && scene.dwell <= 8.5)).toBe(true);
+    expect(HERO_TAG_SCENES.some((scene) => scene.left.form === "cursor")).toBe(true);
+    expect(HERO_TAG_SCENES.some((scene) => scene.left.form === "mascot")).toBe(true);
+    expect(HERO_TAG_SCENES.some((scene) => scene.left.form === "cta")).toBe(true);
   });
 
   it("themes the hero selling line in both palettes", () => {
@@ -183,9 +299,13 @@ describe("landing screen", () => {
     // The showcase mosaic carries no images; only the hero fan does.
     expect(html).not.toContain("/landing/minimal-01.png");
     expect(html).not.toContain("/landing/editorial-01.png");
-    // Hero fan serves the per-slot palette renders; no raw before.png hero.
-    expect(html).toContain("/landing/fan/bold-01.png");
-    expect(html).toContain("/landing/fan/pop-01.png");
+    // Hero fan serves the bespoke poster renders (3D-character WebPs).
+    expect(html).toContain("/landing/fan/bold-01.webp");
+    expect(html).toContain("/landing/fan/pop-01.webp");
+    expect(html).toContain("/landing/fan/bubble-01.webp");
+    expect(html).toContain("/landing/fan/tint-01.webp");
+    expect(html).toContain("/landing/fan/signal-01.webp");
+    expect(html).not.toContain("/landing/fan/bold-01.png");
     expect(html).not.toContain("data:");
   });
 
@@ -240,11 +360,12 @@ describe("landing screen", () => {
   });
 
   it("aligns every requested landing section to the shared shell", () => {
-    // The Sizes bento, the showcase head, raw-to-Play copy, the shared
-    // Good to know + Questions wrapper, the final CTA, the launch band
-    // and the footer.
+    // The hero fan, the Sizes bento, the showcase head, raw-to-Play copy,
+    // the shared Good to know + Questions wrapper, the final CTA, the launch
+    // band and the footer.
     const shells = html.match(/class="[^"]*landing-shell[^"]*"/g) ?? [];
-    expect(shells).toHaveLength(7);
+    expect(shells).toHaveLength(8);
+    expect(html).toContain('class="hero-fan landing-shell');
     expect(html).toContain('class="landing-shell relative z-3 text-center"');
     expect(html).toContain('class="landing-shell"><section class="section-pad" id="good-to-know"');
   });

@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ensureFonts } from "../core/render/fonts";
 import { previewTarget, renderOne } from "../core/render/set";
@@ -197,7 +198,7 @@ export default function TasteFlow({
     <div className="taste-backdrop fixed inset-0 z-20 grid place-items-center bg-[rgba(8,8,12,0.72)] p-6 [backdrop-filter:blur(6px)]" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="taste-dialog max-h-[94vh] w-[min(1020px,100%)] overflow-auto rounded-2xl border border-line bg-page px-[26px] pt-6 pb-5 shadow-[0_40px_120px_rgba(0,0,0,0.5)]"
+        className="taste-dialog max-h-[94vh] w-[min(1020px,100%)] overflow-auto rounded-2xl border border-line bg-page px-6.5 pt-6 pb-5 shadow-[0_40px_120px_rgba(0,0,0,0.5)]"
         role="dialog"
         aria-modal="true"
         aria-label="Tune the look"
@@ -215,7 +216,8 @@ export default function TasteFlow({
           <button
             ref={closeRef}
             type="button"
-            className="link inline-flex min-h-11 items-center text-xs text-muted underline"
+            className="sticker-btn sticker-btn-sm"
+            data-tone="paper"
             onClick={onClose}
             aria-label="Close"
           >
@@ -223,12 +225,14 @@ export default function TasteFlow({
           </button>
         </header>
 
-        <div className="taste-progress mt-4 mb-[18px] flex gap-1.5" aria-hidden="true">
+        <div className="taste-progress mt-4 mb-4.5 flex gap-1.5" aria-hidden="true">
           {session.rounds.map((r, index) => (
             <span
               key={r.axis}
-              className={`h-[3px] flex-1 rounded-sm ${
-                index <= session.index ? "done bg-fg" : "bg-line"
+              className={`h-1 flex-1 rounded-full ${
+                index <= session.index
+                  ? "done bg-(--sticker-yellow) shadow-[0_2px_0_var(--sticker-yellow-lip)]"
+                  : "bg-line"
               }`}
             />
           ))}
@@ -240,12 +244,12 @@ export default function TasteFlow({
           <div className="taste-done grid grid-cols-[minmax(160px,260px)_minmax(0,1fr)] items-start gap-6 max-[720px]:grid-cols-1">
             {chosenUrl ? (
               <img
-                className="taste-summary h-auto w-full rounded-[10px] border border-line"
+                className="taste-summary h-auto w-full rounded-[14px] border-[3px] border-(--sticker-yellow) shadow-[0_6px_0_var(--sticker-yellow-lip),0_14px_24px_rgba(8,6,5,0.2)] rotate-[-1.2deg]"
                 src={chosenUrl}
                 alt={`Preview of the chosen ${chosenTemplateId ?? ""} style`}
               />
             ) : null}
-            <div className="taste-done-body flex flex-col gap-[22px] pt-1.5">
+            <div className="taste-done-body flex flex-col gap-5.5 pt-1.5">
               <dl className="taste-facts m-0 grid grid-cols-2 gap-3 [&_dd]:m-0 [&_dd]:text-sm [&_dt]:m-0 [&_dt]:mb-0.5 [&_dt]:text-[11px] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-muted">
                 <div>
                   <dt>Style</dt>
@@ -265,10 +269,20 @@ export default function TasteFlow({
                 </div>
               </dl>
               <div className="row flex flex-wrap items-center gap-4">
-                <button type="button" className="primary" onClick={() => onApply(session.vector)}>
+                <button
+                  type="button"
+                  className="sticker-btn sticker-btn-lg"
+                  data-tone="orange"
+                  onClick={() => onApply(session.vector)}
+                >
                   Use this look
                 </button>
-                <button type="button" className="link text-xs text-muted underline" onClick={restart}>
+                <button
+                  type="button"
+                  className="sticker-btn sticker-btn-sm"
+                  data-tone="paper"
+                  onClick={restart}
+                >
                   Start over
                 </button>
               </div>
@@ -276,21 +290,27 @@ export default function TasteFlow({
           </div>
         ) : (
           <>
-            <div className="taste-cards grid grid-cols-3 gap-[18px] max-[720px]:grid-cols-1">
+            <div className="taste-cards grid grid-cols-3 gap-4.5 max-[720px]:grid-cols-1">
               {cards.map((card) => (
                 <button
                   key={card.id}
                   type="button"
-                  className="taste-card flex cursor-pointer flex-col gap-1 rounded-xl border border-line bg-transparent p-2.5 text-left text-fg transition-[border-color,transform] duration-120 enabled:hover:-translate-y-0.5 enabled:hover:border-fg disabled:cursor-progress"
+                  className="taste-card sticker-choice flex cursor-pointer flex-col gap-1 rounded-2xl p-2.5 text-left text-fg disabled:cursor-progress"
                   onClick={() => setSession(pickCard(session, card.id))}
                   disabled={busy || !images[card.id]}
                 >
-                  <span className="taste-shot relative block aspect-[1320/2868] w-full overflow-hidden rounded-lg bg-[#0b0b10]">
+                  <span className="taste-shot relative block aspect-1320/2868 w-full overflow-hidden rounded-[11px] bg-[#0b0b10]">
                     {images[card.id] ? (
                       <img src={images[card.id]} alt={`${card.label}: ${card.caption}`} />
                     ) : (
-                      <span className="taste-skeleton absolute inset-0 bg-[linear-gradient(110deg,#141419_30%,#1e1e26_50%,#141419_70%)] [background-size:220%_100%] [animation:taste-shimmer_1.1s_linear_infinite]" />
+                      <span className="taste-skeleton absolute inset-0 bg-[linear-gradient(110deg,#141419_30%,#1e1e26_50%,#141419_70%)] bg-size-[220%_100%] animate-[taste-shimmer_1.1s_linear_infinite]" />
                     )}
+                    <span
+                      className="pointer-events-none absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-lg bg-(--sticker-yellow) text-ink shadow-[0_3px_0_var(--sticker-yellow-lip)] rotate-[4deg]"
+                      aria-hidden="true"
+                    >
+                      <ArrowUpRight size={15} strokeWidth={2.7} />
+                    </span>
                   </span>
                   <strong className="mt-1.5 text-sm">{card.label}</strong>
                   <span className={`${MUTED_SMALL} text-[13px]`}>{card.caption}</span>
@@ -298,9 +318,11 @@ export default function TasteFlow({
               ))}
             </div>
 
-            <footer className="taste-foot mt-[18px] flex items-center gap-2.5 border-t border-line pt-4">
+            <footer className="taste-foot mt-4.5 flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
               <button
                 type="button"
+                className="sticker-btn sticker-btn-sm"
+                data-tone="paper"
                 onClick={() => setSession(chooseNeither(session))}
                 disabled={busy}
               >
@@ -308,6 +330,8 @@ export default function TasteFlow({
               </button>
               <button
                 type="button"
+                className="sticker-btn sticker-btn-sm"
+                data-tone="yellow"
                 onClick={() => setSession(chooseSurprise(session))}
                 disabled={busy}
               >
