@@ -410,9 +410,9 @@ const LANDING_H2 =
   "m-0 mb-2.5 text-[44px] leading-[1.05] font-[820] tracking-[-0.015em] font-stretch-110% text-balance max-[900px]:text-[30px]";
 const LANDING_LEDE = "m-0 mb-9.5 max-w-[54ch] text-[17px] leading-[1.55]";
 const LANDING_NAV_LINK =
-  "inline-flex min-h-10 items-center rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-hero-pill-fg no-underline transition-colors duration-200 hover:bg-hero-pill-hover hover:text-hero-fg max-[760px]:text-sm";
+  "inline-flex min-h-10 items-center rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-hero-pill-fg no-underline transition-colors duration-200 hover:bg-hero-pill-hover hover:text-hero-pill-hover-fg max-[760px]:text-sm";
 const LANDING_NAV_LINK_ACTIVE =
-  "bg-hero-pill-active text-hero-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] hover:bg-hero-pill-active hover:text-hero-fg";
+  "bg-hero-pill-active! text-hero-pill-active-fg! shadow-(--hero-pill-active-shadow) hover:bg-hero-pill-active! hover:text-hero-pill-active-fg!";
 
 /** Landing nav shell: the sticky transparent header that expands to the full
  *  viewport width once `.nav-solid` is toggled on scroll, plus its frosted
@@ -788,7 +788,7 @@ export default function LandingScreen() {
           </Link>
           <nav
             aria-label="Landing"
-            className="flex justify-self-center gap-1 rounded-full border border-hero-fg/6 bg-hero-pill-bg px-1.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] max-[900px]:hidden"
+            className="flex justify-self-center gap-1 rounded-full border border-(--hero-pill-border) bg-hero-pill-bg px-1.5 py-1 shadow-(--hero-pill-shadow) backdrop-blur-xl backdrop-saturate-150 [.nav-solid_&]:[text-shadow:none] max-[900px]:hidden"
           >
             <a href="#templates" className={`${LANDING_NAV_LINK} ${LANDING_NAV_LINK_ACTIVE}`}>
               Templates

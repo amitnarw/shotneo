@@ -58,7 +58,9 @@
   --color-hero-pill-bg: var(--hero-pill-bg);
   --color-hero-pill-fg: var(--hero-pill-fg);
   --color-hero-pill-hover: var(--hero-pill-hover);
+  --color-hero-pill-hover-fg: var(--hero-pill-hover-fg);
   --color-hero-pill-active: var(--hero-pill-active);
+  --color-hero-pill-active-fg: var(--hero-pill-active-fg);
   --color-hero-cta-bg: var(--hero-cta-bg);
   --color-hero-cta-fg: var(--hero-cta-fg);
   --color-hero-star: color-mix(in srgb, var(--hero-fg) 26%, transparent);
