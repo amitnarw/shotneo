@@ -11,12 +11,10 @@
  * Everything here is decorative (aria-hidden, pointer-events: none). Scenes
  * are content-only config; motion lives in the effect below (GSAP is loaded
  * only after mount, returns early under reduced motion, and pauses when the
- * hero is offscreen or the tab is hidden). The dev-only scene picker reads
- * and dispatches window events so it can freeze / replay a scene without
- * re-rendering the stage.
+ * hero is offscreen or the tab is hidden).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { StickerGlyph, type StickerGlyphName } from "./Sticker";
 
 type HeroTagSide = "left" | "right";
@@ -28,7 +26,7 @@ type HeroTagAvatar = "cloud" | "robot" | "blob";
 
 export type HeroTagStyle = "ticket" | "marker" | "shipping" | "glass";
 
-/** Four interchangeable tag skins, switchable from the dev-only lab. */
+/** Four interchangeable tag skins, selectable via ?heroTagStyle=. */
 export const HERO_TAG_STYLES: readonly { id: HeroTagStyle; name: string }[] = [
   { id: "ticket", name: "Ticket" },
   { id: "marker", name: "Marker" },
@@ -2042,128 +2040,6 @@ export default function HeroTags() {
           </filter>
         </defs>
       </svg>
-    </div>
-  );
-}
-
-/** Dev-only scene + style picker. Never rendered in prerender/build; visible
- *  only under Vite dev or with ?heroTagScene= / ?heroTagStyle= present.
- *  Keys: 1–9,0 freeze a scene, A / Esc resumes auto, R replays the current
- *  scene, S cycles the tag style. */
-export function HeroTagLab() {
-  const [visible, setVisible] = useState(false);
-  const [activeId, setActiveId] = useState<string>("click");
-  const [auto, setAuto] = useState(true);
-  const [tagStyle, setTagStyle] = useState<HeroTagStyle>(DEFAULT_HERO_TAG_STYLE);
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const params = new URLSearchParams(window.location.search);
-    if (import.meta.env.DEV || params.has("heroTagScene") || params.has("heroTagStyle")) {
-      setVisible(true);
-    }
-    const layer = document.querySelector<HTMLElement>(".hero-tag-layer");
-    if (isHeroTagStyle(layer?.dataset.style)) setTagStyle(layer.dataset.style);
-    const onChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ id?: string; auto?: boolean }>).detail;
-      if (!detail?.id) return;
-      setActiveId(detail.id);
-      setAuto(detail.auto !== false);
-    };
-    const onStyle = (event: Event) => {
-      const detail = (event as CustomEvent<{ id?: string }>).detail;
-      if (isHeroTagStyle(detail?.id)) setTagStyle(detail.id);
-    };
-    window.addEventListener("hero-tags:scene-change", onChange);
-    window.addEventListener("hero-tags:style-change", onStyle);
-    return () => {
-      window.removeEventListener("hero-tags:scene-change", onChange);
-      window.removeEventListener("hero-tags:style-change", onStyle);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!visible) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
-      ) {
-        return;
-      }
-      const scene = HERO_TAG_SCENES.find((item) => item.key === event.key);
-      if (scene) {
-        event.preventDefault();
-        window.dispatchEvent(new CustomEvent("hero-tags:scene", { detail: { id: scene.id } }));
-      } else if (event.key === "a" || event.key === "A" || event.key === "Escape") {
-        window.dispatchEvent(new CustomEvent("hero-tags:scene", { detail: { id: "auto" } }));
-      } else if (event.key === "r" || event.key === "R") {
-        window.dispatchEvent(new Event("hero-tags:replay"));
-      } else if (event.key === "s" || event.key === "S") {
-        const index = HERO_TAG_STYLES.findIndex((style) => style.id === tagStyle);
-        const next = HERO_TAG_STYLES[(index + 1) % HERO_TAG_STYLES.length]!;
-        window.dispatchEvent(new CustomEvent("hero-tags:style", { detail: { id: next.id } }));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [visible, tagStyle]);
-
-  if (!visible) return null;
-
-  return (
-    <div className="hero-tag-lab" role="group" aria-label="Hero tag lab">
-      <div className="hero-tag-lab-row">
-        <span className="hero-tag-lab-label">Style</span>
-        {HERO_TAG_STYLES.map((style) => (
-          <button
-            key={style.id}
-            type="button"
-            aria-current={tagStyle === style.id ? "true" : undefined}
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent("hero-tags:style", { detail: { id: style.id } }))
-            }
-          >
-            {style.name}
-          </button>
-        ))}
-        <span className="hero-tag-lab-hint">S cycle</span>
-      </div>
-      <div className="hero-tag-lab-row">
-        <span className="hero-tag-lab-label">Tags</span>
-        <button
-          type="button"
-          aria-current={auto ? "true" : undefined}
-          onClick={() =>
-            window.dispatchEvent(new CustomEvent("hero-tags:scene", { detail: { id: "auto" } }))
-          }
-        >
-          Auto
-        </button>
-        {HERO_TAG_SCENES.map((scene) => (
-          <button
-            key={scene.id}
-            type="button"
-            aria-current={!auto && activeId === scene.id ? "true" : undefined}
-            onClick={() =>
-              window.dispatchEvent(
-                new CustomEvent("hero-tags:scene", { detail: { id: scene.id } }),
-              )
-            }
-          >
-            {scene.key} · {scene.name}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="hero-tag-lab-replay"
-          onClick={() => window.dispatchEvent(new Event("hero-tags:replay"))}
-        >
-          ↻ Replay (R)
-        </button>
-      </div>
     </div>
   );
 }

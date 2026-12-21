@@ -513,9 +513,12 @@ a {
   /* The hero's flat card-cut (clipping seam) sits this far below 100svh,
      tucked below the first viewport so the tucked-under tapes — lifted
      over the cards' cut edge — are hidden until the page scrolls down.
+     --rail-tuck lifts both tilted strips far enough that their high and
+     low sides still cover the seam across the fan, hiding the hero
+     bottom instead of leaving it exposed above the ribbon.
      Border-box cancels this padding inside .hero-ref so the composition
      (fan included) still looks identical at load. */
-  --rail-tuck: 14px;
+  --rail-tuck: 32px;
   --hero-seam: calc(var(--rail-tuck) + 3vw);
   --hero-bg: #f6f1e7;
   --hero-fg: #171410;
@@ -2238,92 +2241,6 @@ a {
 
 :root[data-theme="dark"] .hero-tag {
   --tag-line: rgba(255, 253, 248, 0.82);
-}
-
-/* Dev-only scene + style picker (HeroTagLab; rendered only in dev or with
-   ?heroTagScene= / ?heroTagStyle= present, never in prerender/build). */
-.hero-tag-lab {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 80;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  max-width: min(calc(100vw - 32px), 860px);
-  padding: 5px;
-  border-radius: 16px;
-  background: rgba(23, 20, 16, 0.92);
-  color: #fffdf8;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(10px);
-}
-
-.hero-tag-lab-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
-.hero-tag-lab-row + .hero-tag-lab-row {
-  padding-top: 4px;
-  border-top: 1px solid rgba(255, 253, 248, 0.1);
-}
-
-.hero-tag-lab-hint {
-  padding-inline: 4px 6px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  opacity: 0.4;
-}
-
-.hero-tag-lab-label {
-  padding-inline: 8px 4px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.55;
-}
-
-.hero-tag-lab button {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font: inherit;
-  line-height: 1;
-  transition:
-    background-color 0.18s ease,
-    color 0.18s ease;
-}
-
-.hero-tag-lab button:hover {
-  background: rgba(255, 253, 248, 0.14);
-}
-
-.hero-tag-lab button[aria-current="true"] {
-  background: #d8f36a;
-  color: #171410;
-}
-
-.hero-tag-lab .hero-tag-lab-replay {
-  background: rgba(255, 253, 248, 0.12);
-}
-
-.hero-tag-lab .hero-tag-lab-replay:hover {
-  background: rgba(255, 253, 248, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
