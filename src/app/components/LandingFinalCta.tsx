@@ -180,9 +180,12 @@ export default function LandingFinalCta() {
 
             <h2
               id="final-cta-heading"
-              className="m-0 max-w-[8.4em] min-w-0 text-balance font-display text-[clamp(31px,3.35vw,48px)] leading-[1.02] font-extrabold tracking-[-0.038em] text-cta-banner-ink [grid-area:title]"
+              className="m-0 max-w-[8.4em] min-w-0 text-balance font-display text-[clamp(31px,3.35vw,48px)] leading-[1.02] font-bold tracking-[-0.038em] text-cta-banner-ink [grid-area:title]"
             >
-              Your first set takes a minute.
+              Your first set takes a{" "}
+              <em className="font-hero-editorial font-medium italic tracking-[-0.012em]">
+                minute.
+              </em>
             </h2>
 
             <div className="min-w-0 [grid-area:copy]">

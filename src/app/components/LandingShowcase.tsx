@@ -117,17 +117,22 @@ export default function LandingShowcase() {
     <section className="showcase" id="templates" aria-labelledby="showcase-heading">
       <div className="showcase-head landing-shell">
         <h2
-          className="showcase-title m-0 flex items-center justify-center gap-3 font-hero-serif text-[clamp(30px,3.2vw,46px)] leading-[1.07] font-semibold tracking-[-0.01em] text-show-fg font-stretch-100%"
+          className="showcase-title m-0 flex items-center justify-center gap-3 font-display text-[clamp(30px,3.2vw,46px)] leading-[1.07] font-bold tracking-[-0.01em] text-show-fg"
           id="showcase-heading"
           data-reveal
         >
           <StickerTile tone="yellow" size={44} tilt={-6} aria-hidden="true">
             <StickerGlyph name="poster" />
           </StickerTile>
-          Pick a template.
+          <span>
+            Pick a{" "}
+            <em className="font-hero-editorial font-medium italic tracking-[-0.012em]">
+              template.
+            </em>
+          </span>
         </h2>
         <p
-          className="showcase-sub mx-auto mt-5.5 max-w-215 font-hero-serif text-[clamp(17px,1.5vw,20px)] leading-[1.45] font-medium text-show-muted max-sm:text-[15px]"
+          className="showcase-sub mx-auto mt-5.5 max-w-215 font-hero-editorial text-[clamp(17px,1.5vw,20px)] leading-[1.45] font-medium text-show-muted max-sm:text-[15px]"
           data-reveal
         >
           Drop in your screenshots. Download the ZIP.
@@ -174,10 +179,10 @@ export default function LandingShowcase() {
                 <path d="M-10 52 L45 14 L100 52 L155 14 L210 52 L265 14" opacity="0.6" />
                 <path d="M-10 104 L45 66 L100 104 L155 66 L210 104 L265 66" opacity="0.35" />
               </svg>
-              <span className="relative font-hero-serif text-[76px] leading-none font-semibold tracking-[-0.01em]">
+              <span className="relative font-hero-editorial text-[76px] leading-none font-semibold tracking-[-0.01em]">
                 <span className="showcase-stat">{SHOWCASE_TEMPLATE_COUNT}</span>
               </span>
-              <span className="showcase-stat-copy relative mt-4 font-hero-serif text-[17px] leading-[1.38] font-medium text-[rgba(242,245,232,0.86)]">
+              <span className="showcase-stat-copy relative mt-4 font-hero-editorial text-[17px] leading-[1.38] font-medium text-[rgba(242,245,232,0.86)]">
                 templates for every kind of app — clean, bold, editorial and playful.
               </span>
               <span className={`${SHOWCASE_CTA} bg-white/10 text-[#eef3e4]`}>
@@ -194,7 +199,7 @@ export default function LandingShowcase() {
               <StickerTile tone="teal" size={46} tilt={-6} aria-hidden="true">
                 <ShieldCheck size={22} strokeWidth={2.2} aria-hidden="true" />
               </StickerTile>
-              <span className="showcase-short-text font-hero-serif text-xl leading-[1.2] font-semibold [&_span]:block [&_span]:whitespace-nowrap">
+              <span className="showcase-short-text font-hero-editorial text-xl leading-[1.2] font-semibold [&_span]:block [&_span]:whitespace-nowrap">
                 <span>Nothing leaves</span>
                 <span>this tab.</span>
               </span>
@@ -216,7 +221,7 @@ export default function LandingShowcase() {
               <span className="showcase-card-label relative font-[Inter,var(--font-sans)] text-[13.5px] font-semibold text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.45)]">
                 In the builder
               </span>
-              <span className="showcase-card-title relative mt-auto font-hero-serif text-[25px] leading-[1.14] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.40)]">
+              <span className="showcase-card-title relative mt-auto font-hero-editorial text-[25px] leading-[1.14] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.40)]">
                 <span className="block">Add your shots.</span>
               </span>
             </Link>
@@ -228,7 +233,7 @@ export default function LandingShowcase() {
               href="#sizes"
               className={`${SHOWCASE_CARD} showcase-card-center flex h-52.5 flex-col rounded-3xl bg-[#d5ded9] p-[24px_18px_14px] text-center text-[#1b1d18]`}
             >
-              <span className="showcase-center-title mt-3.5 font-hero-serif text-[27px] leading-[1.18] font-semibold [&_span]:block">
+              <span className="showcase-center-title mt-3.5 font-hero-editorial text-[27px] leading-[1.18] font-semibold [&_span]:block">
                 <span>All store sizes</span>
                 <span>in one ZIP</span>
               </span>
@@ -259,7 +264,7 @@ export default function LandingShowcase() {
                 Template · Masthead
               </span>
               <span
-                className="showcase-aa mt-2.5 font-hero-serif text-[58px] leading-none font-semibold tracking-[-0.01em] text-[#f5efe4]"
+                className="showcase-aa mt-2.5 font-hero-editorial text-[58px] leading-none font-semibold tracking-[-0.01em] text-[#f5efe4]"
                 aria-hidden="true"
               >
                 A<em className="text-[#d8f36a] italic">a</em>
@@ -281,7 +286,7 @@ export default function LandingShowcase() {
                   <i>1024×500</i>
                 </span>
               </span>
-              <span className="showcase-card-title relative mt-auto pt-3 font-hero-serif text-[23px] leading-[1.14] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.40)]">
+              <span className="showcase-card-title relative mt-auto pt-3 font-hero-editorial text-[23px] leading-[1.14] font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.40)]">
                 <span className="block">Big headlines that</span>
                 <span className="block">make your app</span>
                 <span className="block">stand out.</span>
@@ -292,7 +297,7 @@ export default function LandingShowcase() {
           {/* Column 5 — abstract sheet fan over the help card. */}
           <div className="showcase-col flex h-full flex-col justify-end gap-2 max-[1100px]:h-auto max-[1100px]:flex-[0_0_245px] max-[1100px]:snap-start">
             <a
-              href="#good-to-know"
+              href="#faq"
               className={`${SHOWCASE_CARD} showcase-card-fan tab-right-lime flex h-87.5 flex-col bg-[linear-gradient(160deg,#d8f79e_0%,#c9ef8d_55%,#b9e574_100%)] p-[18px_16px_16px] text-left text-[#17300f]`}
               title="Free forever — see what's included"
             >
@@ -307,7 +312,7 @@ export default function LandingShowcase() {
                 <path d="M0 196 C70 170 150 222 245 188 L245 226 C150 260 70 208 0 234 Z" fill="rgba(255,255,255,0.28)" />
                 <path d="M0 268 C70 242 150 294 245 260 L245 298 C150 332 70 280 0 306 Z" fill="rgba(110,165,35,0.20)" />
               </svg>
-              <span className="showcase-lime-title relative z-2 px-2 pt-1 font-hero-serif text-[27px] leading-[1.15] font-semibold text-[#17300f]">
+              <span className="showcase-lime-title relative z-2 px-2 pt-1 font-hero-editorial text-[27px] leading-[1.15] font-semibold text-[#17300f]">
                 Free forever.
               </span>
               <SheetFan />
@@ -328,7 +333,7 @@ export default function LandingShowcase() {
               <StickerTile tone="pink" size={46} tilt={6} aria-hidden="true">
                 <Heart size={22} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
               </StickerTile>
-              <span className="showcase-short-text font-hero-serif text-xl leading-[1.2] font-semibold [&_span]:block [&_span]:whitespace-nowrap">
+              <span className="showcase-short-text font-hero-editorial text-xl leading-[1.2] font-semibold [&_span]:block [&_span]:whitespace-nowrap">
                 <span>Help when you</span>
                 <span>need it.</span>
               </span>

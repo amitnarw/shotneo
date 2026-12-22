@@ -20,17 +20,15 @@ import {
   Sun,
 } from "lucide-react";
 import { Link } from "react-router";
+import LandingFaq from "./components/LandingFaq";
+import LandingFeatures from "./components/LandingFeatures";
 import LandingFinalCta from "./components/LandingFinalCta";
 import LandingFooter from "./components/LandingFooter";
 import LandingHero from "./components/LandingHero";
+import LandingHowItWorks from "./components/LandingHowItWorks";
 import LandingScaling from "./components/LandingScaling";
 import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
 import LandingTransform from "./components/LandingTransform";
-import {
-  STICKER_TONES,
-  StickerGlyph,
-  StickerTile,
-} from "./components/Sticker";
 
 export const THEME_KEY = "shotneo.ui.theme";
 
@@ -311,48 +309,6 @@ function ThemeToggle() {
   );
 }
 
-const PROOF: Array<[string, string]> = [
-  [
-    "Free, with no account and no watermark",
-    "No account needed, no watermark, and no limit on exports. It renders on your device, so there's no server cost to charge you for.",
-  ],
-  [
-    "Your screenshots never leave this tab",
-    "Your images are opened and drawn right here. Close the tab and they're gone. Nothing is stored anywhere else.",
-  ],
-  [
-    "Exact pixels, no alpha channel",
-    "Apple quietly rejects PNGs with transparency. We check every file before saving the ZIP, and the README says which folder goes in which slot.",
-  ],
-  [
-    "Specs checked December 2026",
-    "We checked these sizes against Apple's and Google's help pages in December 2026. The size checker covers the full list if you want to check your own files.",
-  ],
-];
-
-const FAQ: Array<[string, string]> = [
-  [
-    "Which sizes do I get?",
-    "The default ZIP has iPhone medium (required: 1179×2556 or 1206×2622) and iPhone large (optional: 1320×2868) for the App Store. For Google Play you get 1080×1920 screenshots and the 1024×500 feature graphic. Every PNG is the exact size, with no transparency. The README in the ZIP says which folder goes where. The checker covers the rest of Apple's list too, including landscape, iPad sizes, and iPhone Duo.",
-  ],
-  [
-    "Is it really free?",
-    "Yes. There is no account needed, no watermark and no export limit. Rendering happens on your device, so there is no server cost to pass on to you.",
-  ],
-  [
-    "Are my screenshots uploaded anywhere?",
-    "No. Your images stay in this browser tab and never leave it. If you use the optional AI headline button in dev builds, only text summaries are sent. Never images.",
-  ],
-  [
-    "Does it work for iPad, tablets or Mac?",
-    "Not yet. The builder only does iPhone and Android phone screenshots. The checker already handles iPad, tablet, and desktop sizes, and exports for those are next.",
-  ],
-  [
-    "How do I publish the result?",
-    "Download the ZIP and upload each folder to the matching slot in App Store Connect or Play Console. The README.txt inside the ZIP names every folder.",
-  ],
-];
-
 /** App Store mark. Lucide has no brand logo (its `Apple` is a fruit
  *  outline), so the filled apple silhouette is drawn inline; it inherits
  *  the rail colour via currentColor in both themes. */
@@ -404,11 +360,8 @@ const ICON_RAIL: Array<{ label: string; icon: ReactNode }> = [
  *  the -50% loop never shows an empty stretch. */
 const ICON_RAIL_REPEATS = 3;
 
-/** Shared landing section heading + lede recipes. Kept as complete class
- *  strings so Tailwind scans every variant and the call sites stay readable. */
-const LANDING_H2 =
-  "m-0 mb-2.5 text-[44px] leading-[1.05] font-[820] tracking-[-0.015em] font-stretch-110% text-balance max-[900px]:text-[30px]";
-const LANDING_LEDE = "m-0 mb-9.5 max-w-[54ch] text-[17px] leading-[1.55]";
+/** Landing nav recipes. Kept as complete class strings so Tailwind scans every
+ *  variant and the call sites stay readable. */
 const LANDING_NAV_LINK =
   "inline-flex min-h-10 items-center rounded-full px-4 text-[14px] font-semibold whitespace-nowrap text-hero-pill-fg no-underline transition-colors duration-200 hover:bg-hero-pill-hover hover:text-hero-pill-hover-fg max-[760px]:text-sm";
 const LANDING_NAV_LINK_ACTIVE =
@@ -832,7 +785,7 @@ export default function LandingScreen() {
                 {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
                   ICON_RAIL.map((item) => (
                     <span
-                      className="rail-word inline-flex items-center font-mono text-[12.5px] font-medium whitespace-nowrap uppercase tracking-[0.14em] max-sm:text-[11px]"
+                      className="rail-word inline-flex items-center font-display text-[12.5px] font-medium whitespace-nowrap uppercase tracking-[0.14em] max-sm:text-[11px]"
                       key={`${seq}-${item.label}`}
                     >
                       {item.label}
@@ -854,7 +807,7 @@ export default function LandingScreen() {
                 {Array.from({ length: ICON_RAIL_REPEATS }).flatMap((_, seq) =>
                   ICON_RAIL.map((item, index) => (
                     <span
-                      className="icon-rail-item inline-flex items-center gap-2.5 font-mono text-sm font-semibold whitespace-nowrap uppercase tracking-wider max-sm:text-xs"
+                      className="icon-rail-item inline-flex items-center gap-2.5 font-display text-sm font-semibold whitespace-nowrap uppercase tracking-wider max-sm:text-xs"
                       key={`${seq}-${item.label}`}
                     >
                       <span
@@ -885,78 +838,21 @@ export default function LandingScreen() {
           reference). */}
       <LandingShowcase />
 
-      {/* "Sizes in the ZIP" proof bento: the "Scaling Successful Companies"
-          reference layout carrying the size data. Full-bleed band; exposes
-          both id="sizes" and the #how-it-works compatibility anchor. */}
+      {/* Builder features: visual bento for what the builder lets you change. */}
+      <LandingFeatures />
+
+      {/* "Sizes in the ZIP" bento: the "Scaling Successful Companies"
+          reference layout carrying the size data, on its own #sizes anchor. */}
       <LandingScaling />
 
-      <div className="landing-shell">
-        <section className="section-pad" id="good-to-know" aria-labelledby="proof-heading">
-          <h2
-            className={`${LANDING_H2} flex items-center gap-3`}
-            id="proof-heading"
-            data-reveal
-          >
-            <StickerTile tone="teal" size={40} tilt={-6} aria-hidden="true">
-              <StickerGlyph name="poster" />
-            </StickerTile>
-            Good to know
-          </h2>
-          <p className={`${LANDING_LEDE} text-muted`} data-reveal>What it does, and what it doesn't.</p>
-          <ul className="proof-rows m-0 list-none border-b border-line p-0" data-reveal-group>
-            {PROOF.map(([title, body], index) => (
-              <li
-                key={title}
-                className="grid grid-cols-[1fr_1.4fr] items-start gap-7 border-t border-line py-5 max-[900px]:grid-cols-1 max-[900px]:gap-1"
-              >
-                <strong className="flex items-start gap-3 text-[17px]">
-                  <StickerTile
-                    tone={STICKER_TONES[index % STICKER_TONES.length]}
-                    size={28}
-                    tilt={index % 2 === 0 ? -5 : 4}
-                    className="mt-0.5"
-                    aria-hidden="true"
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </StickerTile>
-                  <span>{title}</span>
-                </strong>
-                <span className="text-[15px] leading-[1.55] text-muted">{body}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* How it works: the three manual steps, owning the #how-it-works anchor
+          that the showcase button and footer links point at. */}
+      <LandingHowItWorks />
 
-        <section className="section-pad" id="faq" aria-labelledby="faq-heading">
-          <h2
-            className={`${LANDING_H2} flex items-center gap-3`}
-            id="faq-heading"
-            data-reveal
-          >
-            <StickerTile tone="violet" size={40} tilt={6} aria-hidden="true">
-              <StickerGlyph name="spark" />
-            </StickerTile>
-            Questions
-          </h2>
-          <p className={`${LANDING_LEDE} text-muted`} data-reveal>Short answers, no fine print.</p>
-          <div className="landing-faq2 border-b border-line" data-reveal-group>
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group border-t border-line">
-                <summary className="flex min-h-13.5 cursor-pointer list-none items-center gap-3 py-1.5 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
-                  {q}
-                  <span
-                    className="faq-arrow ml-auto grid size-7 shrink-0 place-items-center rounded-[9px] bg-(--sticker-yellow) text-[13px] leading-none text-ink shadow-[0_3px_0_var(--sticker-yellow-lip)] transition-transform duration-150 group-open:rotate-180"
-                    aria-hidden="true"
-                  >
-                    ▾
-                  </span>
-                </summary>
-                <p className="m-0 mb-5 max-w-[64ch] text-[15px] leading-[1.6] text-muted group-open:animate-[faq-open_0.35s_ease_both]">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </div>
+      {/* FAQ: full-bleed soft band with the centred "Questions? Look here."
+          title, category pill tabs and accordion cards. All five answers
+          stay verbatim in the DOM to match the FAQPage JSON-LD. */}
+      <LandingFaq />
 
       {/* Closing CTA: acid-lime scalloped banner with avatar + copy on the
           left and two floating app-icon tiles on the right. */}

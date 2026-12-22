@@ -15,8 +15,6 @@
 @theme inline {
   --font-display: "Inter", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-hand: "Caveat", "Segoe Script", cursive;
-  --font-brand: "Fredoka", var(--font-sans);
   --color-ink: #171410;
   --color-night: #0a0a0b;
   --color-brand: var(--accent);
@@ -47,7 +45,6 @@
 
   /* Landing hero (LandingHero.tsx): semantic tokens over the --hero-*
      light/dark values declared on .landing in styles.css. */
-  --font-hero-serif: "Fraunces", Georgia, "Times New Roman", serif;
   --font-hero-editorial: "Newsreader", Georgia, "Times New Roman", serif;
   --color-hero-bg: var(--hero-bg);
   --color-hero-fg: var(--hero-fg);

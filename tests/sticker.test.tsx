@@ -80,9 +80,11 @@ describe("sticker tiles rolled across the site", () => {
     expect(html).toContain("sticker-btn");
     expect(html).toContain("sticker-tile");
     // Section headings carry decorative tile markers.
-    expect(html).toMatch(/Good to know/);
-    expect(html).toMatch(/Sizes in the ZIP/);
-    expect(html).toMatch(/Pick a template\./);
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(text).toMatch(/How it works/);
+    expect(text).toMatch(/Make it yours\./);
+    expect(text).toMatch(/Sizes in the ZIP/);
+    expect(text).toMatch(/Pick a template\./);
     // Showcase, sizes and final CTA all use the shared button recipe.
     expect(html).toContain("Make Play screenshots");
     expect(html).toContain("Make a set");

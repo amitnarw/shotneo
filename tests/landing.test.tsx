@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import LandingScreen, {
@@ -11,6 +11,17 @@ import LandingScreen, {
   launchSpiralScale,
   launchWhirlOffset,
 } from "../src/app/LandingScreen";
+import {
+  FEATURE_VISUALS,
+  LANDING_FEATURES,
+  LANDING_FEATURE_COUNTS,
+} from "../src/app/components/LandingFeatures";
+import {
+  HOW_IT_WORKS_STEPS,
+  SAMPLE_SET_KEY,
+  STEP_VISUALS,
+  markSampleSet,
+} from "../src/app/components/LandingHowItWorks";
 import { SHOWCASE_TEMPLATE_COUNT } from "../src/app/components/LandingShowcase";
 import { HERO_TAG_SCENES, HERO_TAG_STYLES } from "../src/app/components/HeroTags";
 import {
@@ -24,6 +35,8 @@ import {
   transformSplitPercent,
   transformWrapU,
 } from "../src/app/components/LandingTransform";
+import { PRESETS } from "../src/core/render/backgrounds/index";
+import { PAIRINGS } from "../src/core/render/fonts/catalog";
 import { TEMPLATES } from "../src/core/templates/registry";
 
 /**
@@ -147,7 +160,7 @@ describe("landing screen", () => {
     for (const style of HERO_TAG_STYLES) {
       expect(css).toContain(`.hero-tag-layer[data-style="${style.id}"] .hero-tag-pill`);
     }
-    expect(css).toContain(".hero-tag-chip .hero-tag-glyph {\n  display: none !important;");
+    expect(css).toMatch(/\.hero-tag-chip \.hero-tag-glyph \{\s+display: none !important;/);
     expect(css).toContain('.hero-tag-layer[data-style="marker"] .hero-tag[data-tone="raw"]');
     expect(css).toContain("--tag-face: #0b766c;");
     expect(css).toContain("color: #fffdf8;");
@@ -198,10 +211,10 @@ describe("landing screen", () => {
 
   it("renders the Sizes in the ZIP bento with no signup language", () => {
     // The scaling reference layout now carries only the sizes section data.
-    expect(html).toContain('id="how-it-works"');
     expect(html).toContain('id="sizes"');
-    expect(html).toContain("Sizes in the ZIP");
-    expect(html.match(/Sizes in the ZIP/g)).toHaveLength(1);
+    const sizesText = html.replace(/<[^>]+>/g, "");
+    expect(sizesText).toContain("Sizes in the ZIP");
+    expect(sizesText.match(/Sizes in the ZIP/g)).toHaveLength(1);
     expect(html).toContain('id="sizes-heading"');
     expect(html).toContain('aria-labelledby="sizes-heading"');
     expect(html).not.toContain("sizes-band");
@@ -245,7 +258,7 @@ describe("landing screen", () => {
     expect(html).toContain("1206×2622");
     // Check grouping inside the bento itself: earlier sections also mention
     // dimensions in showcase art, so ordering must be scoped to #sizes.
-    const bento = html.slice(html.indexOf('id="sizes"'), html.indexOf('id="good-to-know"'));
+    const bento = html.slice(html.indexOf('id="sizes"'), html.indexOf('id="how-it-works"'));
     expect(bento).toContain("iPhone medium · required");
     expect(bento).toContain("iPhone large · optional");
     expect(bento).toContain("1320×2868");
@@ -329,8 +342,13 @@ describe("landing screen", () => {
     }
     expect(html).toContain('id="raw-to-play"');
     expect(html).toMatch(/From raw screenshots/);
-    expect(html).toMatch(/to Play Store ready\./);
-    expect(html).not.toContain("<em>Play Store</em>");
+    expect(html).toContain(
+      'font-display text-[min(5.6vw,6.6vh)] font-bold',
+    );
+    expect(html).toContain(
+      '<em class="font-hero-editorial font-medium italic tracking-[-0.012em]">Play Store</em>',
+    );
+    expect(html).toMatch(/to\s*<em[^>]*>Play Store<\/em>\s*ready\./);
     expect(html).toContain("Make Play screenshots");
     // The three feature columns under the fan are gone (owner call).
     for (const title of ["Raw shots in", "Store design, applied", "Sized for Google Play"]) {
@@ -361,13 +379,14 @@ describe("landing screen", () => {
 
   it("aligns every requested landing section to the shared shell", () => {
     // The hero fan, the Sizes bento, the showcase head, raw-to-Play copy,
-    // the shared Good to know + Questions wrapper, the final CTA, the launch
-    // band and the footer.
+    // builder features, how it works, the full-bleed FAQ band, the final CTA,
+    // the launch band and the footer.
     const shells = html.match(/class="[^"]*landing-shell[^"]*"/g) ?? [];
-    expect(shells).toHaveLength(8);
+    expect(shells).toHaveLength(10);
     expect(html).toContain('class="hero-fan landing-shell');
     expect(html).toContain('class="landing-shell relative z-3 text-center"');
-    expect(html).toContain('class="landing-shell"><section class="section-pad" id="good-to-know"');
+    expect(html).toContain('id="features"');
+    expect(html).toContain('id="how-it-works"');
   });
 
   it("themes the raw-to-Play band for light and dark", () => {
@@ -589,7 +608,7 @@ describe("landing screen", () => {
   });
 
   it("showcases the template library in the second section", () => {
-    expect(html).toMatch(/Pick a template\./);
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Pick a template.");
     expect(html).toMatch(/Drop in your screenshots\. Download the ZIP\./);
     expect(html).toContain('href="#how-it-works"');
     // The green stat card advertises the real template count.
@@ -601,7 +620,7 @@ describe("landing screen", () => {
     expect(html).toMatch(/this tab\./);
     // Shape card (Air) and data card (Masthead): copy, shapes and data only.
     expect(html).toMatch(/In the builder/);
-    expect(html).toMatch(/Pick a template\./);
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Pick a template.");
     expect(html).toMatch(/Add your shots\./);
     expect(html).toMatch(/Template · Masthead/);
     expect(html).toMatch(/Big headlines that/);
@@ -614,7 +633,7 @@ describe("landing screen", () => {
     // The mosaic itself contains no <img> at all (hero fan is outside it).
     const showcaseHtml = html.slice(
       html.indexOf('class="showcase"'),
-      html.indexOf('id="how-it-works"'),
+      html.indexOf('id="features"'),
     );
     expect(showcaseHtml.length).toBeGreaterThan(0);
     expect(showcaseHtml).not.toContain("<img");
@@ -627,12 +646,141 @@ describe("landing screen", () => {
     expect(showcaseHtml).toContain("showcase-sheet-fan");
     expect(html).toMatch(/Free forever\./);
     expect(html).toMatch(/See what.{0,6}s included/);
-    expect(html).toContain('href="#good-to-know"');
-    expect(html).toContain('id="good-to-know"');
-    // Right-hand short card links to the FAQ.
+    // Lime card and right-hand short card both open the FAQ.
+    expect(showcaseHtml).toMatch(/href="#faq"[^>]*showcase-card-fan/);
+    expect(showcaseHtml.match(/href="#faq"/g)).toHaveLength(2);
     expect(html).toMatch(/Help when you/);
     expect(html).toMatch(/need it\./);
-    expect(html).toContain('href="#faq"');
+    expect(html).not.toContain("good-to-know");
+  });
+
+  it("replaces Good to know with How it works and orders the sections", () => {
+    expect(html).not.toMatch(/Good to know/);
+    expect(html.match(/id="how-it-works"/g)).toHaveLength(1);
+    expect(html.match(/id="features"/g)).toHaveLength(1);
+    const markers = [
+      'id="raw-to-play"',
+      'id="templates"',
+      'id="features"',
+      'id="sizes"',
+      'id="how-it-works"',
+      'id="faq"',
+      'id="final-cta-heading"',
+    ];
+    const positions = markers.map((marker) => html.indexOf(marker));
+    for (const position of positions) expect(position).toBeGreaterThan(-1);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("renders the Builder features bento with counts pinned to real registries", () => {
+    const featuresStart = html.indexOf('id="features"');
+    const featuresHtml = html.slice(
+      html.lastIndexOf("<section", featuresStart),
+      html.lastIndexOf("<section", html.indexOf('id="sizes"')),
+    );
+    expect(featuresHtml.length).toBeGreaterThan(0);
+    expect(featuresHtml).toContain('aria-labelledby="features-heading"');
+    const text = featuresHtml
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(text).toContain("Make it yours.");
+    expect(text).toContain("Change the background, words, colours or logo.");
+    expect(LANDING_FEATURES).toHaveLength(4);
+    for (const feature of LANDING_FEATURES) {
+      expect(featuresHtml).toContain(`data-feature="${feature.id}"`);
+      expect(text).toContain(feature.title);
+      expect(text).toContain(feature.body);
+    }
+    expect(Object.keys(FEATURE_VISUALS)).toEqual(LANDING_FEATURES.map((f) => f.id));
+    // Counts shown in the copy must match the shipped registries.
+    expect(LANDING_FEATURE_COUNTS.backgrounds).toBe(PRESETS.length);
+    expect(LANDING_FEATURE_COUNTS.fontPairings).toBe(PAIRINGS.length);
+    expect(text).toContain(`${PRESETS.length} backgrounds`);
+    expect(text).toContain(`${PAIRINGS.length} font pairings`);
+    expect(LANDING_FEATURES.find((f) => f.id === "panels")?.body).toMatch(
+      /statement, feature, stat, proof, compare or call to action/,
+    );
+    // The bento is built from CSS/SVG, type and named tokens only.
+    expect(featuresHtml).not.toContain("<img");
+    expect(featuresHtml).not.toContain("data:");
+    expect(featuresHtml).not.toMatch(/auto.?capture|ADB|cloud|APK/i);
+  });
+
+  it("renders How it works with three steps and the sample-set entry", () => {
+    const howStart = html.indexOf('id="how-it-works"');
+    const howHtml = html.slice(
+      html.lastIndexOf("<section", howStart),
+      html.lastIndexOf("<section", html.indexOf('id="faq"')),
+    );
+    expect(howHtml.length).toBeGreaterThan(0);
+    expect(howHtml).toContain('aria-labelledby="how-it-works-heading"');
+    const text = howHtml
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(text).toContain("How it works");
+    expect(text).toContain("Add your screenshots, pick a look, download the ZIP.");
+    expect(HOW_IT_WORKS_STEPS).toHaveLength(3);
+    for (const step of HOW_IT_WORKS_STEPS) {
+      expect(howHtml).toContain(`data-step="${step.id}"`);
+      expect(text).toContain(step.title);
+      expect(text).toContain(step.body);
+    }
+    expect(Object.keys(STEP_VISUALS)).toEqual(HOW_IT_WORKS_STEPS.map((s) => s.id));
+    // Template count in the copy stays pinned to the registry.
+    expect(SHOWCASE_TEMPLATE_COUNT).toBe(TEMPLATES.length);
+    expect(text).toContain(`${TEMPLATES.length} templates`);
+    // Existing raw/play renders are reused for the step illustrations.
+    for (const file of [
+      "raw-today.webp",
+      "raw-goals.webp",
+      "play-pop-01.webp",
+      "play-bold-01.webp",
+      "play-tint-01.webp",
+    ]) {
+      expect(howHtml).toContain(`/landing/transform/${file}`);
+    }
+    expect(howHtml).toContain("1179×2556");
+    expect(howHtml).toContain("1320×2868");
+    expect(howHtml).toContain("1080×1920");
+    expect(howHtml).toContain("1024×500");
+    expect(howHtml).toContain("README.txt");
+    expect(howHtml).not.toContain("data:");
+    // Primary CTA and the sample-set entry both open the builder.
+    expect(howHtml).toMatch(/href="\/build"[^>]*>Make a set/);
+    expect(howHtml).toMatch(/href="\/build"[^>]*>Try the sample set/);
+    expect(SAMPLE_SET_KEY).toBe("shotneo.ui.samples");
+    expect(readFileSync("src/app/components/LandingHowItWorks.tsx", "utf-8")).toContain(
+      'to="/build"',
+    );
+  });
+
+  it("marks the sample set before sending the visitor to the builder", () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("window", { localStorage: { setItem } });
+    try {
+      markSampleSet();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(setItem).toHaveBeenCalledWith("shotneo.ui.samples", "1");
+
+    // Blocked storage must not throw or stop the link navigating.
+    vi.stubGlobal("window", {
+      localStorage: {
+        setItem: () => {
+          throw new Error("storage blocked");
+        },
+      },
+    });
+    try {
+      expect(() => markSampleSet()).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("renders the launch band above the footer with a spiral whirl", () => {
@@ -771,6 +919,26 @@ describe("landing screen", () => {
     expect(html).toContain("1080×1920");
     expect(html).toMatch(/Which sizes do I get\?/);
     expect(html).toMatch(/Are my screenshots uploaded anywhere\?/);
+  });
+
+  it("renders the redesigned FAQ with four category tabs and all answers", () => {
+    const faqHtml = html.slice(
+      html.indexOf('id="faq"'),
+      html.indexOf('id="final-cta-heading"'),
+    );
+    expect(faqHtml).toContain('role="tablist"');
+    expect(faqHtml).toContain("Questions? Look here.");
+    expect(faqHtml).toContain("faq-title-outline");
+    for (const label of ["General", "Privacy", "Sizes", "Publishing"]) {
+      expect(faqHtml).toContain(`>${label}</button>`);
+    }
+    expect(faqHtml.match(/role="tab"/g)).toHaveLength(4);
+    expect(faqHtml.match(/role="tabpanel"/g)).toHaveLength(4);
+    expect(faqHtml.match(/<details /g)).toHaveLength(5);
+    // Each answer collapses inside the same card as its question.
+    expect(faqHtml.match(/class="faq-answer-clip"/g)).toHaveLength(5);
+    expect(faqHtml).toContain('name="faq-general" open=""');
+    expect(faqHtml).toContain('id="faq-panel-privacy" role="tabpanel" aria-labelledby="faq-tab-privacy" hidden=""');
   });
 });
 

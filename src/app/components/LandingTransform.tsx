@@ -512,13 +512,17 @@ export default function LandingTransform() {
     >
       <div className="landing-shell relative z-3 text-center">
         <h2
-          className="m-0 text-[min(5.6vw,6.6vh)] font-light leading-[1.05] tracking-tight text-(--tf-fg) text-balance max-[760px]:text-[min(7.6vw,5.8vh)] max-[760px]:leading-[1.08]"
+          className="m-0 font-display text-[min(5.6vw,6.6vh)] font-bold leading-[1.05] tracking-tight text-(--tf-fg) text-balance max-[760px]:text-[min(7.6vw,5.8vh)] max-[760px]:leading-[1.08]"
           id="transform-heading"
           data-reveal
         >
           <span className="block">From raw screenshots</span>
           <span className="block">
-            to Play Store ready.
+            to{" "}
+            <em className="font-hero-editorial font-medium italic tracking-[-0.012em]">
+              Play Store
+            </em>{" "}
+            ready.
             <StickerTile
               tone="yellow"
               size={38}

@@ -16,8 +16,8 @@
  * --scaling-* theme tokens (exposed as --color-scaling-* in tailwind.css),
  * the mask/gradient decorations, the hidden scrollbars and the shared
  * .landing-shell content column remain hand-written in styles.css.
- * The section carries id="sizes" for the nav/showcase links and an inner
- * id="how-it-works" anchor so existing showcase/footer links keep working.
+ * The section carries id="sizes" for the nav/showcase links; the
+ * #how-it-works anchor lives on LandingHowItWorks below it.
  */
 
 import { ArrowUpRight } from "lucide-react";
@@ -47,16 +47,21 @@ export default function LandingScaling() {
       id="sizes"
       aria-labelledby="sizes-heading"
     >
-      <div className="landing-shell scroll-mt-20" id="how-it-works">
+      <div className="landing-shell">
         <h2
-          className="m-0 mb-12 flex items-center gap-3 text-[clamp(28px,4vw,40px)] font-medium leading-[1.15] tracking-[-0.02em] text-scaling-fg max-sm:mb-8"
+          className="m-0 mb-12 flex items-center gap-3 text-[clamp(28px,4vw,40px)] font-bold leading-[1.15] tracking-[-0.02em] text-scaling-fg max-sm:mb-8"
           id="sizes-heading"
           data-reveal
         >
           <StickerTile tone="violet" size={40} tilt={-6} aria-hidden="true">
             <StickerGlyph name="dots" />
           </StickerTile>
-          Sizes in the ZIP
+          <span>
+            Sizes in the{" "}
+            <em className="font-hero-editorial font-medium italic tracking-[-0.012em]">
+              ZIP
+            </em>
+          </span>
         </h2>
 
         <div
@@ -161,7 +166,7 @@ export default function LandingScaling() {
             <p className="m-0 min-w-0 flex-1 pl-2.5 text-[13.5px] font-medium whitespace-nowrap text-scaling-fg max-[340px]:pl-2 max-[340px]:text-[12px]">
               iPhone large · optional
             </p>
-            <p className="m-0 shrink-0 pl-2 font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap text-scaling-fg max-[340px]:pl-1.5 max-[340px]:text-[11.5px]">
+            <p className="m-0 shrink-0 pl-2 font-display text-[13px] font-semibold tabular-nums whitespace-nowrap text-scaling-fg max-[340px]:pl-1.5 max-[340px]:text-[11.5px]">
               1320×2868
             </p>
           </article>
@@ -183,7 +188,7 @@ export default function LandingScaling() {
               iPad, tablet, and desktop sets are coming soon. The checker already handles those
               sizes.
             </p>
-            <p className="relative mt-auto mb-0 inline-flex w-fit items-center self-start rounded-full border border-scaling-line bg-scaling-chip px-3 py-1.25 font-mono text-[11.5px] font-semibold whitespace-nowrap text-scaling-chip-fg shadow-[0_1px_4px_rgba(23,20,16,0.1)]">
+            <p className="relative mt-auto mb-0 inline-flex w-fit items-center self-start rounded-full border border-scaling-line bg-scaling-chip px-3 py-1.25 font-display text-[11.5px] font-semibold whitespace-nowrap text-scaling-chip-fg shadow-[0_1px_4px_rgba(23,20,16,0.1)]">
               Specs checked December 2026
             </p>
           </article>
@@ -219,7 +224,7 @@ export default function LandingScaling() {
                 </span>
                 <span className={PLAY_SPEC_TEXT}>
                   <span className="text-[13px] font-medium whitespace-nowrap">Android phone</span>
-                  <span className="font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap">
+                  <span className="font-display text-[13px] font-semibold tabular-nums whitespace-nowrap">
                     1080×1920
                   </span>
                 </span>
@@ -251,7 +256,7 @@ export default function LandingScaling() {
                 </span>
                 <span className={PLAY_SPEC_TEXT}>
                   <span className="text-[13px] font-medium whitespace-nowrap">Feature graphic</span>
-                  <span className="font-mono text-[13px] font-semibold tabular-nums whitespace-nowrap">
+                  <span className="font-display text-[13px] font-semibold tabular-nums whitespace-nowrap">
                     1024×500
                   </span>
                 </span>

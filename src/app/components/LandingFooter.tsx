@@ -163,7 +163,7 @@ export default function LandingFooter() {
             />
             <p className="lf-brand-row relative z-1 m-0 flex items-center gap-[0.9cqw] max-[900px]:gap-2.25">
               <XMark className="lf-brand-mark h-[2.97cqw] w-[2.97cqw] flex-none text-white max-[900px]:h-7.5 max-[900px]:w-7.5" />
-              <span className="lf-word font-brand text-[3.06cqw] leading-none font-semibold tracking-[-0.015em] max-[900px]:text-[31px]">
+              <span className="lf-word font-display text-[3.06cqw] leading-none font-semibold tracking-[-0.015em] max-[900px]:text-[31px]">
                 {BRAND.name}
                 {BRAND.wordmarkSuffix && (
                   <span className="lf-word-dot text-tape" aria-hidden="true">
@@ -179,7 +179,7 @@ export default function LandingFooter() {
                 <span className="text-[rgba(174,205,246,0.85)]">{BRAND.taglineLine2}</span>
               </p>
               <div className="lf-stay flex flex-wrap items-center justify-between gap-[0.8cqw_1cqw] max-[900px]:gap-[8px_10px]">
-                <span className="lf-stay-script inline-block font-hand text-[1.98cqw] leading-none font-normal -rotate-3 max-[900px]:text-[20px]">{BRAND.stayInTouch}</span>
+                <span className="lf-stay-script inline-block font-hero-editorial italic font-medium text-[1.98cqw] leading-none -rotate-3 max-[900px]:text-[20px]">{BRAND.stayInTouch}</span>
                 <span className="lf-socials inline-flex gap-[0.6cqw] max-[900px]:gap-1.5">
                   {SOCIALS.map((social) => (
                     <a
@@ -205,12 +205,12 @@ export default function LandingFooter() {
               aria-hidden="true"
             >
               <BadgeX />
-              <span className="lf-badge-caption absolute -right-1 bottom-[-2.87cqw] font-hand text-[1.55cqw] font-normal whitespace-nowrap text-[#b5b0a4] -rotate-3 max-[900px]:-bottom-6.5 max-[900px]:text-[15px] max-[560px]:hidden">{BRAND.badgeCaption}</span>
+              <span className="lf-badge-caption absolute -right-1 bottom-[-2.87cqw] font-hero-editorial italic font-medium text-[1.55cqw] whitespace-nowrap text-[#b5b0a4] -rotate-3 max-[900px]:-bottom-6.5 max-[900px]:text-[15px] max-[560px]:hidden">{BRAND.badgeCaption}</span>
             </span>
 
             <div className="lf-cols flex flex-wrap gap-[1.19cqw_6.52cqw] max-[900px]:gap-[12px_66px] max-[560px]:gap-[12px_44px]">
               <nav aria-label="Footer">
-                <h3 className="lf-col-title m-0 mb-[0.1cqw] origin-left font-hand text-[1.7cqw] leading-[0.9] font-normal text-[#a8a294] -rotate-2 max-[900px]:mb-px max-[900px]:text-[18px]">{COLUMN_TITLES.nav}</h3>
+                <h3 className="lf-col-title m-0 mb-[0.1cqw] origin-left font-hero-editorial italic font-medium text-[1.7cqw] leading-[0.9] text-[#a8a294] -rotate-2 max-[900px]:mb-px max-[900px]:text-[18px]">{COLUMN_TITLES.nav}</h3>
                 <ul className="m-0 flex list-none flex-col gap-0 p-0 leading-[1.15]">
                   {NAV_LINKS.map((link) =>
                     link.href.startsWith("/") ? (
@@ -232,7 +232,7 @@ export default function LandingFooter() {
                 </ul>
               </nav>
               <nav aria-label="Company">
-                <h3 className="lf-col-title m-0 mb-[0.1cqw] origin-left font-hand text-[1.7cqw] leading-[0.9] font-normal text-[#a8a294] -rotate-2 max-[900px]:mb-px max-[900px]:text-[18px]">{COLUMN_TITLES.company}</h3>
+                <h3 className="lf-col-title m-0 mb-[0.1cqw] origin-left font-hero-editorial italic font-medium text-[1.7cqw] leading-[0.9] text-[#a8a294] -rotate-2 max-[900px]:mb-px max-[900px]:text-[18px]">{COLUMN_TITLES.company}</h3>
                 <ul className="m-0 flex list-none flex-col gap-0 p-0 leading-[1.15]">
                   {COMPANY_LINKS.map((link) =>
                     link.href.startsWith("/") ? (
@@ -299,7 +299,7 @@ export default function LandingFooter() {
         </div>
 
         <div className="lf-watermark pointer-events-none relative z-0 mt-[-1cqw] h-[17cqw] overflow-hidden" aria-hidden="true">
-          <span className="block text-center font-brand text-[34.4cqw] leading-[0.68] font-semibold tracking-[-0.03em] whitespace-nowrap text-[rgba(23,20,16,0.06)] select-none transform-[translateY(4%)] dark:text-[rgba(255,255,255,0.07)]">{BRAND.watermark}</span>
+          <span className="block text-center font-display text-[34.4cqw] leading-[0.68] font-semibold tracking-[-0.03em] whitespace-nowrap text-[rgba(23,20,16,0.06)] select-none transform-[translateY(4%)] dark:text-[rgba(255,255,255,0.07)]">{BRAND.watermark}</span>
         </div>
       </div>
     </footer>
