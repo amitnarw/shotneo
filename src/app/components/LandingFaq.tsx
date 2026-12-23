@@ -2,10 +2,11 @@
  * Landing FAQ — "Questions? Look here."
  *
  * Modelled on the owner-supplied reference: a centred two-line display
- * heading, a pill tab bar with a lime active tab, and one rounded card per
- * question where the serif prompt sits directly on top of its sage answer.
+ * heading, category tabs where only the active one is styled as the shared
+ * Sticker Tile button, and one rounded card per question where the serif
+ * prompt sits directly on top of its sage answer.
  * Categories adapt the reference's four tabs to shotneo's real questions;
- * all five answers stay verbatim in the DOM so the prerender and FAQPage
+ * all answers stay verbatim in the DOM so the prerender and FAQPage
  * JSON-LD keep matching what is on the page.
  *
  * Interaction is progressive: categories use an accessible tablist, and each
@@ -18,7 +19,6 @@
  */
 
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -26,7 +26,8 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { Plus } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
+import Button from "./Button";
 
 export type FaqCategoryId = "general" | "privacy" | "sizes" | "publishing";
 
@@ -56,6 +57,16 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
         answer:
           "Not yet. The builder only does iPhone and Android phone screenshots. The checker already handles iPad, tablet, and desktop sizes, and exports for those are next.",
       },
+      {
+        question: "Do I need an account or design skills?",
+        answer:
+          "No. Drop in your phone screenshots, and shotneo ranks them and applies a template automatically. You can adjust headlines, colours and layout, or download straight away. There is no sign-up.",
+      },
+      {
+        question: "How many screenshots can I upload?",
+        answer:
+          "Up to 8 at a time in PNG, JPG or WebP. The analyzer flags weak shots like keyboard-open screens, empty screens and near-duplicates, and puts your strongest screens first.",
+      },
     ],
   },
   {
@@ -66,6 +77,11 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
         question: "Are my screenshots uploaded anywhere?",
         answer:
           "No. Your images stay in this browser tab and never leave it. If you use the optional AI headline button in dev builds, only text summaries are sent. Never images.",
+      },
+      {
+        question: "Where are my screenshots and project data stored?",
+        answer:
+          "In this browser tab, on your device. Nothing is uploaded or saved to a server. If you save a project, it writes a JSON file locally that only you have.",
       },
     ],
   },
@@ -78,6 +94,16 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
         answer:
           "The default ZIP has iPhone medium (required: 1179×2556 or 1206×2622) and iPhone large (optional: 1320×2868) for the App Store. For Google Play you get 1080×1920 screenshots and the 1024×500 feature graphic. Every PNG is the exact size, with no transparency. The README in the ZIP says which folder goes where. The checker covers the rest of Apple's list too, including landscape, iPad sizes, and iPhone Duo.",
       },
+      {
+        question: "What is the Google Play feature graphic?",
+        answer:
+          "It's the wide banner Google Play can show at the top of your listing. shotneo exports one at 1024×500 with the Android set, and README.txt says where it goes.",
+      },
+      {
+        question: "Will my screenshots pass store review?",
+        answer:
+          "shotneo checks the technical rules before export: exact pixel size, no transparency, aspect ratio, screenshot count and caption area. That catches the usual format rejections, but it can't guarantee approval or review your app's claims, so give the results a final look.",
+      },
     ],
   },
   {
@@ -89,12 +115,64 @@ export const FAQ_CATEGORIES: readonly FaqCategory[] = [
         answer:
           "Download the ZIP and upload each folder to the matching slot in App Store Connect or Play Console. The README.txt inside the ZIP names every folder.",
       },
+      {
+        question: "What is inside the downloaded ZIP?",
+        answer:
+          "A folder per store and size with exact-size PNGs, the 1024×500 Play feature graphic, a manifest and README.txt naming which folder goes where.",
+      },
+      {
+        question: "Can I save my work and come back later?",
+        answer:
+          "Yes. Save project writes one JSON file with your screenshots, headlines and look. Open project restores it later. There is no cloud account, so keep that file.",
+      },
+      {
+        question: "Can I use my own logo, photos and branding?",
+        answer:
+          "Yes. Add a logo to every screen, place your own photos or cutouts in panels, and choose from 22 templates, 79 backgrounds and 4 font pairings. Only use images you have the rights to.",
+      },
     ],
   },
 ];
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Shared card used by every FAQ category tab. */
+function FaqCard({
+  item,
+  name,
+  defaultOpen,
+  onSummaryClick,
+}: {
+  item: FaqItem;
+  name: string;
+  defaultOpen: boolean;
+  onSummaryClick: (event: MouseEvent<HTMLElement>) => void;
+}) {
+  return (
+    <details name={name} open={defaultOpen} className="faq-item group">
+      <summary
+        className="faq-summary flex min-h-12 cursor-pointer list-none items-center justify-between gap-2.5 py-3 pr-3 pl-4 sm:min-h-15 sm:gap-4 sm:py-3.5 sm:pr-4 sm:pl-6 [&::-webkit-details-marker]:hidden"
+        onClick={onSummaryClick}
+      >
+        <span className="faq-question min-w-0 font-hero-editorial text-[clamp(17px,1.55vw,22px)] leading-[1.18] font-medium tracking-[-0.005em] text-balance">
+          {item.question}
+        </span>
+        <span
+          className="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-(--faq-icon-bg) text-(--faq-ink) sm:size-8"
+          aria-hidden="true"
+        >
+          <Plus size={16} strokeWidth={1.9} />
+        </span>
+      </summary>
+      <div className="faq-answer-clip">
+        <div className="faq-answer bg-(--faq-answer-bg) px-4 py-3.5 text-pretty text-[13px] leading-[1.55] font-normal text-(--faq-answer-ink) sm:px-6 sm:py-4.5 sm:text-[15px] sm:leading-[1.58]">
+          {item.answer}
+        </div>
+      </div>
+    </details>
+  );
+}
 
 const FAQ_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const FAQ_EASE_SOFT = "cubic-bezier(0.4, 0, 0.2, 1)";
@@ -243,54 +321,10 @@ function cancelPanelItemAnimations(panel: HTMLElement) {
 
 export default function LandingFaq() {
   const [activeCategory, setActiveCategory] = useState<FaqCategoryId>("general");
-  const tabListRef = useRef<HTMLDivElement | null>(null);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(
-    null,
-  );
+  const tabRefs = useRef<Array<HTMLButtonElement | HTMLAnchorElement | null>>([]);
   const panelsRef = useRef<HTMLDivElement | null>(null);
   const panelHeightAnimationRef = useRef<Animation | null>(null);
   const renderedCategoryRef = useRef<FaqCategoryId>("general");
-
-  const measureIndicator = useCallback(() => {
-    const list = tabListRef.current;
-    const index = FAQ_CATEGORIES.findIndex(
-      (category) => category.id === activeCategory,
-    );
-    const tab = tabRefs.current[index];
-    if (!list || !tab) return;
-
-    const listRect = list.getBoundingClientRect();
-    const tabRect = tab.getBoundingClientRect();
-    const next = { left: tabRect.left - listRect.left, width: tabRect.width };
-    setIndicator((current) => {
-      if (
-        current &&
-        Math.abs(current.left - next.left) < 0.25 &&
-        Math.abs(current.width - next.width) < 0.25
-      ) {
-        return current;
-      }
-      return next;
-    });
-  }, [activeCategory]);
-
-  useIsomorphicLayoutEffect(() => {
-    measureIndicator();
-  }, [measureIndicator]);
-
-  useEffect(() => {
-    const list = tabListRef.current;
-    if (!list) return;
-
-    const observer = new ResizeObserver(measureIndicator);
-    observer.observe(list);
-    window.addEventListener("resize", measureIndicator);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measureIndicator);
-    };
-  }, [measureIndicator]);
 
   // Smooth the outer height between panels (they hold different card counts)
   // and stagger the cards in. The active panel is the only one in layout, so
@@ -456,25 +490,14 @@ export default function LandingFaq() {
 
         <div className="mx-auto mt-10 w-full max-w-[840px] sm:mt-14" data-reveal>
           <div
-            ref={tabListRef}
-            className="relative grid grid-cols-4 gap-1 rounded-full bg-(--faq-track) p-1.25 sm:p-1.5"
+            className="grid grid-cols-2 items-center justify-center gap-1 rounded-[28px] bg-(--faq-track) p-1.25 sm:grid-cols-4 sm:rounded-full sm:p-1.5"
             role="tablist"
             aria-label="FAQ topics"
           >
-            {indicator ? (
-              <span
-                aria-hidden="true"
-                className="faq-tab-indicator"
-                style={{
-                  width: `${indicator.width}px`,
-                  transform: `translate3d(${indicator.left}px, 0, 0)`,
-                }}
-              />
-            ) : null}
             {FAQ_CATEGORIES.map((category, index) => {
               const selected = category.id === activeCategory;
               return (
-                <button
+                <Button
                   key={category.id}
                   ref={(node) => {
                     tabRefs.current[index] = node;
@@ -485,16 +508,16 @@ export default function LandingFaq() {
                   aria-selected={selected}
                   aria-controls={`faq-panel-${category.id}`}
                   tabIndex={selected ? 0 : -1}
+                  variant="green"
                   onClick={() => selectCategory(category.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={`faq-tab relative z-[1] min-h-11 cursor-pointer rounded-full border-0 px-1 text-[12.5px] font-semibold tracking-[-0.01em] whitespace-nowrap sm:min-h-12 sm:px-5 sm:text-[15px] ${
-                    selected
-                      ? "text-(--faq-active-ink)"
-                      : "text-(--faq-tab) hover:bg-(--faq-tab-hover) hover:text-(--faq-ink)"
-                  }`}
+                  className="faq-tab"
                 >
                   {category.label}
-                </button>
+                  <span className="sticker-btn-arrow" aria-hidden="true">
+                    <ArrowUpRight strokeWidth={2.6} />
+                  </span>
+                </Button>
               );
             })}
           </div>
@@ -507,39 +530,20 @@ export default function LandingFaq() {
                 key={category.id}
                 className={`faq-panel ${
                   category.id === activeCategory ? "grid" : "hidden"
-                } gap-3.5 sm:gap-4`}
+                } gap-2 sm:gap-2.5`}
                 id={`faq-panel-${category.id}`}
                 role="tabpanel"
                 aria-labelledby={`faq-tab-${category.id}`}
                 hidden={category.id !== activeCategory}
               >
                 {category.items.map((item, index) => (
-                  <details
+                  <FaqCard
                     key={item.question}
+                    item={item}
                     name={`faq-${category.id}`}
-                    open={index === 0}
-                    className="faq-item group"
-                  >
-                    <summary
-                      className="faq-summary flex min-h-17 cursor-pointer list-none items-center justify-between gap-4 py-4.5 pr-4 pl-5 sm:min-h-24 sm:gap-6 sm:py-6 sm:pr-6 sm:pl-8 [&::-webkit-details-marker]:hidden"
-                      onClick={handleSummaryClick}
-                    >
-                      <span className="faq-question min-w-0 font-hero-editorial text-[clamp(25px,2.45vw,36px)] leading-[1.12] font-medium tracking-[-0.005em] text-balance">
-                        {item.question}
-                      </span>
-                      <span
-                        className="faq-icon grid size-10 shrink-0 place-items-center rounded-full bg-(--faq-icon-bg) text-(--faq-ink) sm:size-11.5"
-                        aria-hidden="true"
-                      >
-                        <Plus size={21} strokeWidth={1.8} />
-                      </span>
-                    </summary>
-                    <div className="faq-answer-clip">
-                      <div className="faq-answer bg-(--faq-answer-bg) px-5 py-5.5 text-pretty text-[16px] leading-[1.55] font-normal text-(--faq-answer-ink) sm:px-8 sm:py-7.5 sm:text-[18px] sm:leading-[1.55]">
-                        {item.answer}
-                      </div>
-                    </div>
-                  </details>
+                    defaultOpen={index === 0}
+                    onSummaryClick={handleSummaryClick}
+                  />
                 ))}
               </div>
             ))}

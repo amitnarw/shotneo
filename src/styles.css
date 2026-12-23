@@ -578,9 +578,9 @@ a {
 }
 
 /* ---- landing FAQ: "Questions? Look here." ---- */
-/* Reference-matched light palette (soft off-white band, white cards, lime
-   active tab, sage answer card). Dark keeps the same roles on warm night
-   surfaces; the lime stays the single loud accent in both themes. */
+/* Light palette (soft off-white band, white cards, sage answer card). Dark
+   keeps the same roles on warm night surfaces. Only the active category tab
+   uses the shared Sticker Tile button (.sticker-btn) from Button.tsx. */
 .landing-faq {
   --faq-bg: #f5f5f2;
   --faq-ink: #171410;
@@ -637,38 +637,75 @@ a {
   overflow-clip-margin: 28px;
 }
 
-.faq-tab-indicator {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: 0;
-  z-index: 0;
-  border-radius: 999px;
-  background: var(--faq-active);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  pointer-events: none;
+/* Only the active category looks like a Sticker Tile pill; the others read
+   as plain tabs. All four stay mounted so the pill morphs and the arrow
+   badge folds in/out instead of snapping when the selection changes. */
+.faq-tab[aria-selected] {
   transition:
-    transform 0.38s var(--faq-ease),
-    width 0.38s var(--faq-ease);
-  will-change: transform, width;
+    background-color 0.3s var(--faq-ease-soft),
+    color 0.3s var(--faq-ease-soft),
+    box-shadow 0.3s var(--faq-ease),
+    translate 0.3s var(--faq-ease),
+    gap 0.3s var(--faq-ease),
+    filter 0.2s var(--faq-ease-soft);
 }
 
-@media (min-width: 640px) {
-  .faq-tab-indicator {
-    top: 6px;
-    bottom: 6px;
+.faq-tab .sticker-btn-arrow {
+  overflow: hidden;
+  transition:
+    width 0.3s var(--faq-ease),
+    opacity 0.22s var(--faq-ease-soft),
+    transform 0.3s var(--faq-ease),
+    color 0.3s var(--faq-ease-soft),
+    background-color 0.3s var(--faq-ease-soft);
+}
+
+.faq-tab .sticker-btn-arrow > svg {
+  transition:
+    opacity 0.2s var(--faq-ease-soft),
+    transform 0.3s var(--faq-ease);
+}
+
+.faq-tab[aria-selected="false"] {
+  gap: 0;
+  background-color: transparent;
+  color: var(--faq-tab);
+  box-shadow: none;
+  translate: 0 0;
+  filter: none;
+}
+
+.faq-tab[aria-selected="false"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 0;
+  filter: none;
+  box-shadow: none;
+  background-color: var(--faq-tab-hover);
+  color: var(--faq-ink);
+}
+
+.faq-tab[aria-selected="false"]:active:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 0;
+  filter: none;
+  box-shadow: none;
+}
+
+.faq-tab[aria-selected="false"] .sticker-btn-arrow {
+  width: 0;
+  opacity: 0;
+  transform: scale(0.45) rotate(-40deg);
+}
+
+.faq-tab[aria-selected="false"] .sticker-btn-arrow > svg {
+  opacity: 0;
+  transform: scale(0.4) rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-tab[aria-selected],
+  .faq-tab .sticker-btn-arrow,
+  .faq-tab .sticker-btn-arrow > svg {
+    transition: none;
   }
-}
-
-.faq-tab {
-  transition:
-    color 0.2s var(--faq-ease-soft),
-    background-color 0.2s var(--faq-ease-soft),
-    scale 0.16s var(--faq-ease-soft);
-}
-
-.faq-tab:active {
-  scale: 0.97;
 }
 
 /* One connected card per question: the prompt sits on the card surface and
@@ -676,7 +713,7 @@ a {
 .faq-item {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--faq-card);
   box-shadow: var(--faq-card-shadow);
   transition:
@@ -712,7 +749,7 @@ a {
 
 @media (min-width: 640px) {
   .faq-item {
-    border-radius: 26px;
+    border-radius: 18px;
   }
 }
 
@@ -2462,15 +2499,9 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .faq-tab-indicator,
-  .faq-tab,
   .faq-item,
   .faq-icon {
     transition: none;
-  }
-
-  .faq-tab:active {
-    scale: none;
   }
 
   .faq-item:hover {
@@ -2491,21 +2522,30 @@ a {
   clip-path: path("M 0 44 L 0 326 Q 0 350 24 350 L 221 350 Q 245 350 245 326 L 245 12 Q 245 0 233 0 L 167 0 Q 153 0 153 12 L 153 20 L 24 20 Q 0 20 0 44 Z");
 }
 
-/* ---- raw-to-play band tokens and edge mask (asserted by tests) ---- */
-/* Raw → Play conveyor band (LandingTransform): the section formerly
-   locked to its black reference field in both themes. Colours now live on
-   --tf-* tokens so light mode gets a white field with a dark pill + soft
-   olive glow, and dark mode keeps the sampled black/lime reference
-   exactly. Every size is a multiple of --t-card-w, so scaling that one
-   token scales the whole fan proportionally. The third term caps the
-   7.63-card-wide composition to the shared 1030px landing column on
-   wide desktops without changing the reference geometry. */
+/* ---- raw-to-play band: full-bleed circular 3D fan ---- */
+/* Raw → Play conveyor band (LandingTransform). Light mode is a white field
+   with a dark pill + soft olive glow; dark mode keeps the black/lime palette.
+   The strip is deliberately full-bleed: no max-width cap and no edge mask, so
+   outer cards crop at the viewport edges like the reference. Card sizes come
+   from --t-card-w; the 9:16 height is only used to reserve stage space (the
+   real image heights come from the loaded 540×960 assets). */
 .transform-band {
-  --t-card-w: min(10.5vw, 26vh, calc(1030px / 7.63));
-  --t-card-ar: 0.73;
+  /* clamp(9vw, 17vh, 11vw) keeps the fan a little over two-fifths of a
+     typical viewport tall and caps visible card widths so the circular wall's
+     outer cards crop at the screen edges and its 11-figure wrap stays
+     offscreen. */
+  --t-card-w: clamp(9vw, 17vh, 11vw);
+  /* Stage height = 2 × camera distance × tan(30°/2), so the Three.js camera
+     (5 card-widths away) projects a card on the beam plane to exactly
+     --t-card-w. The fan itself is pushed back by TRANSFORM_RETREAT, so the
+     middle cards render smaller. */
+  --t-stage-h: calc(var(--t-card-w) * 2.67949);
+  --t-card-h: calc(var(--t-card-w) * 1.7777778);
+  --t-card-gap: calc(var(--t-card-w) * 0.075);
   --tf-bg: #ffffff;
   --tf-fg: #171410;
   --tf-muted: #5c574d;
+  --tf-doodle-ink: #4f4a41;
   --tf-beam-mid: #5e7a1c;
   --tf-cta-bg: #171410;
   --tf-cta-fg: #fffef9;
@@ -2514,6 +2554,8 @@ a {
   --tf-cta-glow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   --tf-cta-shadow: 0 14px 36px rgba(23, 20, 16, 0.16);
   --tf-card-bg: #e7dfcf;
+  --tf-card-edge-soft: rgba(23, 20, 16, 0.1);
+  --tf-fallback-shadow: rgba(23, 20, 16, 0.2);
   --tf-halo: radial-gradient(
     closest-side,
     rgb(146 172 82 / 0.36) 0%,
@@ -2553,6 +2595,7 @@ a {
   --tf-bg: #000;
   --tf-fg: #ffffff;
   --tf-muted: #9a9a9a;
+  --tf-doodle-ink: #c9c5bb;
   --tf-beam-mid: #cff67f;
   --tf-cta-bg: #0a0a0a;
   --tf-cta-fg: #ffffff;
@@ -2561,6 +2604,8 @@ a {
   --tf-cta-glow: inset 0 1px 0 rgba(207, 246, 127, 0.3);
   --tf-cta-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
   --tf-card-bg: #0c0c0c;
+  --tf-card-edge-soft: rgba(255, 255, 255, 0.13);
+  --tf-fallback-shadow: rgba(0, 0, 0, 0.58);
   --tf-halo: radial-gradient(
     closest-side,
     rgb(100 124 56) 0%,
@@ -2598,36 +2643,240 @@ a {
   --tf-dust-alpha: 1;
 }
 
-/* Soft horizontal dissolve at both ends of the fan strip (the masked
-   wrapper around the perspective container in LandingTransform): cards
-   fade into the field instead of clipping at the strip edge. An alpha
-   mask, so it behaves identically on the white light field and the
-   black dark field; the fade also covers the backface flip that happens
-   right at the edge. */
-.transform-band .t-fan-strip {
-  -webkit-mask-image: linear-gradient(
+/* Full-viewport stage. The canvas / fallback are clipped by this box, which
+   is what makes the first and last cards crop at the screen edges. */
+.transform-band .t-stage {
+  height: var(--t-stage-h);
+  margin-top: clamp(6px, 1.4vh, 18px);
+}
+
+.transform-band .t-stage-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: min(100vw, calc(var(--t-card-w) * 9.6));
+  height: min(108%, calc(var(--t-card-h) * 1.6));
+  transform: translate(-50%, -50%);
+  background: var(--tf-halo);
+}
+
+.transform-band .t-scene-canvas {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.transform-band .t-stage[data-scene="ready"] .t-scene-canvas {
+  opacity: 1;
+}
+
+.transform-band .t-stage[data-scene="ready"] .t-fallback {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* SSR / pre-hydration / no-WebGL row. Every card is as wide as --t-card-w;
+   height is left to the real 540×960 image (no aspect-ratio override, no
+   forced height, no crop). */
+.transform-band .t-fallback {
+  gap: var(--t-card-gap);
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.transform-band .t-fallback-card {
+  position: relative;
+  flex: none;
+  width: var(--t-card-w);
+  margin: 0;
+  overflow: hidden;
+  border-radius: calc(var(--t-card-w) * 0.062);
+  background: var(--tf-card-bg);
+  box-shadow:
+    0 calc(var(--t-card-w) * 0.045) calc(var(--t-card-w) * 0.11) var(--tf-fallback-shadow),
+    0 0 0 1px var(--tf-card-edge-soft);
+  transform: translateZ(0);
+}
+
+.transform-band .t-fallback-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.transform-band .t-fallback-img--raw {
+  filter: grayscale(1) contrast(1.04) brightness(1.06);
+}
+
+.transform-band .t-fallback-img--play {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+.transform-band .t-fallback-card[data-side="split"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
     to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.35) 5%,
-    #000 12%,
-    #000 88%,
-    rgba(0, 0, 0, 0.35) 95%,
-    transparent 100%
+    rgba(122, 160, 50, 0.22),
+    rgba(122, 160, 50, 0.08) 55%,
+    transparent 78%
   );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.35) 5%,
-    #000 12%,
-    #000 88%,
-    rgba(0, 0, 0, 0.35) 95%,
-    transparent 100%
-  );
+  pointer-events: none;
+}
+
+.transform-band .t-card-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--t-card-w);
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.transform-band .t-stage-wash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--t-card-w) * 4.7);
+  height: calc(var(--t-card-h) * 1.08);
+  transform: translate(-50%, -50%);
+  background: var(--tf-wash);
+  mix-blend-mode: var(--tf-wash-blend);
+}
+
+.transform-band .t-stage-beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(2px, calc(var(--t-card-w) * 0.022));
+  height: calc(var(--t-card-h) * 0.94);
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--tf-beam-bg);
+  filter: var(--tf-beam-glow);
+}
+
+/* ---- handwritten reference decorations ---- */
+.transform-band .t-doodle {
+  color: var(--tf-doodle-ink);
+  pointer-events: none;
+  user-select: none;
+}
+
+.transform-band .t-doodle-copy {
+  display: block;
+  font-family: "Caveat", "Segoe Print", cursive;
+  font-size: clamp(19px, 1.8vw, 27px);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+
+.transform-band .t-doodle-arrow,
+.transform-band .t-doodle-svg {
+  display: block;
+  color: var(--tf-doodle-ink);
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  overflow: visible;
+}
+
+.transform-band .t-doodle-arrow {
+  width: 100%;
+  height: auto;
+}
+
+.transform-band .t-doodle-ticks {
+  position: absolute;
+  right: calc(50% + min(300px, 42vw));
+  bottom: 4px;
+  width: clamp(34px, 3.2vw, 50px);
+  height: auto;
+  opacity: 0.82;
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.transform-band .t-elevate-slot {
+  position: absolute;
+  z-index: 30;
+  top: clamp(-78px, -7vh, -44px);
+  right: clamp(18px, 6.5vw, 132px);
+  width: clamp(112px, 10vw, 150px);
+}
+
+.transform-band .t-doodle--elevate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.transform-band .t-doodle--elevate .t-doodle-copy {
+  margin-left: 24%;
+  transform: rotate(8deg) translateY(4px);
+}
+
+.transform-band .t-doodle--elevate .t-doodle-arrow {
+  width: 58%;
+  margin-top: -6px;
+  margin-left: 2%;
+}
+
+.transform-band .t-cta-wrap {
+  margin-top: clamp(-12px, -1.2vh, -4px);
+}
+
+.transform-band .t-free-slot {
+  position: absolute;
+  right: calc(100% + clamp(7px, 1.4vw, 22px));
+  top: clamp(-22px, -1.8vh, -8px);
+  width: clamp(62px, 8vw, 96px);
+}
+
+.transform-band .t-doodle--free .t-doodle-arrow {
+  width: 82%;
+  margin-left: 12%;
+}
+
+.transform-band .t-doodle-copy--free {
+  margin-top: -4px;
+  margin-left: 2%;
+  transform: rotate(11deg);
+}
+
+@media (max-width: 900px) {
+  .transform-band .t-elevate-slot {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .transform-band .t-doodle-ticks {
+    display: none;
+  }
 }
 
 @media (max-width: 760px) {
   .transform-band {
-    --t-card-w: min(21.6vw, 13.6vh);
+    /* Never below 12vw, so even a short landscape phone fits at most ~8.3
+       card widths and keeps the circular wall within its 11-figure wrap. */
+    --t-card-w: clamp(12vw, 16vh, 26vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transform-band .t-scene-canvas,
+  .transform-band .t-fallback {
+    transition: none;
   }
 }
 
@@ -2984,6 +3233,184 @@ a {
   --show-secondary-fg: #f5efe4;
 }
 
+/* ---- How it works: borderless stages + looping step scenes ---- */
+/* Each step sits on a tinted, borderless stage. Tone gradients, soft shadows
+   and a pointer sheen give the cards depth without a stroke; the inner
+   illustration transforms live here (not Tailwind rotate/translate) so GSAP
+   can read and drive them from one transform matrix. */
+.landing-how {
+  --how-shadow:
+    0 28px 46px -34px rgba(23, 20, 16, 0.38),
+    0 6px 14px -10px rgba(23, 20, 16, 0.12);
+  --how-shadow-hover:
+    0 36px 56px -34px rgba(23, 20, 16, 0.46),
+    0 10px 20px -12px rgba(23, 20, 16, 0.16);
+  --how-sheen: rgba(255, 255, 255, 0.8);
+}
+
+:root[data-theme="dark"] .landing-how {
+  --how-shadow:
+    0 30px 50px -30px rgba(0, 0, 0, 0.85),
+    0 6px 16px -10px rgba(0, 0, 0, 0.5);
+  --how-shadow-hover:
+    0 38px 60px -30px rgba(0, 0, 0, 0.95),
+    0 10px 22px -12px rgba(0, 0, 0, 0.6);
+  --how-sheen: rgba(255, 253, 248, 0.32);
+}
+
+.how-stage {
+  position: relative;
+  isolation: isolate;
+  background: var(--how-stage-bg);
+  box-shadow: var(--how-shadow);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.how-stage[data-tone="screenshots"] {
+  --how-stage-bg:
+    radial-gradient(115% 95% at 16% 0%, #fdfbf6 0%, rgba(253, 251, 246, 0) 58%),
+    linear-gradient(155deg, #f3efe6 0%, #e8e1d4 100%);
+}
+
+.how-stage[data-tone="look"] {
+  --how-stage-bg:
+    radial-gradient(115% 95% at 84% 0%, #f8fcf6 0%, rgba(248, 252, 246, 0) 58%),
+    linear-gradient(155deg, #eef4eb 0%, #dce8d9 100%);
+}
+
+.how-stage[data-tone="zip"] {
+  --how-stage-bg:
+    radial-gradient(115% 95% at 18% 0%, #fafbff 0%, rgba(250, 251, 255, 0) 58%),
+    linear-gradient(155deg, #f0f2f9 0%, #e0e4f0 100%);
+}
+
+:root[data-theme="dark"] .how-stage[data-tone="screenshots"] {
+  --how-stage-bg:
+    radial-gradient(115% 95% at 16% 0%, rgba(255, 240, 214, 0.08) 0%, rgba(255, 240, 214, 0) 58%),
+    linear-gradient(155deg, #191613 0%, #100f0d 100%);
+}
+
+:root[data-theme="dark"] .how-stage[data-tone="look"] {
+  --how-stage-bg:
+    radial-gradient(115% 95% at 84% 0%, rgba(190, 255, 210, 0.06) 0%, rgba(190, 255, 210, 0) 58%),
+    linear-gradient(155deg, #151b15 0%, #0e120e 100%);
+}
+
+:root[data-theme="dark"] .how-stage[data-tone="zip"] {
+  --how-stage-bg:
+    radial-gradient(115% 95% at 18% 0%, rgba(180, 196, 255, 0.08) 0%, rgba(180, 196, 255, 0) 58%),
+    linear-gradient(155deg, #151827 0%, #0e1018 100%);
+}
+
+/* Pointer-following soft sheen above the scene, below nothing else. */
+.how-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--how-mx, 50%) var(--how-my, 30%),
+    var(--how-sheen),
+    transparent 68%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.4s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .how-stage:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--how-shadow-hover);
+  }
+
+  .how-stage:hover::after {
+    opacity: 1;
+  }
+
+  .how-stage:hover .how-tilt {
+    will-change: transform;
+  }
+}
+
+/* Step 1: dotted drop tray, landing rings, raw captures. */
+.how-dropzone {
+  background-color: rgba(255, 255, 255, 0.44);
+  background-image: radial-gradient(rgba(23, 20, 16, 0.13) 1.1px, transparent 1.2px);
+  background-size: 11px 11px;
+  background-position: center;
+  box-shadow: inset 0 2px 9px rgba(23, 20, 16, 0.06);
+}
+
+:root[data-theme="dark"] .how-dropzone {
+  background-color: rgba(255, 255, 255, 0.035);
+  background-image: radial-gradient(rgba(255, 253, 248, 0.16) 1.1px, transparent 1.2px);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.how-drop-ring {
+  pointer-events: none;
+  background: rgba(255, 199, 0, 0.3);
+  opacity: 0;
+}
+
+:root[data-theme="dark"] .how-drop-ring {
+  background: rgba(255, 199, 0, 0.18);
+}
+
+.how-shot--a {
+  transform: rotate(-8deg);
+}
+
+.how-shot--b {
+  transform: rotate(6deg);
+}
+
+/* Step 2: fanned templates, picked check, palette pill. */
+.how-look-card--left {
+  transform: rotate(-9deg);
+}
+
+.how-look-card--center {
+  transform: translateX(-50%);
+}
+
+.how-look-card--right {
+  transform: rotate(9deg);
+}
+
+.how-look-pick {
+  transform: rotate(-6deg);
+}
+
+/* Step 3: folder, sheet, badge. */
+.how-zip-sheet {
+  transform: rotate(4deg);
+}
+
+.how-zip-badge {
+  transform: rotate(5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-stage {
+    transition: none;
+  }
+
+  .how-stage:hover {
+    transform: none;
+    box-shadow: var(--how-shadow);
+  }
+
+  .how-stage::after {
+    display: none;
+  }
+}
+
 /* ---- Sticker Tiles: chunky app-icon & pill primitives (kept last so these class rules override base button/.file defaults) ---- */
 /* One visual language for things you press or choose: squircle tile,
    pill or button, solid saturated face, darker hard bottom lip, soft warm
@@ -3237,6 +3664,11 @@ a {
 .sticker-btn[data-tone="paper"] .sticker-btn-arrow {
   background: var(--sticker-ink);
   color: var(--sticker-yellow);
+}
+
+.sticker-btn[data-tone="green"] .sticker-btn-arrow {
+  background: var(--sticker-ink);
+  color: var(--sticker-green);
 }
 
 /* Selectable option: flat neutral by default; selected turns into a

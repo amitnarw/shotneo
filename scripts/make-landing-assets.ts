@@ -860,9 +860,13 @@ if (process.argv.includes("--transform")) {
     },
   ];
   for (const def of pairDefs) {
-    const rawCanvas = createCanvas(540, 1170);
+    // Raw cards share the Play render's true 9:16 shape (540×960), so the
+    // landing fan can show both at their real proportions with no cropping.
+    // The fake phone captures are 952×2064; take the top 952×1692 (which keeps
+    // the status bar and header) and scale it to the card frame.
+    const rawCanvas = createCanvas(540, 960);
     const rawCtx = rawCanvas.getContext("2d");
-    rawCtx.drawImage(def.shot as never, 0, 0, 540, 1170);
+    rawCtx.drawImage(def.shot as never, 0, 0, 952, 1692, 0, 0, 540, 960);
     const rawBuf = rawCanvas.toBuffer("image/webp");
     writeFileSync(join(dir, `${def.raw}.webp`), rawBuf);
     console.log(`transform/${def.raw}.webp ${(rawBuf.length / 1024).toFixed(0)} KB`);

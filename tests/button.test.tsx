@@ -65,6 +65,9 @@ describe("Button component", () => {
     expect(ink).toContain('data-tone="ink"');
     expect(ink).not.toContain("variant=");
     expect(ink).not.toContain("size=");
+    const green = renderToStaticMarkup(<Button variant="green">Done</Button>);
+    expect(green).toContain('data-tone="green"');
+    expect(green).toContain('class="sticker-btn"');
   });
 
   it("forwards a ref without crashing static rendering", () => {

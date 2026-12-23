@@ -21,7 +21,7 @@ type CommonProps = {
   children?: ReactNode;
   className?: string;
   /** Visual style: orange primary or a Sticker Tile pill tone. */
-  variant?: "primary" | "sun" | "paper" | "ink";
+  variant?: "primary" | "sun" | "paper" | "ink" | "green";
   /** Sticker Tile pill size. Ignored by the primary variant. */
   size?: "sm" | "md" | "lg";
 };
@@ -30,6 +30,7 @@ const STICKER_TONE: Record<Exclude<NonNullable<CommonProps["variant"]>, "primary
   sun: "yellow",
   paper: "paper",
   ink: "ink",
+  green: "green",
 };
 
 export type ButtonProps = CommonProps &

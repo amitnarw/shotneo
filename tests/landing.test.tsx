@@ -25,13 +25,24 @@ import {
 import { SHOWCASE_TEMPLATE_COUNT } from "../src/app/components/LandingShowcase";
 import { HERO_TAG_SCENES, HERO_TAG_STYLES } from "../src/app/components/HeroTags";
 import {
-  TRANSFORM_PAIRS,
-  TRANSFORM_STEP,
-  transformFanGeometry,
+  TRANSFORM_ASPECT,
   TRANSFORM_CAMERA,
+  TRANSFORM_CARD_GAP,
+  TRANSFORM_CENTRE_PAIR_INDEX,
+  TRANSFORM_FALLBACK_FIGURES,
   TRANSFORM_FIGURES,
+  TRANSFORM_FRONT_Z,
+  TRANSFORM_PAIRS,
+  TRANSFORM_PITCH,
   TRANSFORM_RADIUS,
+  TRANSFORM_RETREAT,
+  TRANSFORM_STEP,
+  transformCardPose,
+  transformCardScale,
   transformFigurePairIds,
+  transformGreenWeight,
+  transformProjectedX,
+  transformSplitFraction,
   transformSplitPercent,
   transformWrapU,
 } from "../src/app/components/LandingTransform";
@@ -356,21 +367,29 @@ describe("landing screen", () => {
     }
     expect(html).not.toContain("transform-features");
     // The band sits between the icon rail and the templates showcase. The
-    // wall carries nine figures (the wrap is past the frame edge), serving the fourteen paired
-    // WebPs with cycled duplicates (no inline data, no labels).
+    // SSR/no-WebGL fallback carries eleven figures (the wrap is past the frame
+    // edge), serving the fourteen paired WebPs with cycled duplicates (no
+    // inline data, no labels).
     const bandHtml = html.slice(
       html.indexOf('id="raw-to-play"'),
       html.indexOf('id="templates"'),
     );
     expect(bandHtml.length).toBeGreaterThan(0);
     const srcs = bandHtml.match(/\/landing\/transform\/(?:raw|play)-[a-z0-9-]+\.webp/g) ?? [];
-    expect(srcs).toHaveLength(18);
+    expect(srcs).toHaveLength(22);
     expect(new Set(srcs).size).toBe(14);
-    expect(transformFigurePairIds(9)).toHaveLength(9);
-    expect(transformFigurePairIds(9)[4]).toBe("bold-01");
-    expect(bandHtml.match(/class="t-card\s/g)).toHaveLength(9);
-    expect(bandHtml).toContain("t-img--play");
+    expect(transformFigurePairIds(TRANSFORM_FALLBACK_FIGURES)).toHaveLength(11);
+    expect(transformFigurePairIds(TRANSFORM_FALLBACK_FIGURES)[5]).toBe("bold-01");
+    expect(bandHtml.match(/class="t-fallback-card"/g)).toHaveLength(11);
+    expect(bandHtml).toContain("t-fallback-img--play");
     expect(bandHtml).toContain("clip-path");
+    expect(bandHtml).toContain("t-doodle");
+    expect(bandHtml).toContain("Elevate");
+    expect(bandHtml).toContain("your brand");
+    expect(bandHtml).toMatch(/It(?:&#x27;|')s free/);
+    // CTA moved below the full-bleed image strip.
+    expect(bandHtml.indexOf("t-cta-wrap")).toBeGreaterThan(bandHtml.indexOf("t-stage"));
+    expect(bandHtml.indexOf("Make Play screenshots")).toBeGreaterThan(bandHtml.indexOf("t-stage"));
     expect(bandHtml).not.toContain("t-slot-");
     expect(bandHtml).not.toContain("PLAY STORE ·");
     expect(bandHtml).not.toContain("data:");
@@ -382,31 +401,31 @@ describe("landing screen", () => {
     // builder features, how it works, the full-bleed FAQ band, the final CTA,
     // the launch band and the footer.
     const shells = html.match(/class="[^"]*landing-shell[^"]*"/g) ?? [];
-    expect(shells).toHaveLength(10);
+    expect(shells).toHaveLength(11);
     expect(html).toContain('class="hero-fan landing-shell');
-    expect(html).toContain('class="landing-shell relative z-3 text-center"');
+    expect(html).toContain('class="landing-shell relative z-30 text-center"');
+    expect(html).toContain('class="landing-shell relative z-30 flex justify-center"');
     expect(html).toContain('id="features"');
     expect(html).toContain('id="how-it-works"');
   });
 
-  it("themes the raw-to-Play band for light and dark", () => {
+  it("themes the full-bleed raw-to-Play band and uses real card heights", () => {
     const css = readFileSync("src/styles.css", "utf-8");
     const component = readFileSync("src/app/components/LandingTransform.tsx", "utf-8");
+    const scene = readFileSync("src/app/components/landingTransformScene.ts", "utf-8");
     const lightBlock = css.match(/\.transform-band \{([\s\S]*?)\n\}/)?.[1] ?? "";
     const darkBlock =
       css.match(/:root\[data-theme="dark"\] \.transform-band \{([\s\S]*?)\n\}/)?.[1] ?? "";
     // Light: white field, dark text, soft olive glow.
     expect(lightBlock).toContain("--tf-bg: #ffffff;");
-    // The whole fan scales off this one token (~20% smaller than the
-    // original full-bleed sizing; every band size is a multiple of it).
-    // The 1030px / 7.63 cap keeps the full composition inside the shared
-    // landing column on wide desktops.
-    expect(lightBlock).toContain("--t-card-w: min(10.5vw, 26vh, calc(1030px / 7.63));");
+    expect(lightBlock).toContain("--t-card-w: clamp(9vw, 17vh, 11vw);");
+    expect(lightBlock).toContain("--t-stage-h: calc(var(--t-card-w) * 2.67949);");
     expect(lightBlock).toContain("--tf-fg: #171410;");
     expect(lightBlock).toContain("--tf-muted: #5c574d;");
     expect(lightBlock).toContain("--tf-cta-bg: #171410;");
     expect(lightBlock).toContain("--tf-wash-blend: normal;");
     expect(lightBlock).toContain("--tf-dust-composite: source-over;");
+    expect(lightBlock).toContain("--tf-doodle-ink: #4f4a41;");
     // Dark: the sampled black/lime reference, unchanged.
     expect(darkBlock).toContain("--tf-bg: #000;");
     expect(darkBlock).toContain("--tf-fg: #ffffff;");
@@ -414,37 +433,67 @@ describe("landing screen", () => {
     expect(darkBlock).toContain("--tf-wash-blend: screen;");
     expect(darkBlock).toContain("--tf-dust-rgb: 214, 240, 170;");
     expect(darkBlock).toContain("--tf-dust-composite: lighter;");
-    // Mobile card width lives in the stylesheet token (inline styles
-    // would override the media query), scaled down with the desktop fan.
-    expect(css).toContain("--t-card-w: min(21.6vw, 13.6vh);");
-    // Both ends of the fan strip dissolve into the field via an alpha
-    // mask (with the -webkit- prefix for Safari), in both themes.
-    expect(css).toContain(".transform-band .t-fan-strip");
-    expect(css).toContain("-webkit-mask-image: linear-gradient(");
-    expect(css).toContain("mask-image: linear-gradient(");
-    expect(css).toMatch(/transparent 0%[^}]*transparent 100%/);
-    expect(component).toContain("t-fan-strip");
+    // Mobile card width lives in the stylesheet token (inline styles would
+    // override the media query), scaled with the full-bleed strip.
+    expect(css).toContain("--t-card-w: clamp(12vw, 16vh, 26vw);");
+    // Full-bleed: no shared-column cap and no edge fade mask.
+    expect(lightBlock).not.toContain("1030px");
+    expect(lightBlock).not.toContain("--t-card-ar");
+    expect(lightBlock).not.toContain("mask-image");
+    expect(css).not.toContain(".transform-band .t-fan-strip");
+    expect(component).not.toContain("1030px");
+    expect(component).not.toContain("t-fan-strip");
+    expect(component).not.toContain("aspectRatio");
+    // The fallback takes its height from the real image: no aspect-ratio or
+    // height on the card, and the raw image is height:auto.
+    const fallbackCardBlock =
+      css.match(/\.transform-band \.t-fallback-card \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(fallbackCardBlock).not.toContain("aspect-ratio");
+    expect(fallbackCardBlock).not.toContain("height:");
+    const fallbackImgBlock =
+      css.match(/\.transform-band \.t-fallback-img \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(fallbackImgBlock).toContain("height: auto;");
+    // The Three.js scene is lazy, builds real extruded slabs and honours
+    // reduced motion / visibility / cleanup.
+    expect(component).toContain('import("./landingTransformScene")');
+    expect(component).toContain("t-scene-canvas");
+    expect(component).toContain("t-fallback");
+    expect(component).toContain("t-stage-halo");
+    expect(component).toContain("t-stage-beam");
+    expect(scene).toContain("WebGLRenderer");
+    expect(scene).toContain("ExtrudeGeometry");
+    expect(scene).toContain("RoomEnvironment");
+    // Cards keep their bevels and lighting but cast no ghost shadows behind
+    // the fan (the dark smears below the strip).
+    expect(scene).not.toContain("ShadowMaterial");
+    expect(scene).not.toContain("shadowMap");
+    expect(scene).not.toContain("castShadow");
+    expect(scene).toContain("prefers-reduced-motion: reduce");
+    expect(scene).toContain("ResizeObserver");
+    expect(scene).toContain("IntersectionObserver");
+    expect(scene).toContain("transformSplitFraction");
     // The component carries no fixed dark chrome or gradients of its own.
     for (const fixed of ["bg-black", "text-white", "#0c0c0c", "mix-blend-screen", "#cff67f"]) {
       expect(component).not.toContain(fixed);
     }
-    expect(component).toContain("transform-band");
-    expect(component).toContain("var(--tf-halo)");
-    expect(component).toContain("var(--tf-beam-bg)");
-    expect(component).toContain("var(--tf-card-bg)");
-    // Canvas dust re-reads its tokens when data-theme flips, with the
-    // observer disconnected on both cleanup paths (animated + reduced).
+    expect(css).toContain("var(--tf-halo)");
+    expect(css).toContain("var(--tf-beam-bg)");
+    expect(css).toContain("var(--tf-card-bg)");
+    // Dust and scene re-read their tokens when data-theme flips.
     expect(component).toContain("--tf-dust-rgb");
     expect(component).toContain('attributeFilter: ["data-theme"]');
     expect(component.match(/themeWatch\.disconnect\(\)/g)).toHaveLength(2);
-    // SSR markup: the band is token-driven, not a black utility field.
+    expect(scene).toContain('attributeFilter: ["data-theme"]');
+    // SSR markup: token-driven, full-bleed, no old masked central column.
     const bandHtml = html.slice(
       html.indexOf('id="raw-to-play"'),
       html.indexOf('id="templates"'),
     );
     expect(bandHtml).toContain("transform-band");
-    expect(bandHtml).toContain("t-fan-strip");
+    expect(bandHtml).toContain("t-fallback");
     expect(bandHtml).not.toContain("bg-black");
+    expect(bandHtml).not.toContain("t-fan-strip");
+    expect(bandHtml).not.toContain("aspect-ratio");
     // Light text tokens clear their contrast floors on the white field:
     // heading/muted copy at text level, beam mid at the 3:1 non-text floor.
     const contrast = (a: string, b: string) => {
@@ -460,151 +509,160 @@ describe("landing screen", () => {
     };
     expect(contrast("#171410", "#ffffff")).toBeGreaterThan(12);
     expect(contrast("#5c574d", "#ffffff")).toBeGreaterThan(4.5);
+    expect(contrast("#4f4a41", "#ffffff")).toBeGreaterThan(7);
     expect(contrast("#fffef9", "#171410")).toBeGreaterThan(12);
     expect(contrast("#5e7a1c", "#ffffff")).toBeGreaterThan(3);
   });
 
-  it("drifts continuously and converts at the beam", () => {
-    // Geometry is a pure function of loop coordinate u: cards stand on the
-    // inside of a cylinder facing its axis, so the centre card is farthest
-    // and the wall's sides swing toward the camera.
-    const centre = transformFanGeometry(0);
+  it("curves cards around a circular fan", () => {
+    // True 9:16 cards on a cylinder: one card pitch is their chord angle.
+    expect(TRANSFORM_ASPECT).toBeCloseTo(9 / 16, 6);
+    expect(TRANSFORM_STEP).toBeCloseTo(1 + TRANSFORM_CARD_GAP, 6);
+    expect(2 * TRANSFORM_RADIUS * Math.sin(TRANSFORM_PITCH / 2)).toBeCloseTo(
+      TRANSFORM_STEP,
+      8,
+    );
+    // Centre card faces straight at the camera and, because the whole
+    // cylinder is pushed back, sits behind the beam plane.
+    const centre = transformCardPose(0);
     expect(centre.x).toBe(0);
-    expect(centre.z).toBe(0);
+    expect(centre.z).toBe(-TRANSFORM_RETREAT);
+    expect(centre.z).toBeLessThan(0);
     expect(centre.rotateY).toBe(0);
-    // The centre card sits on the beam: raw left half, play right half.
-    expect(centre.split).toBeCloseTo(50, 6);
-    const left = transformFanGeometry(-TRANSFORM_STEP);
-    const right = transformFanGeometry(TRANSFORM_STEP);
-    const outer = transformFanGeometry(-3 * TRANSFORM_STEP);
-    // Neighbours are entirely on their own side of the beam.
-    expect(left.split).toBe(100);
-    expect(right.split).toBe(0);
-    expect(outer.split).toBe(100);
-    expect(left.x).toBeCloseTo(-right.x, 6);
-    expect(left.z).toBeCloseTo(right.z, 6);
-    // Outer cards are nearer (painted over) and turned harder.
-    expect(outer.z).toBeGreaterThan(left.z);
-    expect(left.zIndex).toBeGreaterThan(centre.zIndex);
-    // A left card turns so its inner (right) edge recedes — positive
-    // rotateY — and the right side mirrors with a negative one.
+    // Left/right neighbours swing toward the camera and turn inward to face
+    // the cylinder axis; the fan is mirror-symmetric.
+    const left = transformCardPose(-1);
+    const right = transformCardPose(1);
+    expect(left.x).toBeLessThan(0);
+    expect(right.x).toBeGreaterThan(0);
+    expect(left.x).toBeCloseTo(-right.x, 8);
+    expect(left.z).toBeGreaterThan(centre.z);
+    expect(left.z).toBeCloseTo(right.z, 8);
     expect(left.rotateY).toBeGreaterThan(0);
     expect(right.rotateY).toBeLessThan(0);
-    expect(outer.rotateY).toBeGreaterThan(left.rotateY);
-    // Projected through the camera, the wall matches the reference's
-    // measured card edges (px from the beam in a 736px frame, centre card
-    // 96.5px wide and 131.7px tall): each card is a trapezoid, its outer edge
-    // taller than its inner one, and the heights swell smoothly outward.
-    const W = 96.5;
-    const H = 131.7;
-    const edge = (k: number, side: -1 | 1) => {
-      const g = transformFanGeometry(k * TRANSFORM_STEP);
-      const th = (-g.rotateY * Math.PI) / 180;
-      const lx = (side * 0.5);
-      const X = g.x + lx * Math.cos(th);
-      const Z = g.z + lx * Math.sin(th);
-      const s = TRANSFORM_CAMERA / (TRANSFORM_CAMERA - Z);
-      return { x: X * s * W, h: s * H };
-    };
-    const measured: Array<[number, -1 | 1, number, number]> = [
-      [0, 1, 45, 129],
-      [1, -1, 51, 130],
-      [1, 1, 147, 143],
-      [2, -1, 154, 160],
-      [2, 1, 272, 191],
-      [3, -1, 282, 181],
-    ];
-    for (const [k, side, x, h] of measured) {
-      const e = edge(k, side);
-      expect(Math.abs(e.x - x)).toBeLessThan(13);
-      expect(Math.abs(e.h - h)).toBeLessThan(14);
-    }
-    for (const k of [1, 2, 3]) {
-      expect(edge(k, 1).h).toBeGreaterThan(edge(k, -1).h);
-    }
-    // Smooth: apparent height grows monotonically and without kinks as a
-    // card travels outward across the visible frame.
-    const heights = Array.from({ length: 61 }, (_, i) => {
-      const g = transformFanGeometry((i / 20) * TRANSFORM_STEP);
-      return TRANSFORM_CAMERA / (TRANSFORM_CAMERA - g.z);
-    });
-    for (let i = 1; i < heights.length; i++) {
-      expect(heights[i]!).toBeGreaterThan(heights[i - 1]!);
-    }
-    for (let i = 1; i < heights.length - 1; i++) {
-      const curve = heights[i + 1]! - 2 * heights[i]! + heights[i - 1]!;
-      expect(curve).toBeGreaterThanOrEqual(0);
-      expect(curve).toBeLessThan(0.01);
-    }
-    // Offsets grow monotonically outward (separate cards, small gaps).
-    const offsets = [-3, -2, -1, 0, 1, 2, 3].map(
-      (k) => transformFanGeometry(k * TRANSFORM_STEP).x,
+    expect(left.rotateY).toBeCloseTo(-right.rotateY, 8);
+    // Outer cards come even closer and turn further, so they grow on screen.
+    const outerLeft = transformCardPose(-3);
+    const outerRight = transformCardPose(3);
+    expect(outerLeft.z).toBeGreaterThan(left.z);
+    expect(outerLeft.rotateY).toBeGreaterThan(left.rotateY);
+    expect(outerLeft.x).toBeCloseTo(-outerRight.x, 8);
+    expect(outerLeft.z).toBeCloseTo(outerRight.z, 8);
+    expect(outerLeft.rotateY).toBeCloseTo(-outerRight.rotateY, 8);
+    expect(outerLeft.z).toBeCloseTo(
+      TRANSFORM_RADIUS * (1 - Math.cos(3 * TRANSFORM_PITCH)) - TRANSFORM_RETREAT,
+      8,
     );
-    for (let i = 1; i < offsets.length; i++) {
-      expect(offsets[i]!).toBeGreaterThan(offsets[i - 1]!);
+    expect(outerLeft.rotateY).toBeCloseTo(3 * TRANSFORM_PITCH, 8);
+    expect(Math.abs(outerLeft.rotateY)).toBeGreaterThan(0.6);
+    expect(Math.abs(outerLeft.rotateY)).toBeLessThan(Math.PI / 2);
+    // The centre renders smaller than one world card, and the outer cards
+    // are noticeably larger than the middle ones: the wall recedes.
+    const centreScale = transformCardScale(centre.z);
+    expect(centreScale).toBeCloseTo(
+      TRANSFORM_CAMERA / (TRANSFORM_CAMERA + TRANSFORM_RETREAT),
+      8,
+    );
+    expect(centreScale).toBeLessThan(1);
+    expect(transformCardScale(left.z)).toBeGreaterThan(centreScale);
+    expect(transformCardScale(outerLeft.z)).toBeGreaterThan(transformCardScale(left.z));
+    expect(transformCardScale(outerLeft.z)).toBeGreaterThan(centreScale * 1.2);
+    expect(TRANSFORM_CAMERA).toBeGreaterThan(outerLeft.z);
+    // Screen-space centres march outward and their spacing widens like a
+    // circular wall, instead of a flat uniform row.
+    const projected = [0, 1, 2, 3].map((u) => transformProjectedX(transformCardPose(u)));
+    for (let i = 1; i < projected.length; i++) {
+      expect(projected[i]!).toBeGreaterThan(projected[i - 1]!);
     }
-    // The olive wash takes the beam card but not its neighbours.
-    expect(transformFanGeometry(0).filter).toContain("sepia(1.00)");
-    expect(transformFanGeometry(-2 * TRANSFORM_STEP).filter).toContain("sepia(0.00)");
-    expect(transformFanGeometry(3 * TRANSFORM_STEP).filter).toContain("sepia(0.00)");
-    // Wrap is seamless: just past the right edge re-enters off the left.
-    expect(transformWrapU(4.3, 4.3)).toBeCloseTo(-4.3, 6);
-    expect(transformWrapU(-4.3, 4.3)).toBeCloseTo(-4.3, 6);
-    expect(transformWrapU(0, 4.3)).toBeCloseTo(0, 6);
-    expect(transformWrapU(5.4, 4.3)).toBeCloseTo(-3.2, 6);
+    const gaps = projected.slice(1).map((x, i) => x - projected[i]!);
+    for (let i = 1; i < gaps.length; i++) {
+      expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]!);
+    }
   });
 
-  it("splits each card exactly at the beam", () => {
-    // On the beam -> half raw, half play. Left of it the play region
-    // shrinks, right of it the raw region shrinks; both clamp.
-    expect(transformSplitPercent(0, 0.62, 0, 230)).toBeCloseTo(50, 6);
-    expect(transformSplitPercent(-100, 1, 0, 200)).toBe(100);
-    expect(transformSplitPercent(100, 1, 0, 200)).toBe(0);
-    expect(transformSplitPercent(-25, 1, 0, 200)).toBeCloseTo(62.5, 6);
-    expect(transformSplitPercent(25, 1, 0, 200)).toBeCloseTo(37.5, 6);
-    // Rotation foreshortens: the same offset crosses further along the
-    // card's local x when the card is turned.
-    expect(transformSplitPercent(-25, 1, 60, 200)).toBeCloseTo(75, 6);
-    expect(transformSplitPercent(25, 1, 60, 200)).toBeCloseTo(25, 6);
-    // Scale widens the apparent card, so the crossing moves inward.
-    expect(transformSplitPercent(-50, 2, 0, 200)).toBeCloseTo(62.5, 6);
-    // Degenerate inputs clamp instead of diverging.
-    expect(transformSplitPercent(10, 0, 0, 200)).toBe(0);
-    expect(transformSplitPercent(10, 1, 90, 200)).toBe(0);
-    // A card straddling the beam mid-drift splits between its neighbours'
-    // extremes, and the split sweeps monotonically as it crosses.
-    const sweep = [-0.6, -0.3, 0, 0.3, 0.6].map(
-      (u) => transformFanGeometry(u * TRANSFORM_STEP).split,
-    );
+  it("splits each card exactly at the centre beam", () => {
+    const splitAt = (u: number) => {
+      const pose = transformCardPose(u);
+      return transformSplitFraction(pose.x, pose.rotateY, TRANSFORM_FRONT_Z);
+    };
+    // Centre card is half raw / half Play.
+    expect(splitAt(0)).toBeCloseTo(0.5, 6);
+    // Left neighbours are wholly raw, right neighbours wholly Play.
+    expect(splitAt(-1)).toBe(1);
+    expect(splitAt(1)).toBe(0);
+    expect(splitAt(-2)).toBe(1);
+    expect(splitAt(2)).toBe(0);
+    // The split sweeps monotonically as a card crosses the beam.
+    const sweep = [-0.3, -0.15, 0, 0.15, 0.3].map(splitAt);
     for (let i = 1; i < sweep.length; i++) {
       expect(sweep[i]!).toBeLessThan(sweep[i - 1]!);
     }
-    expect(sweep[0]!).toBeGreaterThan(50);
-    expect(sweep[sweep.length - 1]!).toBeLessThan(50);
+    expect(sweep[0]!).toBeGreaterThan(0.5);
+    expect(sweep[sweep.length - 1]!).toBeLessThan(0.5);
+    // The beam crossing follows the card's yaw and proud image-face depth.
+    expect(sweep[0]!).toBeCloseTo(
+      0.5 +
+        (TRANSFORM_RADIUS - TRANSFORM_FRONT_Z) *
+          Math.tan(0.3 * TRANSFORM_PITCH),
+      6,
+    );
+    // Percentage helpers clamp instead of diverging.
+    expect(transformSplitPercent(0, 0, 0)).toBeCloseTo(50, 6);
+    expect(transformSplitPercent(-100, 0, 0)).toBe(100);
+    expect(transformSplitPercent(100, 0, 0)).toBe(0);
+    expect(transformSplitPercent(-0.25, 0, 0)).toBeCloseTo(75, 6);
+    expect(transformSplitPercent(0.25, 0, 0)).toBeCloseTo(25, 6);
+    expect(transformSplitPercent(10, 0, 0)).toBe(0);
+    // Yaw foreshortens the face: the beam crossing moves toward the inner edge.
+    expect(transformSplitFraction(-0.1, 1, 0)).toBeCloseTo(0.1 / Math.cos(1) + 0.5, 6);
+    // A proud image face on a turned card shifts the crossing off centre.
+    expect(transformSplitFraction(0, 0.5, 0.2)).toBeCloseTo(
+      -(0.2 * Math.sin(0.5)) / Math.cos(0.5) + 0.5,
+      6,
+    );
   });
 
-  it("wraps each card only once it has left the frame", () => {
-    // A card turns its back on the camera (backface hidden) at the angle
-    // where its normal stops facing it; at that moment it must already be
-    // past the frame edge (7.63 card widths wide, so ±3.82), or it would
-    // visibly vanish. The wrap at ±half the loop comes after that.
-    const facing = (th: number) =>
-      TRANSFORM_RADIUS + Math.cos(th) * (TRANSFORM_CAMERA - TRANSFORM_RADIUS);
-    const flip = Math.acos(-TRANSFORM_RADIUS / (TRANSFORM_CAMERA - TRANSFORM_RADIUS));
-    for (const lx of [-0.5, 0.5]) {
-      const X = TRANSFORM_RADIUS * Math.sin(flip) + lx * Math.cos(flip);
-      const Z = TRANSFORM_RADIUS * (1 - Math.cos(flip)) + lx * Math.sin(flip);
-      expect(Z).toBeLessThan(TRANSFORM_CAMERA);
-      expect((X * TRANSFORM_CAMERA) / (TRANSFORM_CAMERA - Z)).toBeGreaterThan(3.82);
+  it("wraps the circular fan off screen and keeps the beam pair at the centre", () => {
+    const span = TRANSFORM_FIGURES;
+    expect(span).toBe(11);
+    expect(transformWrapU(0, span)).toBe(0);
+    expect(transformWrapU(span, span)).toBe(0);
+    expect(transformWrapU(span / 2, span)).toBeCloseTo(-span / 2, 6);
+    expect(transformWrapU(-span / 2, span)).toBeCloseTo(-span / 2, 6);
+    expect(transformWrapU(span + 1, span)).toBeCloseTo(transformWrapU(1, span), 6);
+    // At ±5.5 pitches the wrap sits far outside even the widest viewport the
+    // 9vw card-width floor allows (11.1 card widths, half width 5.56), so the
+    // jump is never seen.
+    const wrapPose = transformCardPose(span / 2);
+    const wrapScreenX = Math.abs(transformProjectedX(wrapPose));
+    expect(wrapScreenX).toBeGreaterThan(8);
+    expect(wrapScreenX).toBeGreaterThan(
+      11.12 / 2 + transformCardScale(wrapPose.z) * 0.5,
+    );
+    // Cards still on screen face the camera; the wall has not turned past 90°.
+    for (let u = -4.8; u <= 4.8; u += 0.3) {
+      expect(Math.abs(transformCardPose(u).rotateY)).toBeLessThan(Math.PI / 2);
     }
-    const halfLoop = (TRANSFORM_FIGURES * TRANSFORM_STEP) / 2;
-    const g = transformFanGeometry(halfLoop - 1e-6);
-    expect(facing((-g.rotateY * Math.PI) / 180)).toBeLessThan(0);
     // Pairs cycle with the beam pair at the centre figure.
+    expect(TRANSFORM_CENTRE_PAIR_INDEX).toBe(3);
     const ids = transformFigurePairIds(TRANSFORM_FIGURES);
-    expect(ids).toHaveLength(9);
-    expect(ids[4]).toBe("bold-01");
+    expect(ids).toHaveLength(11);
+    expect(ids[5]).toBe("bold-01");
     expect(new Set(ids).size).toBe(7);
+    const fallbackIds = transformFigurePairIds(TRANSFORM_FALLBACK_FIGURES);
+    expect(fallbackIds).toHaveLength(11);
+    expect(fallbackIds[5]).toBe("bold-01");
+    expect(transformFigurePairIds(15)[7]).toBe("bold-01");
+    // Olive wash takes the beam card and fades out within one neighbour step.
+    expect(transformGreenWeight(0)).toBe(1);
+    expect(transformGreenWeight(0.45)).toBe(1);
+    expect(transformGreenWeight(1.2)).toBe(0);
+    expect(transformGreenWeight(3)).toBe(0);
+    const falloff = [0, 0.3, 0.6, 0.9, 1.2].map(transformGreenWeight);
+    for (let i = 1; i < falloff.length; i++) {
+      expect(falloff[i]!).toBeLessThanOrEqual(falloff[i - 1]!);
+    }
+    expect(transformGreenWeight(1)).toBeGreaterThan(0);
   });
 
   it("showcases the template library in the second section", () => {
@@ -730,6 +788,21 @@ describe("landing screen", () => {
       expect(text).toContain(step.body);
     }
     expect(Object.keys(STEP_VISUALS)).toEqual(HOW_IT_WORKS_STEPS.map((s) => s.id));
+    // Cards are borderless stages with hooked, looping illustrations.
+    const stages = howHtml.match(/<div[^>]*class="how-stage[^"]*"[^>]*>/g) ?? [];
+    expect(stages).toHaveLength(3);
+    for (const stage of stages) expect(stage).not.toContain("border");
+    expect(howHtml).toContain("how-tilt");
+    expect(howHtml).toContain("how-drop-ring--a");
+    expect(howHtml).toContain("how-look-pick");
+    expect(howHtml).toContain("how-palette");
+    expect(howHtml).toContain("how-zip-row");
+    const howSource = readFileSync("src/app/components/LandingHowItWorks.tsx", "utf-8");
+    expect(howSource).toContain("useHowItWorksMotion");
+    expect(howSource).not.toContain("border border-edge");
+    const motionSource = readFileSync("src/app/components/howItWorksMotion.ts", "utf-8");
+    expect(motionSource).toContain("prefers-reduced-motion: reduce");
+    expect(motionSource).toContain("IntersectionObserver");
     // Template count in the copy stays pinned to the registry.
     expect(SHOWCASE_TEMPLATE_COUNT).toBe(TEMPLATES.length);
     expect(text).toContain(`${TEMPLATES.length} templates`);
@@ -930,15 +1003,37 @@ describe("landing screen", () => {
     expect(faqHtml).toContain("Questions? Look here.");
     expect(faqHtml).toContain("faq-title-outline");
     for (const label of ["General", "Privacy", "Sizes", "Publishing"]) {
-      expect(faqHtml).toContain(`>${label}</button>`);
+      expect(faqHtml).toContain(`>${label}`);
     }
+    // Every category uses the shared button component; only the selected
+    // one is visible as a sticker pill (ARIA drives the active styling).
+    expect(faqHtml.match(/class="sticker-btn faq-tab"/g)).toHaveLength(4);
+    expect(faqHtml.match(/data-tone="green"/g)).toHaveLength(4);
+    expect(faqHtml).toMatch(
+      /class="sticker-btn faq-tab">General<span class="sticker-btn-arrow"/,
+    );
+    expect(faqHtml).toContain('role="tab" id="faq-tab-general" aria-selected="true"');
+    expect(faqHtml).toContain('role="tab" id="faq-tab-privacy" aria-selected="false"');
+    expect(faqHtml.match(/class="sticker-btn-arrow"/g)).toHaveLength(4);
     expect(faqHtml.match(/role="tab"/g)).toHaveLength(4);
     expect(faqHtml.match(/role="tabpanel"/g)).toHaveLength(4);
-    expect(faqHtml.match(/<details /g)).toHaveLength(5);
+    expect(faqHtml.match(/<details /g)).toHaveLength(13);
     // Each answer collapses inside the same card as its question.
-    expect(faqHtml.match(/class="faq-answer-clip"/g)).toHaveLength(5);
+    expect(faqHtml.match(/class="faq-answer-clip"/g)).toHaveLength(13);
     expect(faqHtml).toContain('name="faq-general" open=""');
     expect(faqHtml).toContain('id="faq-panel-privacy" role="tabpanel" aria-labelledby="faq-tab-privacy" hidden=""');
+    for (const question of [
+      "Do I need an account or design skills?",
+      "How many screenshots can I upload?",
+      "Where are my screenshots and project data stored?",
+      "What is the Google Play feature graphic?",
+      "Will my screenshots pass store review?",
+      "What is inside the downloaded ZIP?",
+      "Can I save my work and come back later?",
+      "Can I use my own logo, photos and branding?",
+    ]) {
+      expect(faqHtml).toContain(question);
+    }
   });
 });
 

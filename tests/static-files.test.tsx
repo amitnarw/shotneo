@@ -47,7 +47,7 @@ describe("static files", () => {
       name: string;
       acceptedAnswer: { text: string };
     }>;
-    expect(questions).toHaveLength(5);
+    expect(questions).toHaveLength(13);
 
     const visible = renderToStaticMarkup(
       <MemoryRouter>
