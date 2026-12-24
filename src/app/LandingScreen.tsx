@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import LandingFaq from "./components/LandingFaq";
-import LandingFeatures from "./components/LandingFeatures";
 import LandingFinalCta from "./components/LandingFinalCta";
 import LandingFooter from "./components/LandingFooter";
 import LandingHero from "./components/LandingHero";
@@ -770,7 +769,7 @@ export default function LandingScreen() {
           The band's own padding is the breathing room before the next
           section. The sentence carries the same meaning for screen
           readers; both tapes are decorative. */}
-      <div className="icon-rail group relative z-3 grid items-center overflow-x-clip overflow-y-visible bg-hero-bg px-0 pb-[clamp(20px,2.5vw,40px)] dark:bg-[linear-gradient(to_bottom,var(--hero-bg)_45%,#000)]">
+      <div className="icon-rail group relative z-3 grid items-center overflow-x-clip overflow-y-visible px-0 pb-[clamp(20px,2.5vw,40px)]">
         <span className="sr-only">
           App Store and Google Play: exact store sizes, {SHOWCASE_TEMPLATE_COUNT} templates,
           nothing uploaded, no watermark, free forever, ZIP download.
@@ -838,10 +837,7 @@ export default function LandingScreen() {
           reference). */}
       <LandingShowcase />
 
-      {/* Builder features: visual bento for what the builder lets you change. */}
-      <LandingFeatures />
-
-      {/* "Sizes in the ZIP" bento: the "Scaling Successful Companies"
+      {/* "Sizes in the zip" bento: the "Scaling Successful Companies"
           reference layout carrying the size data, on its own #sizes anchor. */}
       <LandingScaling />
 

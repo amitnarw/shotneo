@@ -75,7 +75,7 @@
   --color-show-secondary-bg: var(--show-secondary-bg);
   --color-show-secondary-fg: var(--show-secondary-fg);
 
-  /* "Sizes in the ZIP" bento (LandingScaling.tsx), built on the
+  /* "Sizes in the zip" bento (LandingScaling.tsx), built on the
      "Scaling Successful Companies" reference design: semantic tokens
      consumed by the section's utilities. `inline` keeps them as var()
      references, so the light/dark values declared on .scaling-band in

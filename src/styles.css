@@ -580,7 +580,9 @@ a {
 /* ---- landing FAQ: "Questions? Look here." ---- */
 /* Light palette (soft off-white band, white cards, sage answer card). Dark
    keeps the same roles on warm night surfaces. Only the active category tab
-   uses the shared Sticker Tile button (.sticker-btn) from Button.tsx. */
+   uses the shared Sticker Tile button (.sticker-btn) from Button.tsx, with a
+   local lighter green face so the FAQ accent stays softer than the global
+   Sticker green. */
 .landing-faq {
   --faq-bg: #f5f5f2;
   --faq-ink: #171410;
@@ -594,7 +596,8 @@ a {
   --faq-track: #ececea;
   --faq-tab: #56534c;
   --faq-tab-hover: #e1e1dd;
-  --faq-active: #8ef01c;
+  --faq-active: #5fd68d;
+  --faq-active-lip: #2f9a5d;
   --faq-active-ink: #14130f;
   --faq-answer-bg: #edf0e7;
   --faq-answer-ink: #2c2e27;
@@ -617,8 +620,6 @@ a {
   --faq-track: #171716;
   --faq-tab: #b0aba0;
   --faq-tab-hover: #232320;
-  --faq-active: #a6f03a;
-  --faq-active-ink: #0d1008;
   --faq-answer-bg: #22271f;
   --faq-answer-ink: #e7e3d9;
   --faq-icon-bg: #262622;
@@ -635,6 +636,17 @@ a {
 .faq-panels[data-faq-animating="true"] {
   overflow: clip;
   overflow-clip-margin: 28px;
+}
+
+/* FAQ tabs use a lighter green than the shared Sticker green; only the
+   selected tab shows the face because unselected tabs are transparent. */
+.landing-faq .faq-tab[data-tone="green"] {
+  --sticker-face: var(--faq-active);
+  --sticker-lip: var(--faq-active-lip);
+}
+
+.landing-faq .faq-tab[data-tone="green"] .sticker-btn-arrow {
+  color: var(--faq-active);
 }
 
 /* Only the active category looks like a Sticker Tile pill; the others read
@@ -2881,14 +2893,14 @@ a {
 }
 
 /* ---- scaling bento tokens and masked decorations ---- */
-/* "Sizes in the ZIP" bento (LandingScaling.tsx), built on the owner-supplied
+/* "Sizes in the zip" bento (LandingScaling.tsx), built on the owner-supplied
    "Scaling Successful Companies" reference (1200x760). Layout, type and
-   spacing are Tailwind utilities in LandingScaling.tsx; only the theme
-   tokens (exposed as --color-scaling-* in tailwind.css), the mask/gradient
-   decorations and the hidden scrollbars stay hand-written here. Geometry:
-   a 1030px shell holding a 350/333/333 x 96/252/98 five-card grid with 8px
-   gaps on a pale grey-green band; below 980px it reflows to two columns,
-   then one. */
+   spacing are Tailwind utilities in LandingScaling.tsx and motion lives in
+   scalingMotion.ts; only the theme tokens (exposed as --color-scaling-* in
+   tailwind.css) and the mask/gradient decorations stay hand-written here.
+   Geometry: a 1030px shell holding a 350/333/333 x 96/252/98 five-card grid
+   with 8px gaps on a pale grey-green band; below 980px it reflows to two
+   columns, then one. */
 .scaling-band {
   --scaling-bg: #edf0e9;
   --scaling-card: #ffffff;
@@ -2918,8 +2930,8 @@ a {
 }
 
 /* Masked decorations: the tile lattice fades in from the top, the stat
-   grid dissolves from its top-right corner, the quote deco fades from its
-   top-right corner, and the tech rail dissolves at both ends. */
+   grid dissolves from its top-right corner, and the quote deco fades from
+   its top-right corner. */
 .scaling-tiles {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%);
   mask-image: linear-gradient(to bottom, transparent, #000 10%);
@@ -2937,29 +2949,6 @@ a {
 .scaling-quote-deco {
   -webkit-mask-image: radial-gradient(ellipse 90% 90% at 100% 0%, #000 20%, transparent 75%);
   mask-image: radial-gradient(ellipse 90% 90% at 100% 0%, #000 20%, transparent 75%);
-}
-
-.scaling-tech-rail {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent 99%);
-  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent 99%);
-}
-
-@media (max-width: 640px) {
-  .scaling-tech-rail {
-    -webkit-mask-image: none;
-    mask-image: none;
-    scrollbar-width: none;
-  }
-
-  .scaling-tech-rail ul,
-  .scaling-client-rail {
-    scrollbar-width: none;
-  }
-
-  .scaling-client-rail::-webkit-scrollbar,
-  .scaling-tech-rail ul::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 /* ---- footer brand-card noise texture ---- */

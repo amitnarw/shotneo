@@ -12,11 +12,6 @@ import LandingScreen, {
   launchWhirlOffset,
 } from "../src/app/LandingScreen";
 import {
-  FEATURE_VISUALS,
-  LANDING_FEATURES,
-  LANDING_FEATURE_COUNTS,
-} from "../src/app/components/LandingFeatures";
-import {
   HOW_IT_WORKS_STEPS,
   SAMPLE_SET_KEY,
   STEP_VISUALS,
@@ -46,8 +41,6 @@ import {
   transformSplitPercent,
   transformWrapU,
 } from "../src/app/components/LandingTransform";
-import { PRESETS } from "../src/core/render/backgrounds/index";
-import { PAIRINGS } from "../src/core/render/fonts/catalog";
 import { TEMPLATES } from "../src/core/templates/registry";
 
 /**
@@ -220,12 +213,13 @@ describe("landing screen", () => {
     expect(showcaseUtility).not.toContain("bg-show-bg");
   });
 
-  it("renders the Sizes in the ZIP bento with no signup language", () => {
+  it("renders the Sizes in the zip bento with no signup language", () => {
     // The scaling reference layout now carries only the sizes section data.
     expect(html).toContain('id="sizes"');
     const sizesText = html.replace(/<[^>]+>/g, "");
-    expect(sizesText).toContain("Sizes in the ZIP");
-    expect(sizesText.match(/Sizes in the ZIP/g)).toHaveLength(1);
+    expect(sizesText).toContain("Sizes in the zip");
+    expect(sizesText.match(/Sizes in the zip/g)).toHaveLength(1);
+    expect(sizesText).not.toContain("Sizes in the ZIP");
     expect(html).toContain('id="sizes-heading"');
     expect(html).toContain('aria-labelledby="sizes-heading"');
     expect(html).not.toContain("sizes-band");
@@ -398,14 +392,13 @@ describe("landing screen", () => {
 
   it("aligns every requested landing section to the shared shell", () => {
     // The hero fan, the Sizes bento, the showcase head, raw-to-Play copy,
-    // builder features, how it works, the full-bleed FAQ band, the final CTA,
-    // the launch band and the footer.
+    // how it works, the full-bleed FAQ band, the final CTA, the launch band
+    // and the footer.
     const shells = html.match(/class="[^"]*landing-shell[^"]*"/g) ?? [];
-    expect(shells).toHaveLength(11);
+    expect(shells).toHaveLength(10);
     expect(html).toContain('class="hero-fan landing-shell');
     expect(html).toContain('class="landing-shell relative z-30 text-center"');
     expect(html).toContain('class="landing-shell relative z-30 flex justify-center"');
-    expect(html).toContain('id="features"');
     expect(html).toContain('id="how-it-works"');
   });
 
@@ -691,7 +684,7 @@ describe("landing screen", () => {
     // The mosaic itself contains no <img> at all (hero fan is outside it).
     const showcaseHtml = html.slice(
       html.indexOf('class="showcase"'),
-      html.indexOf('id="features"'),
+      html.indexOf('id="sizes"'),
     );
     expect(showcaseHtml.length).toBeGreaterThan(0);
     expect(showcaseHtml).not.toContain("<img");
@@ -715,11 +708,10 @@ describe("landing screen", () => {
   it("replaces Good to know with How it works and orders the sections", () => {
     expect(html).not.toMatch(/Good to know/);
     expect(html.match(/id="how-it-works"/g)).toHaveLength(1);
-    expect(html.match(/id="features"/g)).toHaveLength(1);
+    expect(html).not.toContain('id="features"');
     const markers = [
       'id="raw-to-play"',
       'id="templates"',
-      'id="features"',
       'id="sizes"',
       'id="how-it-works"',
       'id="faq"',
@@ -728,42 +720,6 @@ describe("landing screen", () => {
     const positions = markers.map((marker) => html.indexOf(marker));
     for (const position of positions) expect(position).toBeGreaterThan(-1);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-  });
-
-  it("renders the Builder features bento with counts pinned to real registries", () => {
-    const featuresStart = html.indexOf('id="features"');
-    const featuresHtml = html.slice(
-      html.lastIndexOf("<section", featuresStart),
-      html.lastIndexOf("<section", html.indexOf('id="sizes"')),
-    );
-    expect(featuresHtml.length).toBeGreaterThan(0);
-    expect(featuresHtml).toContain('aria-labelledby="features-heading"');
-    const text = featuresHtml
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/\s+/g, " ")
-      .trim();
-    expect(text).toContain("Make it yours.");
-    expect(text).toContain("Change the background, words, colours or logo.");
-    expect(LANDING_FEATURES).toHaveLength(4);
-    for (const feature of LANDING_FEATURES) {
-      expect(featuresHtml).toContain(`data-feature="${feature.id}"`);
-      expect(text).toContain(feature.title);
-      expect(text).toContain(feature.body);
-    }
-    expect(Object.keys(FEATURE_VISUALS)).toEqual(LANDING_FEATURES.map((f) => f.id));
-    // Counts shown in the copy must match the shipped registries.
-    expect(LANDING_FEATURE_COUNTS.backgrounds).toBe(PRESETS.length);
-    expect(LANDING_FEATURE_COUNTS.fontPairings).toBe(PAIRINGS.length);
-    expect(text).toContain(`${PRESETS.length} backgrounds`);
-    expect(text).toContain(`${PAIRINGS.length} font pairings`);
-    expect(LANDING_FEATURES.find((f) => f.id === "panels")?.body).toMatch(
-      /statement, feature, stat, proof, compare or call to action/,
-    );
-    // The bento is built from CSS/SVG, type and named tokens only.
-    expect(featuresHtml).not.toContain("<img");
-    expect(featuresHtml).not.toContain("data:");
-    expect(featuresHtml).not.toMatch(/auto.?capture|ADB|cloud|APK/i);
   });
 
   it("renders How it works with three steps and the sample-set entry", () => {

@@ -82,8 +82,7 @@ describe("sticker tiles rolled across the site", () => {
     // Section headings carry decorative tile markers.
     const text = html.replace(/<[^>]+>/g, "");
     expect(text).toMatch(/How it works/);
-    expect(text).toMatch(/Make it yours\./);
-    expect(text).toMatch(/Sizes in the ZIP/);
+    expect(text).toMatch(/Sizes in the zip/);
     expect(text).toMatch(/Pick a template\./);
     // Showcase, sizes and final CTA all use the shared button recipe.
     expect(html).toContain("Make Play screenshots");
