@@ -37,7 +37,7 @@ export function SponsorSlot({ sponsor }: { sponsor: Sponsor | null }) {
       <span className="rounded border border-line px-1.5 py-0.5 text-[10px] tracking-[0.12em] text-muted uppercase">
         Sponsored
       </span>
-      <a href={sponsor.url} rel="sponsored noopener noreferrer" target="_blank">
+      <a href={sponsor.url} rel="sponsored noopener noreferrer" target="_blank" className="squiggle">
         {sponsor.name}
       </a>
       <p className="text-[13px] text-muted">{sponsor.blurb}</p>

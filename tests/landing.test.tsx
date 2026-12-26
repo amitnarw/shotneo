@@ -83,6 +83,7 @@ describe("landing screen", () => {
     expect(html).toContain("Raw screenshot");
     expect(html).toContain("Store-ready");
     expect(html).toContain("fan-cta");
+    expect(html).toMatch(/class="fan-cta[^"]*\bno-underline\b/);
     expect(html).toContain("sticker-btn");
     // One persistent tag stage: two actor slots (pill / cursor / mascot /
     // mini CTA forms) plus a shared FX layer. The scene loop lives in
@@ -700,6 +701,7 @@ describe("landing screen", () => {
     // Lime card and right-hand short card both open the FAQ.
     expect(showcaseHtml).toMatch(/href="#faq"[^>]*showcase-card-fan/);
     expect(showcaseHtml.match(/href="#faq"/g)).toHaveLength(2);
+    expect(showcaseHtml).toMatch(/class="showcase-card showcase-card-short[^"]*\bno-underline\b/);
     expect(html).toMatch(/Help when you/);
     expect(html).toMatch(/need it\./);
     expect(html).not.toContain("good-to-know");
@@ -778,9 +780,15 @@ describe("landing screen", () => {
     expect(howHtml).toContain("1024×500");
     expect(howHtml).toContain("README.txt");
     expect(howHtml).not.toContain("data:");
-    // Primary CTA and the sample-set entry both open the builder.
+    // Primary CTA and the sample-set entry both open the builder. The sample
+    // link's label carries the shared squiggle instead of a straight underline.
     expect(howHtml).toMatch(/href="\/build"[^>]*>Make a set/);
-    expect(howHtml).toMatch(/href="\/build"[^>]*>Try the sample set/);
+    expect(howHtml).toMatch(
+      /class="squiggle-trigger[^"]*"[^>]*href="\/build"[^>]*><span class="squiggle">Try the sample set<\/span>/,
+    );
+    expect(howHtml).toContain("squiggle-trigger");
+    expect(howHtml).toContain('<span class="squiggle">Try the sample set</span>');
+    expect(howHtml).not.toContain("underline decoration-edge");
     expect(SAMPLE_SET_KEY).toBe("shotneo.ui.samples");
     expect(readFileSync("src/app/components/LandingHowItWorks.tsx", "utf-8")).toContain(
       'to="/build"',
@@ -810,6 +818,159 @@ describe("landing screen", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("gives the final CTA a looping capture → launch → tap scene", () => {
+    const ctaStart = html.indexOf('class="final-cta ');
+    const ctaEnd = html.indexOf("launch-band", ctaStart);
+    expect(ctaStart).toBeGreaterThan(-1);
+    expect(ctaEnd).toBeGreaterThan(ctaStart);
+    const ctaHtml = html.slice(ctaStart, ctaEnd);
+    expect(ctaHtml).toContain('id="final-cta-heading"');
+    expect(ctaHtml).toContain("data-final-card");
+    // The scene owns the entrance now, so the generic section reveal is gone.
+    expect(ctaHtml).not.toContain("data-reveal");
+
+    // Decorative motion hooks: raw-tile capture, ready-tile results, the pair
+    // FX layer, the headline swash, avatar emote and CTA tap choreography.
+    for (const hook of [
+      "data-final-raw",
+      "data-final-ready",
+      "data-final-scan",
+      "data-final-flash",
+      "data-final-bracket",
+      "data-final-selectbox",
+      "data-final-handle",
+      "data-final-seal",
+      'data-final-glyph="pink"',
+      'data-final-glyph="violet"',
+      'data-final-glyph="lime"',
+      "data-final-bar",
+      "data-final-trail",
+      "data-final-flight",
+      "data-final-flight-spark",
+      "data-final-ghost",
+      "data-final-cta",
+      "data-final-cta-sheen",
+      "data-final-ripple",
+      "data-final-cursor",
+      "data-final-cta-burst",
+      "data-final-swash",
+      "data-final-emote",
+      "data-final-sparkle",
+      "data-final-sheen",
+    ]) {
+      expect(ctaHtml, hook).toContain(hook);
+    }
+
+    // Rest state stays complete: copy, link, fanned cards and the shipped
+    // capture reused by the flight card. No inline data images.
+    expect(ctaHtml).toContain("Your first set takes a");
+    expect(ctaHtml).toContain("minute.");
+    expect(ctaHtml).toContain("It\u2019s free. No account or watermark, and your screenshots stay in this tab.");
+    expect(ctaHtml).toMatch(/href="\/build"[^>]*>Make a set/);
+    expect(ctaHtml).toContain('fill="#ff6b9a"');
+    expect(ctaHtml).toContain('fill="#7c6cf0"');
+    expect(ctaHtml).toContain('fill="#e8f51d"');
+    expect(ctaHtml).toContain("/landing/transform/raw-today.webp");
+    expect(ctaHtml).not.toContain("data:");
+
+    const ctaSource = readFileSync("src/app/components/LandingFinalCta.tsx", "utf-8");
+    expect(ctaSource).toContain("useFinalCtaMotion");
+    const motionSource = readFileSync("src/app/components/finalCtaMotion.ts", "utf-8");
+    expect(motionSource).toContain("prefers-reduced-motion: reduce");
+    expect(motionSource).toContain("IntersectionObserver");
+    expect(motionSource).toContain("visibilitychange");
+    expect(motionSource).toContain("MotionPathPlugin");
+    expect(motionSource).toContain("repeat: -1");
+
+    // FX layers start hidden in CSS so SSR / no-JS / reduced motion show the
+    // finished static banner until GSAP takes over.
+    const css = readFileSync("src/styles.css", "utf-8");
+    expect(css).toMatch(/\.fc-seal \{[\s\S]*?opacity: 0;/);
+    expect(css).toMatch(/\[data-final-sheen\] \{\s*opacity: 0;\s*\}/);
+  });
+
+  it("gives the Sizes in the zip bento a looping spec-check scene", () => {
+    const start = html.indexOf('id="sizes"');
+    const end = html.indexOf('id="how-it-works"', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const sizesHtml = html.slice(start, end);
+
+    // Decorative motion hooks for the spec-check run: capture, flights,
+    // highlights, seals, frames, ghost chips, CTA tap and ambient layers.
+    for (const hook of [
+      "data-scaling-heading-icon",
+      "data-scaling-heading-accent",
+      "data-sizes-swash",
+      "data-sizes-mosaic",
+      "data-sizes-lattice-sheen",
+      "data-sizes-scan",
+      "data-sizes-flash",
+      "data-sizes-selectbox",
+      "data-sizes-handle",
+      "data-sizes-shot-check",
+      "data-sizes-cta",
+      "data-sizes-cta-sheen",
+      "data-sizes-ripple",
+      "data-sizes-cursor",
+      "data-sizes-cta-burst",
+      "data-sizes-mark",
+      "data-sizes-caliper",
+      'data-sizes-seal="stat"',
+      'data-sizes-seal="optional"',
+      'data-sizes-seal="play-0"',
+      'data-sizes-seal="play-1"',
+      "data-sizes-optional-frame",
+      "data-sizes-play-frame",
+      "data-sizes-sheen",
+      "data-sizes-fx",
+      'data-sizes-trail="a"',
+      'data-sizes-trail="b"',
+      'data-sizes-trail="c"',
+      'data-sizes-flight="shot"',
+      'data-sizes-flight="token"',
+      'data-sizes-flight="check"',
+      'data-sizes-flight-spark="a"',
+      'data-sizes-ghost="done"',
+      'data-sizes-ghost="soon"',
+      "data-sizes-sparkle",
+    ]) {
+      expect(sizesHtml, hook).toContain(hook);
+    }
+
+    // Rest state stays complete and unchanged: copy, dimensions, links and the
+    // shipped previews (also reused by the capture flight). No inline images.
+    expect(sizesHtml).toContain("Sizes in the");
+    expect(sizesHtml).toContain("Phone screenshots only.");
+    expect(sizesHtml).toContain(
+      "The default ZIP has the iPhone sizes Apple requires, the larger iPhone size, and the Google Play sizes.",
+    );
+    expect(sizesHtml).toContain("Specs checked December 2026");
+    expect(sizesHtml).toMatch(/href="\/validate"[^>]*>[\s\S]*?Check sizes/);
+    for (const shot of ["bold", "pop", "tint", "bubble"]) {
+      expect(sizesHtml).toContain(`/landing/transform/play-${shot}-01.webp`);
+    }
+    expect(sizesHtml).not.toContain("data:");
+
+    const componentSource = readFileSync("src/app/components/LandingScaling.tsx", "utf-8");
+    expect(componentSource).toContain("useScalingMotion");
+    const motionSource = readFileSync("src/app/components/scalingMotion.ts", "utf-8");
+    expect(motionSource).toContain("prefers-reduced-motion: reduce");
+    expect(motionSource).toContain("IntersectionObserver");
+    expect(motionSource).toContain("visibilitychange");
+    expect(motionSource).toContain("MotionPathPlugin");
+    expect(motionSource).toContain("matchMedia");
+    expect(motionSource).toContain("repeat: -1");
+
+    // FX layers start hidden in CSS so SSR / no-JS / reduced motion show the
+    // finished static bento until GSAP takes over.
+    const css = readFileSync("src/styles.css", "utf-8");
+    expect(css).toMatch(/\.sz-selectbox \{[\s\S]*?opacity: 0;/);
+    expect(css).toMatch(/\.sz-mark \{[\s\S]*?opacity: 0;/);
+    expect(css).toMatch(/\.sz-ghost \{[\s\S]*?opacity: 0;/);
+    expect(css).toMatch(/\.sz-sparkle \{[\s\S]*?opacity: 0;/);
   });
 
   it("renders the launch band above the footer with a spiral whirl", () => {
@@ -843,6 +1004,51 @@ describe("landing screen", () => {
     expect(srcs).toHaveLength(26);
     expect(new Set(srcs).size).toBe(26);
     expect(html).not.toContain("data:");
+  });
+
+  it("renders the footer badge and layered wordmark for the infinite loops", () => {
+    const footer = html.slice(html.lastIndexOf("<footer"));
+    // Badge: static positioner > halo + glass tile > marked screen + sheen.
+    // The sheen and pulse ring are the motion layers; the mark keeps its
+    // dimensions and the badge stays decorative.
+    expect(footer).toContain('class="lf-badge ');
+    expect(footer).toContain("lf-badge-glow");
+    expect(footer).toContain("lf-badge-tile");
+    expect(footer).toContain("lf-badge-sheen");
+    expect(footer).toContain("lf-mark-dot");
+    expect(footer).toContain("lf-mark-pulse");
+    // The badge is smaller than the old 14cqw tile.
+    expect(footer).toContain("w-[12cqw]");
+    expect(footer).not.toContain("w-[14cqw]");
+
+    // Wordmark: the ghost base and the brighter sweep copy each carry one
+    // span per letter of "shotneo" so the two layers align exactly.
+    expect(footer).toContain("lf-wm-base");
+    expect(footer).toContain("lf-wm-shine");
+    expect(footer.match(/lf-wm-letter/g) ?? []).toHaveLength("shotneo".length * 2);
+    // Watermark stays closed to assistive tech; the real links are intact.
+    expect(footer).toMatch(/class="lf-watermark[^"]*"[^>]*aria-hidden="true"/);
+    for (const href of ["/build", "/validate", "/privacy", "/terms", "/legal/device-frames"]) {
+      expect(footer).toContain(`href="${href}"`);
+    }
+    // The old CSS bob is gone; motion is GSAP-owned and starts paused.
+    const css = readFileSync("src/styles.css", "utf-8");
+    expect(css).not.toContain("@keyframes lf-badge-float");
+    expect(css).not.toContain("animate-[lf-badge-float");
+
+    // Footer links: the native straight underline is gone. Every label is
+    // wrapped for the shared ::after squiggle that wipes left to right on
+    // hover or keyboard focus while the padded link row is the trigger.
+    expect(footer).not.toContain("hover:underline");
+    expect(footer.match(/class="squiggle"/g) ?? []).toHaveLength(9);
+    expect(footer).toContain("squiggle-trigger");
+    expect(css).not.toContain(".lf-link-label");
+    expect(css).toContain(".squiggle::after");
+    expect(css).toContain("background-color: currentColor");
+    expect(css).toContain("clip-path: inset(0 100% 0 0)");
+    expect(css).toContain("clip-path: inset(0 0 0 0)");
+    expect(css).toContain(".squiggle-trigger:hover .squiggle::after");
+    expect(css).toContain(".squiggle-trigger:focus-visible .squiggle::after");
   });
 
   it("samples the spiral by arc length from the outer edge to the centre", () => {

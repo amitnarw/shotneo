@@ -43,7 +43,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             </button>
           </p>
           <p className="text-[13px] text-muted">
-            Still happening? Email <a href="mailto:hello@shotneo.com" className="underline">hello@shotneo.com</a> with
+            Still happening? Email <a href="mailto:hello@shotneo.com" className="squiggle">hello@shotneo.com</a> with
             what you were doing (no screenshots needed — they never leave your device).
           </p>
         </article>

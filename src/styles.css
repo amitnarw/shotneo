@@ -253,7 +253,7 @@ button.link, a.link {
   background: none;
   color: var(--muted);
   font-size: 12px;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* Shared button component (components/Button.tsx). Class specificity puts
@@ -528,13 +528,13 @@ a {
   --hero-fg: #171410;
   --hero-sell: #c2410c;
   --hero-muted: #6f6a60;
-  --hero-pill-bg: rgba(23, 20, 16, 0.82);
-  --hero-pill-fg: rgba(255, 253, 248, 0.72);
-  --hero-pill-hover: rgba(255, 253, 248, 0.16);
+  --hero-pill-bg: #171410;
+  --hero-pill-fg: #c7c0b4;
+  --hero-pill-hover: #2c2620;
   --hero-pill-hover-fg: #fffdf8;
   --hero-pill-active: #d8f36a;
   --hero-pill-active-fg: #171410;
-  --hero-pill-border: rgba(255, 253, 248, 0.18);
+  --hero-pill-border: #3d352c;
   --hero-pill-shadow:
     0 4px 12px -6px rgba(23, 20, 16, 0.4),
     inset 0 1px 0 rgba(255, 253, 248, 0.16);
@@ -555,13 +555,13 @@ a {
   --hero-fg: #ffffff;
   --hero-sell: #ffb37a;
   --hero-muted: #9c9ca4;
-  --hero-pill-bg: rgba(255, 255, 255, 0.84);
+  --hero-pill-bg: #fffdf8;
   --hero-pill-fg: #5c574d;
-  --hero-pill-hover: rgba(23, 20, 16, 0.08);
+  --hero-pill-hover: #e9e3d8;
   --hero-pill-hover-fg: #171410;
   --hero-pill-active: #d8f36a;
   --hero-pill-active-fg: #171410;
-  --hero-pill-border: rgba(23, 20, 16, 0.1);
+  --hero-pill-border: #d8d0c2;
   --hero-pill-shadow:
     0 4px 12px -6px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 #ffffff;
@@ -2951,6 +2951,724 @@ a {
   mask-image: radial-gradient(ellipse 90% 90% at 100% 0%, #000 20%, transparent 75%);
 }
 
+/* ---- "Sizes in the zip": looping spec-check scene ---- */
+/* Decorative layers for the bento's looping spec-check run (scalingMotion.ts).
+   Every extra layer starts hidden here, so SSR, no-JS and reduced motion show
+   the complete static bento. Only transforms, opacity, clip-path and
+   stroke-dashoffset are animated; the --scaling-* tokens keep the scene
+   legible in both themes. */
+.scaling-band {
+  --sz-ink: #171410;
+  --sz-sheen: rgba(255, 255, 255, 0.62);
+  --sz-lattice: rgba(255, 255, 255, 0.85);
+}
+
+:root[data-theme="dark"] .scaling-band {
+  --sz-ink: #f5efe4;
+  --sz-sheen: rgba(255, 255, 255, 0.075);
+  --sz-lattice: rgba(255, 255, 255, 0.1);
+}
+
+.sz-fx {
+  color: var(--sz-ink);
+}
+
+.sz-lattice-sheen {
+  position: absolute;
+  top: -8%;
+  bottom: -8%;
+  left: 0;
+  z-index: 1;
+  width: 58%;
+  background: linear-gradient(105deg, transparent 0%, var(--sz-lattice) 50%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Captured preview: selection box + handles, scan bar and shutter flash. */
+.sz-selectbox {
+  position: absolute;
+  inset: 8%;
+  z-index: 3;
+  border: 1.5px dashed #ffc61a;
+  border-radius: 11px;
+  background: rgba(255, 198, 26, 0.08);
+  box-shadow:
+    0 0 0 1.5px rgba(23, 20, 16, 0.5),
+    inset 0 0 0 1px rgba(23, 20, 16, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-handle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid #171410;
+  border-radius: 1.5px;
+  background: #fffdf8;
+  box-shadow: 0 1px 2px rgba(10, 8, 6, 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sz-handle--tl {
+  top: -3px;
+  left: -3px;
+}
+
+.sz-handle--t {
+  top: -3px;
+  left: 50%;
+  margin-left: -3px;
+}
+
+.sz-handle--tr {
+  top: -3px;
+  right: -3px;
+}
+
+.sz-handle--r {
+  top: 50%;
+  right: -3px;
+  margin-top: -3px;
+}
+
+.sz-handle--br {
+  right: -3px;
+  bottom: -3px;
+}
+
+.sz-handle--b {
+  bottom: -3px;
+  left: 50%;
+  margin-left: -3px;
+}
+
+.sz-handle--bl {
+  bottom: -3px;
+  left: -3px;
+}
+
+.sz-handle--l {
+  top: 50%;
+  left: -3px;
+  margin-top: -3px;
+}
+
+.sz-shot-scan {
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  left: 5%;
+  z-index: 2;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.95) 28%,
+    rgba(255, 255, 255, 0.95) 72%,
+    rgba(255, 255, 255, 0)
+  );
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sz-shot-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(255, 255, 255, 0.96),
+    rgba(255, 255, 255, 0.32) 52%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Check seals: stamped on the stat label, optional row, Play chips and each
+   mosaic preview (shot checks). */
+.sz-seal,
+.sz-check {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid #fffdf8;
+  border-radius: 999px;
+  background: #35a366;
+  color: #fffdf8;
+  box-shadow:
+    0 2px 0 rgba(23, 20, 16, 0.24),
+    0 6px 10px -4px rgba(23, 20, 16, 0.38);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-check--shot {
+  top: 5%;
+  right: 5%;
+  width: 19px;
+  height: 19px;
+}
+
+.sz-seal--stat {
+  top: -6px;
+  left: calc(100% - 2px);
+  background: #35a366;
+}
+
+.sz-seal--optional {
+  top: -17px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+}
+
+.sz-seal--play {
+  top: -8px;
+  right: -7px;
+  width: 21px;
+  height: 21px;
+}
+
+.sz-seal--violet {
+  background: #6f5fe8;
+}
+
+.sz-seal--green {
+  background: #35a366;
+}
+
+/* Marker highlights under the size values + measurement calipers. */
+.sz-mark {
+  position: absolute;
+  right: -3%;
+  bottom: 0.04em;
+  left: -3%;
+  z-index: 0;
+  height: 0.28em;
+  border-radius: 999px;
+  background: #ffc61a;
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transform: skewX(-12deg);
+  will-change: clip-path, opacity;
+}
+
+.sz-mark--secondary {
+  bottom: 0.02em;
+  height: 0.24em;
+}
+
+.sz-mark--optional {
+  bottom: 0.08em;
+  height: 0.34em;
+}
+
+.sz-caliper {
+  position: absolute;
+  inset: -11px -14px -8px -6px;
+  z-index: 0;
+  color: var(--scaling-fg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sz-caliper-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 6px;
+  border-top: 1.5px solid currentColor;
+  background-image: repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px 11px);
+  background-repeat: no-repeat;
+  background-size: 100% 5px;
+  opacity: 0.5;
+  transform-origin: left center;
+}
+
+.sz-caliper-y {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  border-right: 1.5px solid currentColor;
+  background-image: repeating-linear-gradient(
+    180deg,
+    currentColor 0 1.5px,
+    transparent 1.5px 11px
+  );
+  background-repeat: no-repeat;
+  background-size: 5px 100%;
+  opacity: 0.5;
+  transform-origin: center top;
+}
+
+/* Dashed frames around the optional row and the Play chips. */
+.sz-row-frame {
+  position: absolute;
+  z-index: 2;
+  border: 1.5px dashed currentColor;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-row-frame--optional {
+  inset: 5px;
+  border-radius: 13px;
+  color: #c29000;
+  background: rgba(255, 198, 26, 0.1);
+  box-shadow: 0 0 0 4px rgba(255, 198, 26, 0.1);
+}
+
+.sz-row-frame--violet {
+  inset: -3px;
+  color: #6f5fe8;
+}
+
+.sz-row-frame--green {
+  inset: -3px;
+  color: #2f9e63;
+}
+
+/* Heading: violet sticker rings + marker swash under "zip". */
+.sz-icon-ring {
+  position: absolute;
+  inset: -5px;
+  border: 2px solid #6f5fe8;
+  border-radius: 13px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-swash {
+  position: absolute;
+  right: -8%;
+  bottom: -0.08em;
+  left: -6%;
+  height: 0.26em;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  will-change: clip-path, transform, opacity;
+}
+
+.sz-swash svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sz-swash-pass--a {
+  fill: #ffc61a;
+  opacity: 0.96;
+}
+
+.sz-swash-pass--b {
+  fill: #ffc61a;
+  opacity: 0.5;
+}
+
+/* Light band sweeping each card in turn. */
+.sz-sheen {
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: 0;
+  z-index: 6;
+  width: 38%;
+  background: linear-gradient(90deg, transparent 0%, var(--sz-sheen) 50%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* "Check sizes": sheen, ripple, cursor and sparkle burst (same recipe as the
+   final CTA, in the bento's yellow/ink palette). */
+.sz-btn-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.sz-btn-sheen i {
+  position: absolute;
+  top: -45%;
+  left: 0;
+  width: 34%;
+  height: 190%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0)
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sz-btn-ripple {
+  position: absolute;
+  right: calc(12% + 4px);
+  bottom: calc(4% + 6px);
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fffdf8;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px rgba(23, 20, 16, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-btn-cursor {
+  position: absolute;
+  right: 12%;
+  bottom: 4%;
+  z-index: 4;
+  width: 23px;
+  height: 23px;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 20% 12%;
+  filter: drop-shadow(0 2px 2.5px rgba(10, 8, 6, 0.38));
+  will-change: transform, opacity;
+}
+
+.sz-btn-burst {
+  position: absolute;
+  right: calc(12% - 4px);
+  bottom: calc(4% + 8px);
+  z-index: 3;
+  width: 60px;
+  height: 60px;
+  color: #ffc61a;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(23, 20, 16, 0.28));
+  will-change: transform, opacity;
+}
+
+.sz-btn-burst > span {
+  position: absolute;
+  display: block;
+}
+
+.sz-btn-burst-a {
+  top: -2px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+}
+
+.sz-btn-burst-b {
+  top: 10px;
+  right: -8px;
+  width: 11px;
+  height: 11px;
+  color: #fffdf8;
+}
+
+.sz-btn-burst-c {
+  top: 16px;
+  left: 6px;
+  width: 10px;
+  height: 10px;
+  color: #2f9e63;
+}
+
+/* Grid-level flight overlay: trails, flight cards, sparks, ghosts, rings,
+   confetti and ambient sparkles. */
+.sz-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sz-trail-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 1.5px 1px rgba(255, 255, 255, 0.35));
+}
+
+:root[data-theme="dark"] .sz-trail-line {
+  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.4));
+}
+
+.sz-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-flight--shot {
+  overflow: hidden;
+  border: 1.5px solid #fffdf8;
+  border-radius: 9px;
+  background: #171410;
+  box-shadow:
+    0 2px 0 rgba(23, 20, 16, 0.3),
+    0 8px 12px -5px rgba(23, 20, 16, 0.45);
+}
+
+.sz-flight--shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sz-flight--token {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #171410;
+  border-radius: 9px;
+  background: #ffc61a;
+  color: #171410;
+  box-shadow:
+    0 2px 0 #c99a00,
+    0 7px 10px -5px rgba(23, 20, 16, 0.4);
+}
+
+.sz-flight--check {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fffdf8;
+  border-radius: 999px;
+  background: #2f9e63;
+  color: #fffdf8;
+  box-shadow:
+    0 2px 0 rgba(23, 20, 16, 0.28),
+    0 7px 10px -5px rgba(23, 20, 16, 0.4);
+}
+
+.sz-flight-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  color: #ffc61a;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1.5px 1.5px rgba(23, 20, 16, 0.35));
+  will-change: transform, opacity;
+}
+
+.sz-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1.5px solid rgba(23, 20, 16, 0.16);
+  border-radius: 8px;
+  background: #171410;
+  color: #ffc61a;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.22),
+    0 8px 14px -6px rgba(23, 20, 16, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-ghost--done {
+  background: #2f9e63;
+  color: #fffdf8;
+  border-color: #fffdf8;
+}
+
+.sz-ghost--soon {
+  background: #ffc61a;
+  color: #171410;
+  border-color: #171410;
+}
+
+.sz-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38px;
+  height: 38px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-ring--ink {
+  color: var(--sz-ink);
+}
+
+.sz-ring--yellow {
+  color: #ffc61a;
+}
+
+.sz-ring--violet {
+  color: #7c6cf0;
+}
+
+.sz-ring--green {
+  color: #35a366;
+}
+
+.sz-confetti {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.sz-confetti i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sz-confetti i:nth-child(5n + 1) {
+  border-radius: 999px;
+  background: var(--sz-ink);
+}
+
+.sz-confetti i:nth-child(5n + 2) {
+  width: 6px;
+  height: 12px;
+  border-radius: 2px;
+  background: #ffc61a;
+}
+
+.sz-confetti i:nth-child(5n + 3) {
+  background: #35a366;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+.sz-confetti i:nth-child(5n + 4) {
+  width: 11px;
+  height: 5px;
+  border-radius: 2px;
+  background: #7c6cf0;
+}
+
+.sz-confetti i:nth-child(5n + 5) {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #fffdf8;
+  box-shadow: 0 0 0 1px rgba(23, 20, 16, 0.2);
+}
+
+:root[data-theme="dark"] .sz-confetti i:nth-child(5n + 1) {
+  background: #ff8fb0;
+}
+
+.sz-sparkle {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.sz-sparkle--1 {
+  top: 4%;
+  left: 2.5%;
+  width: 14px;
+  height: 14px;
+  color: #ffc61a;
+}
+
+.sz-sparkle--2 {
+  top: 10%;
+  right: 5%;
+  width: 10px;
+  height: 10px;
+  color: var(--sz-ink);
+}
+
+.sz-sparkle--3 {
+  top: 40%;
+  left: 33%;
+  width: 11px;
+  height: 11px;
+  color: #35a366;
+}
+
+.sz-sparkle--4 {
+  top: 46%;
+  right: 26%;
+  width: 12px;
+  height: 12px;
+  color: #7c6cf0;
+}
+
+.sz-sparkle--5 {
+  bottom: 14%;
+  left: 44%;
+  width: 10px;
+  height: 10px;
+  color: var(--sz-ink);
+}
+
+.sz-sparkle--6 {
+  right: 8%;
+  bottom: 6%;
+  width: 14px;
+  height: 14px;
+  color: #ffc61a;
+}
+
 /* ---- footer brand-card noise texture ---- */
 .lf-brand-card::after {
   content: "";
@@ -2962,13 +3680,221 @@ a {
   pointer-events: none;
 }
 
-/* ---- keyframes: footer badge float ---- */
-@keyframes lf-badge-float {
-  from {
-    transform: rotate(12deg) translateY(0);
+/* ---- footer: floating glass badge and light-swept wordmark ---- */
+/* Motion is choreographed in footerMotion.ts (GSAP loops that start when the
+   footer scrolls into view, pause off-screen or in a hidden tab, and are
+   skipped entirely under prefers-reduced-motion). This block carries the
+   resting/no-JS state: the tile leans at its rest angle with a still halo,
+   the sheen and pulse ring start hidden, and the wordmark shows the plain
+   ghost letters under a hidden light layer. Only transforms, opacity and
+   the wordmark's mask position are animated. */
+.lf-badge-glow {
+  position: absolute;
+  inset: 14% -4% -18% 8%;
+  z-index: 0;
+  border-radius: 36%;
+  background: radial-gradient(
+    ellipse at 55% 58%,
+    rgba(72, 150, 255, 0.78),
+    rgba(20, 86, 208, 0.42) 48%,
+    transparent 74%
+  );
+  filter: blur(16px);
+  opacity: 0.75;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.lf-badge-tile {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 27%;
+  background: linear-gradient(145deg, #cfeaff 0%, #4aa8f5 32%, #1473dc 68%, #0a4cb0 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(255, 255, 255, 0.62),
+    inset 0 -8px 15px rgba(4, 40, 90, 0.35),
+    0 8px 20px rgba(10, 50, 110, 0.34);
+  transform: rotate(9deg);
+  will-change: transform;
+}
+
+/* Glossy top-left reflection that travels with the tile. */
+.lf-badge-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(130% 100% at 40% 25%, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(158deg, rgba(255, 255, 255, 0.2), transparent 46%);
+}
+
+/* Specular band swept across the squircle by footerMotion.ts. It starts
+   parked off the left edge and fully transparent (the resting state). */
+.lf-badge-sheen {
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: 0;
+  z-index: 2;
+  width: 42%;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 24%,
+    rgba(255, 255, 255, 0.82) 50%,
+    rgba(255, 255, 255, 0.16) 76%,
+    transparent 100%
+  );
+  transform: translateX(-170%) skewX(-20deg);
+  will-change: transform, opacity;
+}
+
+.lf-mark-dot,
+.lf-mark-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lf-mark-pulse {
+  opacity: 0;
+}
+
+.lf-wm {
+  --lf-wm-base: rgba(23, 20, 16, 0.06);
+  --lf-wm-shine: rgba(27, 46, 106, 0.19);
+}
+
+:root[data-theme="dark"] .lf-wm {
+  --lf-wm-base: rgba(255, 255, 255, 0.07);
+  --lf-wm-shine: rgba(214, 228, 255, 0.22);
+}
+
+.lf-wm-base {
+  color: var(--lf-wm-base);
+}
+
+/* Brighter aligned copy of the word, revealed only through a soft diagonal
+   mask window. footerMotion.ts slides --lf-wm-x from -100% (left of the word)
+   to 200% (right of the word); at both ends the window is off the text. */
+.lf-wm-shine {
+  --lf-wm-x: -100%;
+  color: var(--lf-wm-shine);
+  -webkit-mask-image: linear-gradient(
+    102deg,
+    transparent 14%,
+    rgba(0, 0, 0, 0.55) 36%,
+    #000 50%,
+    rgba(0, 0, 0, 0.55) 64%,
+    transparent 86%
+  );
+  mask-image: linear-gradient(
+    102deg,
+    transparent 14%,
+    rgba(0, 0, 0, 0.55) 36%,
+    #000 50%,
+    rgba(0, 0, 0, 0.55) 64%,
+    transparent 86%
+  );
+  -webkit-mask-size: 44% 100%;
+  mask-size: 44% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: var(--lf-wm-x) 0%;
+  mask-position: var(--lf-wm-x) 0%;
+}
+
+.lf-wm-letter {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* ---- hand-drawn squiggle underline for text links ---- */
+/* Put .squiggle on the text-hugging element — or directly on a plain link.
+   When the clickable row is larger than its label (padded nav rows, links
+   with trailing icons), put .squiggle-trigger on the link and .squiggle on
+   the label. The repeating SVG wave is an alpha mask over currentColor, so
+   it matches the link text in every theme and on muted links. On hover or
+   keyboard focus a clip-path wipe draws it from left to right; it retracts
+   on leave. The line is decorative and never catches the pointer.
+
+   line-height is pinned to 1.15 so the wave sits at the same distance below
+   the text inside tall prose line-heights as it does in compact nav rows.
+   The wave is only 0.36em tall and uses the paragraph's leading space, so it
+   does not disturb line spacing or crowd the next line. */
+.squiggle {
+  position: relative;
+  display: inline-block;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+/* A larger link row that triggers a child .squiggle label (footer rows,
+   links with a trailing icon, the small non-landing footer links). */
+.squiggle-trigger {
+  text-decoration: none;
+}
+
+.squiggle::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 0.06em);
+  left: 0;
+  right: 0;
+  height: 0.36em;
+  pointer-events: none;
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='8' viewBox='0 0 18 8'%3E%3Cpath d='M0 4 Q4.5 0.6 9 4 T18 4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='8' viewBox='0 0 18 8'%3E%3Cpath d='M0 4 Q4.5 0.6 9 4 T18 4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-position: 0 50%;
+  mask-position: 0 50%;
+  -webkit-mask-size: auto 100%;
+  mask-size: auto 100%;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.2s ease-in;
+}
+
+.squiggle:hover::after,
+.squiggle:focus-visible::after,
+.squiggle-trigger:hover .squiggle::after,
+.squiggle-trigger:focus-visible .squiggle::after {
+  clip-path: inset(0 0 0 0);
+  transition-duration: 0.42s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-badge-sheen {
+    display: none;
   }
-  to {
-    transform: rotate(10deg) translateY(-4px);
+
+  .lf-badge-glow,
+  .lf-badge-tile {
+    will-change: auto;
+  }
+
+  .lf-wm-letter {
+    will-change: auto;
+  }
+
+  /* No wipe: the completed wavy underline simply appears on hover/focus. */
+  .squiggle::after,
+  .squiggle:hover::after,
+  .squiggle:focus-visible::after,
+  .squiggle-trigger:hover .squiggle::after,
+  .squiggle-trigger:focus-visible .squiggle::after {
+    transition: none;
   }
 }
 
@@ -3400,6 +4326,530 @@ a {
   }
 }
 
+/* ---- Final CTA: looping raw → ready → tap banner ---- */
+/* Every extra layer here is decorative and hidden at rest, so SSR, no-JS and
+   reduced motion show the finished static banner. finalCtaMotion.ts drives
+   their transforms/opacity once motion is allowed; the banner palette is ink
+   #171410, lime #e8f51d / #c9ef5b, cream #fffdf8, with the tile accents. */
+[data-final-sheen] {
+  opacity: 0;
+}
+
+.fc-avatar-ring {
+  position: absolute;
+  inset: -2px;
+  border: 2px solid #171410;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-emote {
+  position: absolute;
+  top: -10%;
+  right: -16%;
+  display: grid;
+  place-items: center;
+  width: 46%;
+  aspect-ratio: 1;
+  border: 2px solid #171410;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #171410;
+  box-shadow:
+    0 2px 0 rgba(23, 20, 16, 0.22),
+    0 6px 12px -4px rgba(35, 31, 4, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-swash {
+  position: absolute;
+  right: -5%;
+  bottom: -0.07em;
+  left: -4%;
+  height: 0.24em;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  will-change: clip-path, transform, opacity;
+}
+
+.fc-swash svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fc-swash-pass--a {
+  fill: #171410;
+  opacity: 0.9;
+}
+
+.fc-swash-pass--b {
+  fill: #171410;
+  opacity: 0.32;
+}
+
+.fc-btn-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.fc-btn-sheen i {
+  position: absolute;
+  top: -45%;
+  left: 0;
+  width: 34%;
+  height: 190%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0)
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-btn-ripple {
+  position: absolute;
+  right: calc(12% + 4px);
+  bottom: calc(4% + 6px);
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fffdf8;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px rgba(23, 20, 16, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-btn-cursor {
+  position: absolute;
+  right: 12%;
+  bottom: 4%;
+  z-index: 4;
+  width: 23px;
+  height: 23px;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 20% 12%;
+  filter: drop-shadow(0 2px 2.5px rgba(10, 8, 6, 0.38));
+  will-change: transform, opacity;
+}
+
+.fc-btn-burst {
+  position: absolute;
+  right: calc(12% - 4px);
+  bottom: calc(4% + 8px);
+  z-index: 3;
+  width: 64px;
+  height: 64px;
+  color: #ffc700;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(23, 20, 16, 0.28));
+  will-change: transform, opacity;
+}
+
+.fc-btn-burst > span {
+  position: absolute;
+  display: block;
+}
+
+.fc-btn-burst-a {
+  top: -2px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+}
+
+.fc-btn-burst-b {
+  top: 10px;
+  right: -8px;
+  width: 11px;
+  height: 11px;
+  color: #fffdf8;
+}
+
+.fc-btn-burst-c {
+  top: 16px;
+  left: 6px;
+  width: 10px;
+  height: 10px;
+}
+
+.fc-sparkle {
+  position: absolute;
+  display: block;
+  color: #fffdf8;
+  opacity: 0.55;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 2px 2px rgba(35, 31, 4, 0.2));
+  will-change: transform, opacity;
+}
+
+.fc-sparkle--p1 {
+  top: -14px;
+  left: -12px;
+  width: 15px;
+  height: 15px;
+}
+
+.fc-sparkle--p2 {
+  top: -19px;
+  right: 19%;
+  width: 10px;
+  height: 10px;
+  color: #171410;
+  opacity: 0.7;
+}
+
+.fc-sparkle--p3 {
+  bottom: -12px;
+  left: 22%;
+  width: 11px;
+  height: 11px;
+}
+
+.fc-sparkle--p4 {
+  top: 33%;
+  right: -15px;
+  width: 13px;
+  height: 13px;
+  color: #171410;
+  opacity: 0.55;
+}
+
+.fc-sparkle--p5 {
+  right: 30%;
+  bottom: 5%;
+  width: 8px;
+  height: 8px;
+}
+
+.fc-sparkle--cta1 {
+  top: -13px;
+  left: 18px;
+  width: 12px;
+  height: 12px;
+  color: #171410;
+  opacity: 0.5;
+}
+
+.fc-sparkle--cta2 {
+  bottom: -8px;
+  left: -12px;
+  width: 9px;
+  height: 9px;
+}
+
+/* Raw tile: scan bar, shutter flash and corner selection brackets. */
+.fc-scan {
+  position: absolute;
+  top: 50%;
+  right: 8%;
+  left: 8%;
+  z-index: 3;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.95) 28%,
+    rgba(255, 255, 255, 0.95) 72%,
+    rgba(255, 255, 255, 0)
+  );
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.75);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 26%;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(255, 255, 255, 0.96),
+    rgba(255, 255, 255, 0.35) 52%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-bracket {
+  position: absolute;
+  z-index: 5;
+  width: 17%;
+  aspect-ratio: 1;
+  border: 2px solid #171410;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-bracket--tl {
+  top: 7%;
+  left: 7%;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 5px;
+}
+
+.fc-bracket--tr {
+  top: 7%;
+  right: 7%;
+  border-bottom: 0;
+  border-left: 0;
+  border-top-right-radius: 5px;
+}
+
+.fc-bracket--bl {
+  bottom: 7%;
+  left: 7%;
+  border-top: 0;
+  border-right: 0;
+  border-bottom-left-radius: 5px;
+}
+
+.fc-bracket--br {
+  right: 7%;
+  bottom: 7%;
+  border-top: 0;
+  border-left: 0;
+  border-bottom-right-radius: 5px;
+}
+
+/* Ready tile: selection box + handles and the stamped check seal. */
+.fc-selectbox {
+  position: absolute;
+  inset: 9%;
+  z-index: 3;
+  border: 1.5px dashed #c9ef5b;
+  border-radius: 18%;
+  background: rgba(201, 239, 91, 0.1);
+  box-shadow: 0 0 0 1px rgba(23, 20, 16, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #171410;
+  border-radius: 2px;
+  background: #fffdf8;
+  box-shadow: 0 1px 3px rgba(10, 8, 6, 0.35);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-handle--tl {
+  top: -4px;
+  left: -4px;
+}
+
+.fc-handle--tr {
+  top: -4px;
+  right: -4px;
+}
+
+.fc-handle--bl {
+  bottom: -4px;
+  left: -4px;
+}
+
+.fc-handle--br {
+  right: -4px;
+  bottom: -4px;
+}
+
+.fc-seal {
+  position: absolute;
+  top: -9%;
+  right: -9%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  aspect-ratio: 1;
+  border: 2px solid #171410;
+  border-radius: 999px;
+  background: #ffc700;
+  color: #171410;
+  box-shadow:
+    0 3px 0 #c99a00,
+    0 10px 16px -6px rgba(10, 8, 6, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Pair FX layer: trail, flight card + spark, ghost chip, rings, confetti. */
+.fc-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fc-trail-line {
+  fill: none;
+  stroke: #171410;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 1.5px 1px rgba(255, 253, 248, 0.35));
+}
+
+.fc-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  overflow: hidden;
+  border: 2px solid #fffdf8;
+  border-radius: 22%;
+  background: #0b0b0d;
+  box-shadow:
+    0 2px 0 rgba(23, 20, 16, 0.35),
+    0 10px 16px -6px rgba(35, 31, 4, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-flight img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.fc-flight-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  color: #fffdf8;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(23, 20, 16, 0.4));
+  will-change: transform, opacity;
+}
+
+.fc-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1.5px solid rgba(255, 253, 248, 0.18);
+  border-radius: 8px;
+  background: #171410;
+  color: #e8f51d;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.3),
+    0 8px 14px -6px rgba(35, 31, 4, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  border: 2px solid #171410;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(255, 253, 248, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-confetti {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.fc-confetti i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fc-confetti i:nth-child(5n + 1) {
+  border-radius: 999px;
+  background: #171410;
+}
+
+.fc-confetti i:nth-child(5n + 2) {
+  width: 6px;
+  height: 12px;
+  border-radius: 2px;
+  background: #ff6b9a;
+}
+
+.fc-confetti i:nth-child(5n + 3) {
+  background: #fffdf8;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+.fc-confetti i:nth-child(5n + 4) {
+  width: 11px;
+  height: 5px;
+  border-radius: 2px;
+  background: #7c6cf0;
+}
+
+.fc-confetti i:nth-child(5n + 5) {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ffc700;
+}
+
 /* ---- Sticker Tiles: chunky app-icon & pill primitives (kept last so these class rules override base button/.file defaults) ---- */
 /* One visual language for things you press or choose: squircle tile,
    pill or button, solid saturated face, darker hard bottom lip, soft warm
@@ -3816,4 +5266,281 @@ fieldset.field > legend::before {
   background: var(--sticker-teal);
   box-shadow: 0 2px 0 var(--sticker-teal-lip);
   rotate: 6deg;
+}
+
+/* ---- shared theme switch: tactile icon-only puck + circular theme reveal ---- */
+/* One compact control for the landing header and the app/legal mastheads:
+   solid ink puck with a lime glyph in light mode, solid warm-white puck with
+   ink glyph in dark mode. Both SVGs stay in the DOM; the root data-theme
+   attribute cross-morphs them, so SSR and hydration render identical markup. */
+.theme-toggle {
+  --tt-face: #171410;
+  --tt-face-hover: #2a241d;
+  --tt-lip: #000000;
+  --tt-fg: #d8f36a;
+  --tt-highlight: rgba(255, 255, 255, 0.2);
+  --tt-shadow: rgba(8, 6, 5, 0.44);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tt-face);
+  color: var(--tt-fg);
+  cursor: pointer;
+  text-shadow: none;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    0 3px 0 var(--tt-lip),
+    inset 0 1px 0 var(--tt-highlight),
+    0 10px 18px -10px var(--tt-shadow);
+  transition:
+    translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    color 220ms ease,
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] .theme-toggle {
+  --tt-face: #fffdf8;
+  --tt-face-hover: #f0eade;
+  --tt-lip: #c7bca9;
+  --tt-fg: #171410;
+  --tt-highlight: rgba(255, 255, 255, 0.95);
+  --tt-shadow: rgba(0, 0, 0, 0.58);
+}
+
+.theme-toggle:hover {
+  translate: 0 -1px;
+  background: var(--tt-face-hover);
+  box-shadow:
+    0 4px 0 var(--tt-lip),
+    inset 0 1px 0 var(--tt-highlight),
+    0 14px 22px -10px var(--tt-shadow);
+}
+
+.theme-toggle:active {
+  translate: 0 2px;
+  background: var(--tt-face-hover);
+  box-shadow:
+    0 1px 0 var(--tt-lip),
+    inset 0 1px 0 var(--tt-highlight),
+    0 4px 8px -5px var(--tt-shadow);
+  transition-duration: 80ms;
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.theme-toggle-icon {
+  position: absolute;
+  display: block;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    rotate 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Light mode shows the sun; dark mode shows the crescent. */
+.theme-toggle-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.theme-toggle-moon {
+  opacity: 0;
+  transform: rotate(-80deg) scale(0.34);
+}
+
+:root[data-theme="dark"] .theme-toggle-sun {
+  opacity: 0;
+  transform: rotate(100deg) scale(0.32);
+}
+
+:root[data-theme="dark"] .theme-toggle-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+/* Playful hover: rays turn like a dial; the crescent rocks into place. */
+.theme-toggle:hover .theme-toggle-sun {
+  rotate: 28deg;
+  scale: 1.06;
+}
+
+.theme-toggle:hover .theme-toggle-moon {
+  rotate: -12deg;
+  scale: 1.06;
+}
+
+.theme-toggle:active .theme-toggle-icon {
+  scale: 0.84;
+}
+
+/* View Transitions: the new theme opens from the press point. The toggle's
+   own colour transitions are suppressed for this frame so the captured new
+   snapshot already shows the finished puck (no late colour snap at reveal end). */
+:root.theme-vt .theme-toggle,
+:root.theme-vt .theme-toggle-icon {
+  transition: none !important;
+}
+
+::view-transition-group(root),
+::view-transition-image-pair(root) {
+  animation: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-circle-reveal 620ms cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+@keyframes theme-circle-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-origin-x, 50vw) var(--theme-origin-y, 32px));
+  }
+  to {
+    clip-path: circle(
+      var(--theme-reveal-radius, 150vmax) at var(--theme-origin-x, 50vw)
+        var(--theme-origin-y, 32px)
+    );
+  }
+}
+
+/* ---- landing header CTA: orange sticker pill in the landing design language ---- */
+.landing-nav-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 13px 0 17px;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.landing-nav-cta::before {
+  content: "";
+  position: absolute;
+  inset: 2px 9px auto;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.landing-nav-cta::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: 0;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.5) 48%,
+    rgba(255, 255, 255, 0)
+  );
+  opacity: 0;
+  transform: translateX(-180%) skewX(-18deg);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.landing-nav-cta:hover::after {
+  animation: landing-cta-sheen 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-nav-cta .sticker-btn-arrow {
+  transition:
+    rotate 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.landing-nav-cta:hover .sticker-btn-arrow {
+  rotate: 8deg;
+  scale: 1.06;
+}
+
+.landing-nav-cta:active .sticker-btn-arrow {
+  rotate: 0deg;
+  scale: 0.94;
+}
+
+@keyframes landing-cta-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-180%) skewX(-18deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(380%) skewX(-18deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-nav-cta {
+    gap: 0;
+    padding: 0 12px;
+    font-size: 12.75px;
+  }
+
+  .landing-nav-cta .sticker-btn-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .landing-nav-cta {
+    padding: 0 10px;
+    font-size: 12.25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .theme-toggle-icon,
+  .landing-nav-cta,
+  .landing-nav-cta::after,
+  .landing-nav-cta .sticker-btn-arrow {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
 }

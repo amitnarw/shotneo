@@ -10,7 +10,7 @@
  * checker, and the legal pages. Unknown paths redirect to `/`.
  */
 
-import { Suspense, lazy, useEffect, useState, type ReactElement } from "react";
+import { Suspense, lazy, useEffect, type ReactElement } from "react";
 import {
   Link,
   Navigate,
@@ -23,63 +23,14 @@ import {
   useLocation,
   type RouteObject,
 } from "react-router";
-import { Moon, Sun } from "lucide-react";
-import { THEME_KEY } from "./app/LandingScreen";
 import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
 import { DeviceFramesPage, PrivacyPage, TermsPage } from "./app/LegalPages";
 import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
+import ThemeToggle from "./app/components/ThemeToggle";
 import { SPONSOR, adsEnabled } from "./app/ads";
 
 const SetBuilder = lazy(() => import("./app/SetBuilder"));
-
-/** Theme switch shared by the builder header and the small mastheads. The
- *  landing page carries its own copy in its nav; both write the same storage
- *  key and the same data-theme attribute the pre-paint script in index.html
- *  reads. */
-function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof document === "undefined" || typeof window === "undefined") return "light";
-    const attr = document.documentElement.getAttribute("data-theme");
-    if (attr === "dark" || attr === "light") return attr;
-    try {
-      const saved = window.localStorage.getItem(THEME_KEY);
-      if (saved === "dark" || saved === "light") return saved;
-    } catch {
-      /* storage blocked: follow the OS below */
-    }
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
-
-  function flip() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      window.localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* theme lasts for this tab only */
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      className="theme-toggle sticker-choice inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
-      data-tone="yellow"
-      aria-pressed={theme === "dark"}
-      aria-label="Dark theme"
-      onClick={flip}
-    >
-      {theme === "dark" ? (
-        <Sun size={16} aria-hidden="true" />
-      ) : (
-        <Moon size={16} aria-hidden="true" />
-      )}
-      <span className="toggle-label">Dark theme</span>
-    </button>
-  );
-}
 
 const MASTHEAD_NAV_LINK =
   "sticker-choice inline-flex min-h-11 items-center rounded-full px-3.5 py-1.75 no-underline";
@@ -191,9 +142,15 @@ function RootLayout() {
         <footer className="text-[13px] text-muted">
           Sizes checked December 2026. Your screenshots stay in this tab and never get uploaded.
           <span className="ml-4 inline-flex gap-3.5">
-            <Link to="/privacy" className="inline-flex min-h-11 items-center">Privacy</Link>
-            <Link to="/terms" className="inline-flex min-h-11 items-center">Terms</Link>
-            <Link to="/legal/device-frames" className="inline-flex min-h-11 items-center">Device frames</Link>
+            <Link to="/privacy" className="squiggle-trigger inline-flex min-h-11 items-center">
+              <span className="squiggle">Privacy</span>
+            </Link>
+            <Link to="/terms" className="squiggle-trigger inline-flex min-h-11 items-center">
+              <span className="squiggle">Terms</span>
+            </Link>
+            <Link to="/legal/device-frames" className="squiggle-trigger inline-flex min-h-11 items-center">
+              <span className="squiggle">Device frames</span>
+            </Link>
           </span>
         </footer>
       )}

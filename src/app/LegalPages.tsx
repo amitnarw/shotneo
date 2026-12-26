@@ -12,9 +12,9 @@ import { StickerGlyph, StickerTile } from "./components/Sticker";
 
 export function PrivacyPage() {
   return (
-    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
       <p className="text-[13px] text-muted">
-        <Link to="/build" className="text-xs text-muted underline">
+        <Link to="/build" className="squiggle text-xs text-muted">
           Back to the tool
         </Link>
       </p>
@@ -72,9 +72,9 @@ export function PrivacyPage() {
 
 export function DeviceFramesPage() {
   return (
-    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
       <p className="text-[13px] text-muted">
-        <Link to="/build" className="text-xs text-muted underline">
+        <Link to="/build" className="squiggle text-xs text-muted">
           Back to the tool
         </Link>
       </p>
@@ -116,9 +116,9 @@ export function DeviceFramesPage() {
 
 export function TermsPage() {
   return (
-    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_a]:underline [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
+    <article className="panel legal mx-auto mb-6 max-w-190 rounded-[10px] border border-edge p-4 leading-[1.65] [&_h2]:mt-0 [&_h3]:mb-1.5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[22px]">
       <p className="text-[13px] text-muted">
-        <Link to="/build" className="text-xs text-muted underline">
+        <Link to="/build" className="squiggle text-xs text-muted">
           Back to the tool
         </Link>
       </p>
@@ -166,7 +166,7 @@ export function TermsPage() {
 
       <h3>Contact</h3>
       <p>
-        Questions or bug reports: <a href="mailto:hello@shotneo.com">hello@shotneo.com</a>.
+        Questions or bug reports: <a href="mailto:hello@shotneo.com" className="squiggle">hello@shotneo.com</a>.
       </p>
     </article>
   );

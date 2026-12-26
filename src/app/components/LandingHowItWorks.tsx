@@ -323,9 +323,9 @@ export default function LandingHowItWorks() {
           <Link
             to="/build"
             onClick={markSampleSet}
-            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-fg underline decoration-edge decoration-2 underline-offset-[6px] transition-colors hover:decoration-fg motion-reduce:transition-none"
+            className="squiggle-trigger inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-fg"
           >
-            Try the sample set
+            <span className="squiggle">Try the sample set</span>
             <ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" />
           </Link>
         </div>

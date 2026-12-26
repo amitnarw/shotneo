@@ -7,17 +7,16 @@
  * doing anything clever. Showcase cards link straight to the builder.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
+  ArrowUpRight,
   BadgeCheck,
   Gift,
   Layers,
-  Moon,
   PackageCheck,
   Play,
   ShieldCheck,
   Smartphone,
-  Sun,
 } from "lucide-react";
 import { Link } from "react-router";
 import LandingFaq from "./components/LandingFaq";
@@ -28,8 +27,9 @@ import LandingHowItWorks from "./components/LandingHowItWorks";
 import LandingScaling from "./components/LandingScaling";
 import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
 import LandingTransform from "./components/LandingTransform";
+import ThemeToggle from "./components/ThemeToggle";
 
-export const THEME_KEY = "shotneo.ui.theme";
+export { THEME_KEY } from "./components/ThemeToggle";
 
 /** Spiral-whirl halo for the launch band above the footer (after
  *  the Cosmos hero): small photographic tiles (public/launch, CC
@@ -263,51 +263,6 @@ const LAUNCH_TILE_AREAS = [4400, 6000, 3000];
  *  static fallback and the live whirl compose the same way. */
 export const LAUNCH_REACH = { x: 52, y: 66 };
 
-function initialTheme(): "light" | "dark" {
-  if (typeof document === "undefined" || typeof window === "undefined") return "light";
-  const attr = document.documentElement.getAttribute("data-theme");
-  if (attr === "dark" || attr === "light") return attr;
-  try {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === "dark" || saved === "light") return saved;
-  } catch {
-    /* storage blocked: follow the OS below */
-  }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">(initialTheme);
-
-  function flip() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      window.localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* theme lasts for this tab only */
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      className="theme-toggle inline-flex min-h-11 shrink-0 items-center gap-2 rounded-none border-0 bg-transparent px-1.5 py-2 text-sm font-semibold text-hero-fg transition-opacity duration-200 hover:opacity-70 [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)]"
-      aria-pressed={theme === "dark"}
-      aria-label="Dark theme"
-      onClick={flip}
-    >
-      {theme === "dark" ? (
-        <Sun size={16} aria-hidden="true" />
-      ) : (
-        <Moon size={16} aria-hidden="true" />
-      )}
-      <span className="toggle-label">Dark theme</span>
-    </button>
-  );
-}
-
 /** App Store mark. Lucide has no brand logo (its `Apple` is a fruit
  *  outline), so the filled apple silhouette is drawn inline; it inherits
  *  the rail colour via currentColor in both themes. */
@@ -366,18 +321,12 @@ const LANDING_NAV_LINK =
 const LANDING_NAV_LINK_ACTIVE =
   "bg-hero-pill-active! text-hero-pill-active-fg! shadow-(--hero-pill-active-shadow) hover:bg-hero-pill-active! hover:text-hero-pill-active-fg!";
 
-/** Landing nav shell: the sticky transparent header that expands to the full
- *  viewport width once `.nav-solid` is toggled on scroll, plus its frosted
- *  `::before` veil. `landing-nav` stays as the JS/test hook class. */
+/** Landing nav shell: the sticky header that expands to the full viewport
+ *  width once `.nav-solid` is toggled on scroll, plus its frosted `::before`
+ *  veil for the scrolled page bar. The rounded nav pill itself is solid,
+ *  never translucent. `landing-nav` stays as the JS/test hook class. */
 const LANDING_NAV =
   "landing-nav sticky top-0 z-40 mx-auto w-[min(1300px,calc(100%-48px))] bg-transparent pt-4 pb-3 text-hero-fg transition-[width] duration-350 ease-[ease] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-14 before:z-[-1] before:opacity-0 before:transition-opacity before:duration-300 before:ease-[ease] before:content-[''] before:backdrop-blur-lg before:backdrop-saturate-[1.4] before:[-webkit-mask-image:linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] before:mask-[linear-gradient(to_bottom,#000000_0%,#000000_40%,transparent_100%)] [&.nav-solid]:w-full [&.nav-solid]:before:opacity-100";
-
-/** Primary CTA in the landing nav: the same tokenised orange pressable recipe
- *  as components/Button (.btn/.btn-primary in styles.css) expressed as
- *  Tailwind utilities, with the inherited nav text-shadow cancelled while
- *  scrolled. */
-const LANDING_NAV_CTA =
-  "inline-flex h-8 min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border-0 bg-(image:--btn-primary-bg) px-3 text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap text-(--btn-primary-fg) no-underline shadow-(--btn-primary-shadow) transition-[filter,scale,translate,box-shadow] duration-150 ease-out select-none outline-none [.nav-solid_&]:[text-shadow:none] hover:filter-(--btn-primary-hover-filter) focus-visible:shadow-(--btn-primary-focus-shadow) active:translate-y-(--btn-press-y) active:scale-(--btn-press-scale) active:shadow-(--btn-primary-active-shadow) active:focus-visible:shadow-(--btn-primary-active-focus-shadow) disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none";
 
 /** Full Tailwind recipes for the launch band's pill pair. Kept as complete
  *  class strings so utility scanning sees every variant and both themes
@@ -730,7 +679,7 @@ export default function LandingScreen() {
   return (
     <section className="landing relative block overflow-x-clip [&_section[id]]:scroll-mt-20" ref={rootRef}>
       <header className={LANDING_NAV}>
-        <div className="grid min-h-13.5 max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-2 transition-[padding-inline] duration-350 [.nav-solid_&]:px-[clamp(16px,2.5vw,32px)] [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)] max-[900px]:grid-cols-[1fr_auto]">
+        <div className="grid min-h-13.5 max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-2 transition-[padding-inline] duration-350 [.nav-solid_&]:px-[clamp(16px,2.5vw,32px)] [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)] max-[900px]:grid-cols-[1fr_auto] max-[480px]:gap-2">
           <Link
             className="wordmark inline-flex min-h-11 items-center justify-self-start text-xl font-extrabold tracking-[-0.02em] whitespace-nowrap text-hero-fg no-underline max-sm:text-[18px]"
             to="/"
@@ -740,7 +689,7 @@ export default function LandingScreen() {
           </Link>
           <nav
             aria-label="Landing"
-            className="flex justify-self-center gap-1 rounded-full border border-(--hero-pill-border) bg-hero-pill-bg px-1.5 py-1 shadow-(--hero-pill-shadow) backdrop-blur-xl backdrop-saturate-150 [.nav-solid_&]:[text-shadow:none] max-[900px]:hidden"
+            className="flex justify-self-center gap-1 rounded-full border border-(--hero-pill-border) bg-hero-pill-bg px-1.5 py-1 shadow-(--hero-pill-shadow) [.nav-solid_&]:[text-shadow:none] max-[900px]:hidden"
           >
             <a href="#templates" className={`${LANDING_NAV_LINK} ${LANDING_NAV_LINK_ACTIVE}`}>
               Templates
@@ -749,10 +698,13 @@ export default function LandingScreen() {
             <a href="#faq" className={LANDING_NAV_LINK}>FAQ</a>
             <Link to="/build" className={LANDING_NAV_LINK}>Builder</Link>
           </nav>
-          <div className="flex items-center justify-self-end gap-3 max-[900px]:col-start-2">
+          <div className="flex items-center justify-self-end gap-3 max-[900px]:col-start-2 max-[480px]:gap-2">
             <ThemeToggle />
-            <Link to="/build" className={LANDING_NAV_CTA}>
-              Make screenshots
+            <Link to="/build" className="landing-nav-cta sticker-btn" data-tone="orange">
+              <span>Make screenshots</span>
+              <span className="sticker-btn-arrow" aria-hidden="true">
+                <ArrowUpRight strokeWidth={2.6} />
+              </span>
             </Link>
           </div>
         </div>

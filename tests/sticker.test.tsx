@@ -90,9 +90,35 @@ describe("sticker tiles rolled across the site", () => {
     expect(html).toContain("Check sizes");
   });
 
-  it("keeps the theme toggle and nav options on the sticker system in the app shell", () => {
-    expect(router).toContain("theme-toggle sticker-choice");
-    expect(router).toContain("sticker-choice inline-flex min-h-11 items-center rounded-full");
+  it("uses one icon-only theme switch and a solid landing nav pill", () => {
+    expect(router).toContain('import ThemeToggle from "./app/components/ThemeToggle";');
+    expect(router).not.toContain("function ThemeToggle");
+    expect(router).not.toContain("toggle-label");
+    expect(html).toContain('class="theme-toggle"');
+    expect(html).toContain('role="switch"');
+    expect(html).toContain('aria-checked="false"');
+    expect(html).toContain('class="theme-toggle-icon theme-toggle-sun"');
+    expect(html).toContain('class="theme-toggle-icon theme-toggle-moon"');
+    expect(html).not.toContain("toggle-label");
+    // The header CTA keeps the shared Sticker Tiles pill language.
+    expect(html).toContain("landing-nav-cta sticker-btn");
+    expect(html).toContain('data-tone="orange"');
+  });
+
+  it("keeps the landing nav pill opaque in both themes and drops its blur", () => {
+    const landingSrc = readFileSync("src/app/LandingScreen.tsx", "utf-8");
+    expect(landingSrc).not.toContain("backdrop-blur-xl");
+    expect(landingSrc).not.toContain("backdrop-saturate-150");
+    expect(css).toContain("--hero-pill-bg: #171410;");
+    expect(css).toContain("--hero-pill-bg: #fffdf8;");
+    expect(css).not.toContain("--hero-pill-bg: rgba");
+  });
+
+  it("ships the circular View Transition and icon morph styles", () => {
+    expect(css).toContain("@keyframes theme-circle-reveal");
+    expect(css).toContain("::view-transition-new(root)");
+    expect(css).toContain(".theme-toggle-sun");
+    expect(css).toContain(".theme-toggle-moon");
     // The temporary contender preview route is gone.
     expect(router).not.toContain("hero-contenders");
     expect(router).not.toContain("HeroContendersPreview");

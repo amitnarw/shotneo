@@ -16,11 +16,16 @@
  * --scaling-* theme tokens (exposed as --color-scaling-* in tailwind.css)
  * and the mask/gradient decorations remain hand-written in styles.css.
  *
- * Motion lives in scalingMotion.ts (useScalingMotion), following the How it
- * works pattern: one-shot heading/card entrances plus a looping GSAP
- * spec-check scene that repeats forever while the section is on screen and
- * pauses off-screen or in a hidden tab. `data-scaling-*` attributes are the
- * motion hooks; the DOM rests complete for SSR, no-JS and reduced motion.
+ * Motion lives in scalingMotion.ts (useScalingMotion): a one-shot entrance,
+ * then an endless "spec-check run" — a screenshot capture, a flying sample
+ * that measures the required size, optional/coming-soon/Play beats and a
+ * cursor tap on "Check sizes" — plus ambient float, sheen sweeps and sparkle
+ * twinkles. Every extra layer below (scan bar, selection box + handles,
+ * caliper, highlight marks, check seals, flight cards, trail, ghost chips,
+ * rings, confetti, swash, cursor, sparkles) is decorative, pointer-events-none
+ * and hidden in CSS until GSAP takes over, so the DOM rests as the finished
+ * static bento for SSR, no-JS and reduced motion. `data-scaling-*` and
+ * `data-sizes-*` attributes are the motion hooks.
  *
  * The section carries id="sizes" for the nav/showcase links; the
  * #how-it-works anchor lives on LandingHowItWorks below it.
@@ -48,6 +53,71 @@ const PLAY_SPEC_TILE =
 const PLAY_SPEC_TEXT =
   "flex min-w-0 flex-1 items-baseline justify-between gap-2 min-[641px]:flex-none min-[641px]:justify-start min-[641px]:gap-2.5";
 
+/** Four-point sparkle used for twinkles and the CTA tap burst. */
+function Sparkle({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M12 1.6c.9 5.6 2.8 7.5 8.4 8.4-5.6.9-7.5 2.8-8.4 8.4-.9-5.6-2.8-7.5-8.4-8.4 5.6-.9 7.5-2.8 8.4-8.4Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** Classic pointer arrow (cream fill, ink outline) — same recipe as HeroTags. */
+function CursorArrow({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+      data-sizes-cursor
+    >
+      <path
+        d="M4.6 2.6 4.6 19.1 8.9 15.1 11.8 21.7 14.6 20.4 11.7 13.9 17.9 13.9Z"
+        fill="#fffdf8"
+        stroke="#171410"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Yellow phone pictogram carried by the optional-size flight token. */
+function PhoneTokenGlyph({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 12 14"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="1.6" y="1" width="8.8" height="12" rx="2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M4.6 10.8h2.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Selection handles around the captured mosaic preview. */
+function SelectHandles() {
+  return (
+    <>
+      <i className="sz-handle sz-handle--tl" data-sizes-handle />
+      <i className="sz-handle sz-handle--t" data-sizes-handle />
+      <i className="sz-handle sz-handle--tr" data-sizes-handle />
+      <i className="sz-handle sz-handle--r" data-sizes-handle />
+      <i className="sz-handle sz-handle--br" data-sizes-handle />
+      <i className="sz-handle sz-handle--b" data-sizes-handle />
+      <i className="sz-handle sz-handle--bl" data-sizes-handle />
+      <i className="sz-handle sz-handle--l" data-sizes-handle />
+    </>
+  );
+}
+
 export default function LandingScaling() {
   const sectionRef = useRef<HTMLElement>(null);
   useScalingMotion(sectionRef);
@@ -66,10 +136,12 @@ export default function LandingScaling() {
           data-scaling-heading
         >
           <span
-            className="inline-flex shrink-0"
+            className="relative inline-flex shrink-0"
             data-scaling-heading-icon
             aria-hidden="true"
           >
+            <span className="sz-icon-ring" />
+            <span className="sz-icon-ring" />
             <StickerTile tone="violet" size={40} tilt={-6}>
               <StickerGlyph name="dots" />
             </StickerTile>
@@ -77,16 +149,33 @@ export default function LandingScaling() {
           <span data-scaling-heading-copy>
             Sizes in the{" "}
             <em
-              className="inline-block font-hero-editorial font-medium italic tracking-[-0.012em]"
+              className="relative inline-block font-hero-editorial font-medium italic tracking-[-0.012em]"
               data-scaling-heading-accent
             >
               zip
+              <span className="sz-swash" data-sizes-swash aria-hidden="true">
+                <svg
+                  viewBox="0 0 120 16"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    className="sz-swash-pass sz-swash-pass--a"
+                    d="M2.5 7.2 C 20 3.6, 44 8.4, 66 5.4 C 86 2.8, 104 3.4, 117.5 6.6 C 104 11.6, 80 13.4, 54 12.6 C 34 12, 16 11.6, 3.4 12.4 C 1.6 10.6, 1.4 8.6, 2.5 7.2 Z"
+                  />
+                  <path
+                    className="sz-swash-pass sz-swash-pass--b"
+                    d="M4 10.4 C 26 7.2, 52 11.2, 78 8.2 C 94 6.6, 108 7.4, 116 8.8 C 98 13, 66 14.4, 38 13.6 C 24 13.2, 12 13.4, 5.4 13.8 Z"
+                  />
+                </svg>
+              </span>
             </em>
           </span>
         </h2>
 
         <div
-          className="grid grid-cols-1 gap-2 min-[641px]:grid-cols-2 min-[641px]:[grid-template-areas:'team_stat'_'team_quote'_'clients_clients'_'tech_tech'] min-[981px]:grid-cols-[350fr_333fr_333fr] min-[981px]:grid-rows-[96fr_252fr_98fr] min-[981px]:[grid-template-areas:'team_stat_clients'_'team_stat_quote'_'team_tech_tech'] min-[981px]:aspect-1030/465"
+          className="relative grid grid-cols-1 gap-2 min-[641px]:grid-cols-2 min-[641px]:[grid-template-areas:'team_stat'_'team_quote'_'clients_clients'_'tech_tech'] min-[981px]:grid-cols-[350fr_333fr_333fr] min-[981px]:grid-rows-[96fr_252fr_98fr] min-[981px]:[grid-template-areas:'team_stat_clients'_'team_stat_quote'_'team_tech_tech'] min-[981px]:aspect-1030/465"
           data-scaling-grid
         >
           {/* Screenshot mosaic: the reference's 4x4 tile lattice with four
@@ -95,7 +184,11 @@ export default function LandingScaling() {
             className="flex flex-col relative overflow-hidden rounded-2xl bg-scaling-card px-6.5 pt-4.5 pb-6 min-[641px]:[grid-area:team]"
             data-scaling-card="mosaic"
           >
-            <div className="relative aspect-298/292 w-full" aria-hidden="true">
+            <div
+              className="relative aspect-298/292 w-full"
+              aria-hidden="true"
+              data-sizes-mosaic
+            >
               <div className="scaling-tiles grid h-full w-full grid-cols-4 grid-rows-4 gap-3">
                 {Array.from({ length: 16 }).map((_, i) => (
                   <span
@@ -105,51 +198,90 @@ export default function LandingScaling() {
                   />
                 ))}
               </div>
-              {MOSAIC_SHOTS.map((shot) => (
-                <figure
+              <span className="sz-lattice-sheen" data-sizes-lattice-sheen />
+              {MOSAIC_SHOTS.map((shot, index) => (
+                <div
                   key={shot.src}
-                  data-scaling-preview
-                  className={`absolute m-0 aspect-64/66 w-[21.5%] overflow-hidden rounded-lg border border-[rgba(23,20,16,0.08)] shadow-[0_2px_8px_rgba(23,20,16,0.16)] ${shot.pos}`}
+                  className={`absolute aspect-64/66 w-[21.5%] ${shot.pos}`}
+                  data-sizes-float
                 >
-                  <img
-                    src={shot.src}
-                    width={660}
-                    height={1434}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="block h-full w-full object-cover object-top"
-                  />
-                </figure>
+                  <figure
+                    data-scaling-preview
+                    data-sizes-preview={index}
+                    className="relative m-0 h-full w-full overflow-hidden rounded-lg border border-[rgba(23,20,16,0.08)] shadow-[0_2px_8px_rgba(23,20,16,0.16)]"
+                  >
+                    <img
+                      src={shot.src}
+                      width={660}
+                      height={1434}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-full w-full object-cover object-top"
+                    />
+                    {index === 0 ? (
+                      <>
+                        <span className="sz-shot-scan" data-sizes-scan />
+                        <span className="sz-shot-flash" data-sizes-flash />
+                        <span className="sz-selectbox" data-sizes-selectbox>
+                          <SelectHandles />
+                        </span>
+                      </>
+                    ) : null}
+                    <span className="sz-check sz-check--shot" data-sizes-shot-check>
+                      <StickerGlyph name="check" className="size-[66%]" />
+                    </span>
+                  </figure>
+                </div>
               ))}
             </div>
             <div className="mt-auto">
               <p className="m-0 text-[15px] font-medium text-scaling-fg">
                 Phone screenshots only.
               </p>
-              <Link
-                to="/validate"
-                className="sticker-btn sticker-btn-sm mt-3"
-                data-tone="ink"
-              >
-                <span
-                  className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-(--sticker-yellow) text-ink shadow-[0_2px_0_var(--sticker-yellow-lip)] rotate-[-4deg]"
-                  aria-hidden="true"
-                  data-scaling-cta-icon
+              <span className="relative mt-3 flex w-fit" data-sizes-cta-wrap>
+                <Link
+                  to="/validate"
+                  className="sticker-btn sticker-btn-sm"
+                  data-tone="ink"
+                  data-sizes-cta
                 >
-                  <svg width="15" height="15" viewBox="0 0 15 15">
-                    <circle cx="3" cy="3" r="1.7" fill="#171410" />
-                    <circle cx="12" cy="3" r="1.7" fill="#171410" />
-                    <circle cx="3" cy="12" r="1.7" fill="#171410" />
-                    <circle cx="12" cy="12" r="1.7" fill="#171410" />
-                  </svg>
+                  <span
+                    className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-(--sticker-yellow) text-ink shadow-[0_2px_0_var(--sticker-yellow-lip)] rotate-[-4deg]"
+                    aria-hidden="true"
+                    data-scaling-cta-icon
+                  >
+                    <svg width="15" height="15" viewBox="0 0 15 15">
+                      <circle cx="3" cy="3" r="1.7" fill="#171410" />
+                      <circle cx="12" cy="3" r="1.7" fill="#171410" />
+                      <circle cx="3" cy="12" r="1.7" fill="#171410" />
+                      <circle cx="12" cy="12" r="1.7" fill="#171410" />
+                    </svg>
+                  </span>
+                  Check sizes
+                  <span className="inline-flex" data-scaling-cta-arrow aria-hidden="true">
+                    <ArrowUpRight size={15} strokeWidth={2.6} />
+                  </span>
+                  <span className="sz-btn-sheen" aria-hidden="true">
+                    <i data-sizes-cta-sheen />
+                  </span>
+                </Link>
+                <span className="sz-btn-ripple" data-sizes-ripple aria-hidden="true" />
+                <CursorArrow className="sz-btn-cursor" />
+                <span className="sz-btn-burst" data-sizes-cta-burst aria-hidden="true">
+                  <span className="sz-btn-burst-a">
+                    <Sparkle className="block size-full" />
+                  </span>
+                  <span className="sz-btn-burst-b">
+                    <Sparkle className="block size-full" />
+                  </span>
+                  <span className="sz-btn-burst-c">
+                    <Sparkle className="block size-full" />
+                  </span>
                 </span>
-                Check sizes
-                <span className="inline-flex" data-scaling-cta-arrow aria-hidden="true">
-                  <ArrowUpRight size={15} strokeWidth={2.6} />
-                </span>
-              </Link>
+              </span>
             </div>
+            <span className="sz-sheen" data-sizes-sheen aria-hidden="true" />
           </article>
 
           {/* Required iPhone size with the section lede underneath. */}
@@ -163,22 +295,35 @@ export default function LandingScaling() {
               data-scaling-stat-deco
             />
             <p
-              className="relative m-0 text-[clamp(32px,4.4vw,46px)] leading-[1.02] tracking-[-0.04em] text-scaling-fg tabular-nums whitespace-nowrap font-[550]"
+              className="relative m-0 w-fit text-[clamp(32px,4.4vw,46px)] leading-[1.02] tracking-[-0.04em] text-scaling-fg tabular-nums whitespace-nowrap font-[550]"
               data-scaling-stat-primary
             >
-              1179×2556
+              <span className="sz-mark sz-mark--primary" data-sizes-mark aria-hidden="true" />
+              <span className="sz-caliper" data-sizes-caliper aria-hidden="true">
+                <i className="sz-caliper-x" />
+                <i className="sz-caliper-y" />
+              </span>
+              <span className="relative z-1">1179×2556</span>
             </p>
             <p
-              className="relative m-0 mt-1 text-[clamp(20px,2.6vw,27px)] leading-none tracking-[-0.03em] text-scaling-muted tabular-nums whitespace-nowrap font-medium"
+              className="relative m-0 mt-1 w-fit text-[clamp(20px,2.6vw,27px)] leading-none tracking-[-0.03em] text-scaling-muted tabular-nums whitespace-nowrap font-medium"
               data-scaling-stat-secondary
             >
-              or 1206×2622
+              <span
+                className="sz-mark sz-mark--secondary"
+                data-sizes-mark
+                aria-hidden="true"
+              />
+              <span className="relative z-1">or 1206×2622</span>
             </p>
             <p
-              className="relative m-0 mt-3 text-[14px] text-scaling-muted"
+              className="relative m-0 mt-3 w-fit text-[14px] text-scaling-muted"
               data-scaling-stat-label
             >
               iPhone medium · required
+              <span className="sz-seal sz-seal--stat" data-sizes-seal="stat" aria-hidden="true">
+                <StickerGlyph name="check" className="size-[62%]" />
+              </span>
             </p>
             <p
               className="relative mt-auto mb-0 max-w-67.5 text-[13.5px] leading-[1.55] text-scaling-muted max-[980px]:mt-8"
@@ -187,6 +332,7 @@ export default function LandingScaling() {
               The default ZIP has the iPhone sizes Apple requires, the larger iPhone size, and the
               Google Play sizes.
             </p>
+            <span className="sz-sheen" data-sizes-sheen aria-hidden="true" />
           </article>
 
           {/* Optional iPhone size, as one complete compact spec row. */}
@@ -219,11 +365,25 @@ export default function LandingScaling() {
               iPhone large · optional
             </p>
             <p
-              className="m-0 shrink-0 pl-2 font-display text-[13px] font-semibold tabular-nums whitespace-nowrap text-scaling-fg max-[340px]:pl-1.5 max-[340px]:text-[11.5px]"
+              className="relative m-0 shrink-0 pl-2 font-display text-[13px] font-semibold tabular-nums whitespace-nowrap text-scaling-fg max-[340px]:pl-1.5 max-[340px]:text-[11.5px]"
               data-scaling-optional-value
             >
-              1320×2868
+              <span
+                className="sz-mark sz-mark--optional"
+                data-sizes-mark
+                aria-hidden="true"
+              />
+              <span className="relative z-1">1320×2868</span>
+              <span className="sz-seal sz-seal--optional" data-sizes-seal="optional" aria-hidden="true">
+                <StickerGlyph name="check" className="size-[64%]" />
+              </span>
             </p>
+            <span
+              className="sz-row-frame sz-row-frame--optional"
+              data-sizes-optional-frame
+              aria-hidden="true"
+            />
+            <span className="sz-sheen" data-sizes-sheen aria-hidden="true" />
           </article>
 
           {/* Coming-soon note with the spec-check stamp. */}
@@ -256,6 +416,7 @@ export default function LandingScaling() {
             >
               Specs checked December 2026
             </p>
+            <span className="sz-sheen" data-sizes-sheen aria-hidden="true" />
           </article>
 
           {/* Google Play sizes rail: both Play outputs together, readable. */}
@@ -271,7 +432,7 @@ export default function LandingScaling() {
             </p>
             <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0 min-[641px]:flex-row min-[641px]:flex-wrap min-[641px]:items-center min-[641px]:gap-2.5 min-[741px]:ml-5 min-[741px]:flex-1 min-[741px]:flex-nowrap min-[741px]:justify-end">
               <li
-                className={`${PLAY_SPEC_TILE} min-[641px]:shrink-0`}
+                className={`${PLAY_SPEC_TILE} relative min-[641px]:shrink-0`}
                 data-scaling-play-chip
               >
                 <span
@@ -303,9 +464,21 @@ export default function LandingScaling() {
                     1080×1920
                   </span>
                 </span>
+                <span
+                  className="sz-row-frame sz-row-frame--violet"
+                  data-sizes-play-frame
+                  aria-hidden="true"
+                />
+                <span
+                  className="sz-seal sz-seal--play sz-seal--violet"
+                  data-sizes-seal="play-0"
+                  aria-hidden="true"
+                >
+                  <StickerGlyph name="check" className="size-[66%]" />
+                </span>
               </li>
               <li
-                className={`${PLAY_SPEC_TILE} min-[641px]:shrink-0`}
+                className={`${PLAY_SPEC_TILE} relative min-[641px]:shrink-0`}
                 data-scaling-play-chip
               >
                 <span
@@ -339,9 +512,96 @@ export default function LandingScaling() {
                     1024×500
                   </span>
                 </span>
+                <span
+                  className="sz-row-frame sz-row-frame--green"
+                  data-sizes-play-frame
+                  aria-hidden="true"
+                />
+                <span
+                  className="sz-seal sz-seal--play sz-seal--green"
+                  data-sizes-seal="play-1"
+                  aria-hidden="true"
+                >
+                  <StickerGlyph name="check" className="size-[66%]" />
+                </span>
               </li>
             </ul>
+            <span className="sz-sheen" data-sizes-sheen aria-hidden="true" />
           </article>
+
+          {/* Grid-level FX overlay: trails, flights, sparks, rings, confetti,
+              ghost chips and ambient sparkles, in grid pixel coordinates. */}
+          <div
+            className="sz-fx pointer-events-none absolute inset-0 z-20"
+            data-sizes-fx
+            aria-hidden="true"
+          >
+            <svg className="sz-trail" focusable="false" aria-hidden="true">
+              <path className="sz-trail-line" data-sizes-trail="a" pathLength={1} />
+              <path className="sz-trail-line" data-sizes-trail="b" pathLength={1} />
+              <path className="sz-trail-line" data-sizes-trail="c" pathLength={1} />
+            </svg>
+            <span className="sz-flight sz-flight--shot" data-sizes-flight="shot">
+              <img
+                src="/landing/transform/play-bold-01.webp"
+                width={660}
+                height={1434}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </span>
+            <span className="sz-flight sz-flight--token" data-sizes-flight="token">
+              <PhoneTokenGlyph className="block size-[62%]" />
+            </span>
+            <span className="sz-flight sz-flight--check" data-sizes-flight="check">
+              <StickerGlyph name="check" className="size-[62%]" />
+            </span>
+            <span className="sz-flight-spark" data-sizes-flight-spark="a">
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-flight-spark" data-sizes-flight-spark="b">
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-flight-spark" data-sizes-flight-spark="c">
+              <Sparkle className="block size-full" />
+            </span>
+            {Array.from({ length: 10 }).map((_, index) => (
+              <span
+                key={`sz-ring-${index}`}
+                className={`sz-ring sz-ring--${["ink", "yellow", "violet", "green"][index % 4]}`}
+              />
+            ))}
+            <span className="sz-confetti">
+              {Array.from({ length: 20 }).map((_, index) => (
+                <i key={`sz-confetti-${index}`} />
+              ))}
+            </span>
+            <span className="sz-ghost sz-ghost--done" data-sizes-ghost="done">
+              All sizes checked
+            </span>
+            <span className="sz-ghost sz-ghost--soon" data-sizes-ghost="soon">
+              On the way
+            </span>
+            <span className="sz-sparkle sz-sparkle--1" data-sizes-sparkle>
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-sparkle sz-sparkle--2" data-sizes-sparkle>
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-sparkle sz-sparkle--3" data-sizes-sparkle>
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-sparkle sz-sparkle--4" data-sizes-sparkle>
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-sparkle sz-sparkle--5" data-sizes-sparkle>
+              <Sparkle className="block size-full" />
+            </span>
+            <span className="sz-sparkle sz-sparkle--6" data-sizes-sparkle>
+              <Sparkle className="block size-full" />
+            </span>
+          </div>
         </div>
       </div>
     </section>

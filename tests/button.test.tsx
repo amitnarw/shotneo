@@ -140,19 +140,20 @@ describe("button theme tokens", () => {
 });
 
 describe("landing navbar CTA", () => {
-  it('styles "Make screenshots" as the primary button linking to /build', () => {
+  it('styles "Make screenshots" as the orange sticker pill linking to /build', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <LandingScreen />
       </MemoryRouter>,
     );
     expect(html).toContain('href="/build"');
-    // Migrated to Tailwind: the CTA carries the primary button's tokenised
-    // recipe utilities instead of the legacy .btn / .btn-primary classes.
-    expect(html).toContain("bg-(image:--btn-primary-bg)");
-    expect(html).toContain("shadow-(--btn-primary-shadow)");
-    expect(html).not.toContain('class="btn btn-primary"');
+    // Header CTA speaks the landing page's pill language: the shared
+    // Sticker Tiles orange face/lip recipe with its arrow chip.
+    expect(html).toContain('class="landing-nav-cta sticker-btn"');
+    expect(html).toContain('data-tone="orange"');
     expect(html).toContain("Make screenshots");
-    expect(html).not.toContain("nav-cta");
+    expect(html).toContain("sticker-btn-arrow");
+    expect(html).not.toContain('class="btn btn-primary"');
+    expect(html).not.toContain('class="nav-cta');
   });
 });

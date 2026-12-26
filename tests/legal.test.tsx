@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { DeviceFramesPage, PrivacyPage } from "../src/app/LegalPages";
+import { DeviceFramesPage, PrivacyPage, TermsPage } from "../src/app/LegalPages";
 import AdSlot, { SponsorSlot } from "../src/app/components/AdSlot";
 
 /**
@@ -63,6 +64,45 @@ describe("device frames page", () => {
   });
 });
 
+describe("legal page links", () => {
+  const pages = [
+    ["privacy", PrivacyPage, 1],
+    ["device frames", DeviceFramesPage, 1],
+    ["terms", TermsPage, 2],
+  ] as const;
+
+  for (const [name, Page, linkCount] of pages) {
+    it(`uses the animated squiggle underline on ${name} links`, () => {
+      const html = renderToStaticMarkup(
+        <MemoryRouter>
+          <Page />
+        </MemoryRouter>,
+      );
+      expect(html).not.toContain("[&_a]:underline");
+      const anchors = html.match(/<a\b[^>]*>/g) ?? [];
+      expect(anchors).toHaveLength(linkCount);
+      for (const tag of anchors) {
+        expect(tag).toMatch(/class="[^"]*\bsquiggle\b/);
+        expect(tag).not.toMatch(/class="[^"]*\bunderline\b/);
+      }
+    });
+  }
+
+  it("uses the squiggle underline in the error boundary fallback", () => {
+    const source = readFileSync("src/app/ErrorBoundary.tsx", "utf-8");
+    expect(source).toContain('<a href="mailto:hello@shotneo.com" className="squiggle">');
+    expect(source).not.toMatch(/\bunderline\b/);
+  });
+
+  it("uses the squiggle underline in the shared non-landing footer", () => {
+    const source = readFileSync("src/router.tsx", "utf-8");
+    expect(source.match(/<span className="squiggle">/g) ?? []).toHaveLength(3);
+    // No standalone `underline` utility (allow the `no-underline` reset used
+    // by the skip link and sticker-choice nav pills elsewhere in the file).
+    expect(source).not.toMatch(/(?<![\w-])underline(?![\w-])/);
+  });
+});
+
 describe("ad slots", () => {
   it("render nothing when disabled or unsold", () => {
     expect(renderToStaticMarkup(<AdSlot enabled={false} />)).toBe("");
@@ -86,5 +126,7 @@ describe("ad slots", () => {
     expect(html).toContain("Sponsored");
     expect(html).toContain("Example");
     expect(html).toContain('rel="sponsored noopener noreferrer"');
+    // Sponsor links carry the shared animated squiggle, not the UA underline.
+    expect(html).toMatch(/<a\b[^>]*class="squiggle"[^>]*>Example<\/a>/);
   });
 });

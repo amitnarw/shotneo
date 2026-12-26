@@ -7,9 +7,16 @@
  * Link destinations: every href points at a real route (/build, /validate,
  * /privacy, /terms, /legal/device-frames) or landing section (#templates,
  * #how-it-works, #sizes, #faq). No placeholders.
+ *
+ * Infinite motion for the blue badge and the giant wordmark lives in
+ * footerMotion.ts (GSAP loops, paused off-screen and under reduced motion).
+ * The markup below is complete at rest, so SSR and no-JS show the finished
+ * footer with the badge leaning at its rest angle and the plain ghost word.
  */
+import { useRef } from "react";
 import { Link } from "react-router";
 import DottedGlowBackground from "./DottedGlowBackground";
+import { useFooterMotion } from "./footerMotion";
 
 /* -------------------------------------------------- FOOTER CONFIG */
 const BRAND = {
@@ -54,9 +61,25 @@ const LINK_GROUPS: Array<{
 ];
 /* ---------------------------------------------- end FOOTER CONFIG */
 
+/* The bottom wordmark is split per letter so the light sweep can lift each
+   glyph as it passes; both stacked copies use the same letters so they stay
+   aligned. It is decorative (aria-hidden on the wrapper), so the split never
+   changes what a screen reader announces. */
+const WATERMARK_LETTERS = Array.from(BRAND.watermark);
+
 /** shotneo mark: the rounded dark tile holding the light screen and its two
- *  status dots (same geometry as public/favicon.svg, scaled to fit the box). */
-function BrandMark({ className, id }: { className: string; id: string }) {
+ *  status dots (same geometry as public/favicon.svg, scaled to fit the box).
+ *  With `pulse`, the lilac status dot also gets a ring — footerMotion.ts
+ *  pulses the dot and dissolves the ring outward as the badge floats. */
+function BrandMark({
+  className,
+  id,
+  pulse = false,
+}: {
+  className: string;
+  id: string;
+  pulse?: boolean;
+}) {
   return (
     <svg className={className} viewBox="0 0 34 34" aria-hidden="true">
       <defs>
@@ -77,7 +100,18 @@ function BrandMark({ className, id }: { className: string; id: string }) {
           strokeWidth="0.5"
         />
         <rect x="7.5" y="7.5" width="17" height="15" rx="3" fill={`url(#${id})`} />
-        <circle cx="22" cy="10.5" r="1.25" fill="#7c6cf0" />
+        {pulse && (
+          <circle
+            className="lf-mark-pulse"
+            cx="22"
+            cy="10.5"
+            r="1.25"
+            fill="none"
+            stroke="#b7abff"
+            strokeWidth="0.72"
+          />
+        )}
+        <circle className="lf-mark-dot" cx="22" cy="10.5" r="1.25" fill="#7c6cf0" />
         <circle cx="26" cy="10.5" r="0.9" fill="#101016" />
       </g>
     </svg>
@@ -85,11 +119,17 @@ function BrandMark({ className, id }: { className: string; id: string }) {
 }
 
 const FOOTER_LINK =
-  "inline-flex min-h-[2.67cqw] items-center text-[1.48cqw] leading-[1.15] font-medium text-ink no-underline hover:underline hover:underline-offset-4 focus-visible:[outline:3px_solid_#171410] focus-visible:outline-offset-2 max-[900px]:min-h-6.75 max-[900px]:text-[15px]";
+  "squiggle-trigger inline-flex min-h-[2.67cqw] items-center text-[1.48cqw] leading-[1.15] font-medium text-ink no-underline focus-visible:[outline:3px_solid_#171410] focus-visible:outline-offset-2 max-[900px]:min-h-6.75 max-[900px]:text-[15px]";
 
 export default function LandingFooter() {
+  const footerRef = useRef<HTMLElement>(null);
+  useFooterMotion(footerRef);
+
   return (
-    <footer className="landing-footer relative overflow-hidden pt-16 font-[Inter,var(--font-sans)] max-[560px]:pt-13">
+    <footer
+      ref={footerRef}
+      className="landing-footer relative overflow-hidden pt-16 font-[Inter,var(--font-sans)] max-[560px]:pt-13"
+    >
       <div className="landing-shell @container">
         <div className="lf-cards relative z-1 grid grid-cols-[32%_1fr] gap-[1.2cqw] max-[900px]:grid-cols-1 max-[900px]:gap-3">
           <div className="lf-brand-card relative flex flex-col overflow-hidden rounded-[2cqw] bg-[radial-gradient(120%_80%_at_100%_100%,#1a5cff_0%,rgba(26,92,255,0)_60%),linear-gradient(160deg,#0b0b0d_0%,#0c1638_55%,#0a4bff_120%)] p-[2.2cqw_2cqw_1.8cqw] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_48px_-24px_rgba(10,75,255,0.45)] [--glow-dot:rgba(255,255,255,0.42)] [--glow-hi:#7da9ff] max-[900px]:min-h-[230px] max-[900px]:rounded-[20px] max-[900px]:p-[22px_20px_18px]">
@@ -129,14 +169,24 @@ export default function LandingFooter() {
           </div>
 
           <div className="lf-link-card relative flex flex-col rounded-[2cqw] bg-[#f4f4f3] p-[2.37cqw_2.57cqw_1.78cqw] text-ink max-[900px]:min-h-0 max-[900px]:rounded-[20px] max-[900px]:p-[24px_26px_18px]">
+            {/* Blue glass app-icon badge: the positioner is static; the tile
+                inside is what footerMotion.ts floats and sways. The halo and
+                sheen are separate layers so only transforms/opacity animate.
+                Sizes stay a touch smaller than before so it accents the card
+                without crowding the link columns. */}
             <span
-              className="lf-badge absolute top-[-3.2cqw] right-[3cqw] z-3 grid aspect-square w-[14cqw] place-items-center rounded-[27%] bg-[linear-gradient(145deg,#cfeaff_0%,#4aa8f5_32%,#1473dc_68%,#0a4cb0_100%)] shadow-[inset_0_3px_6px_rgba(255,255,255,0.65),inset_0_-10px_18px_rgba(4,40,90,0.35),0_10px_24px_rgba(10,50,110,0.35)] animate-[lf-badge-float_5s_ease-in-out_infinite_alternate] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-[radial-gradient(130%_100%_at_40%_25%,rgba(255,255,255,0.25),rgba(255,255,255,0)_70%),linear-gradient(158deg,rgba(255,255,255,0.2),transparent_46%)] motion-reduce:animate-none motion-reduce:transform-[rotate(11deg)] max-[900px]:-top-8 max-[900px]:right-6.5 max-[900px]:w-27.5 max-[560px]:-top-6.5 max-[560px]:right-3.5 max-[560px]:w-21.5"
+              className="lf-badge absolute top-[-2.35cqw] right-[3.4cqw] z-3 aspect-square w-[12cqw] max-[900px]:-top-6 max-[900px]:right-5.5 max-[900px]:w-23 max-[560px]:-top-4.5 max-[560px]:right-3.5 max-[560px]:w-18.5"
               aria-hidden="true"
             >
-              <BrandMark
-                id="lf-badge-mark-screen"
-                className="lf-badge-mark h-[78%] w-[78%] filter-[drop-shadow(0_3px_4px_rgba(8,52,110,0.28))]"
-              />
+              <span className="lf-badge-glow" />
+              <span className="lf-badge-tile">
+                <BrandMark
+                  id="lf-badge-mark-screen"
+                  pulse
+                  className="lf-badge-mark relative z-1 h-[80%] w-[80%] filter-[drop-shadow(0_3px_4px_rgba(8,52,110,0.28))]"
+                />
+                <span className="lf-badge-sheen" />
+              </span>
             </span>
 
             <div className="lf-cols grid grid-cols-2 gap-x-7 gap-y-5 min-[901px]:flex min-[901px]:flex-wrap min-[901px]:gap-[1.19cqw_4.5cqw]">
@@ -149,12 +199,14 @@ export default function LandingFooter() {
                     {group.links.map((link) =>
                       link.href.startsWith("/") ? (
                         <li key={link.label} className="m-0 leading-[1.15]">
-                          <Link to={link.href} className={FOOTER_LINK}>{link.label}</Link>
+                          <Link to={link.href} className={FOOTER_LINK}>
+                            <span className="squiggle">{link.label}</span>
+                          </Link>
                         </li>
                       ) : (
                         <li key={link.label} className="m-0 leading-[1.15]">
                           <a href={link.href} className={FOOTER_LINK}>
-                            {link.label}
+                            <span className="squiggle">{link.label}</span>
                           </a>
                         </li>
                       ),
@@ -171,7 +223,22 @@ export default function LandingFooter() {
         </div>
 
         <div className="lf-watermark pointer-events-none relative z-0 mt-[-1cqw] h-[12.85cqw] overflow-hidden" aria-hidden="true">
-          <span className="block text-center font-display text-[26cqw] leading-[0.68] font-semibold tracking-[-0.03em] whitespace-nowrap text-[rgba(23,20,16,0.06)] select-none transform-[translateY(4%)] dark:text-[rgba(255,255,255,0.07)]">{BRAND.watermark}</span>
+          <span className="lf-wm relative block text-center font-display text-[26cqw] leading-[0.68] font-semibold tracking-[-0.03em] whitespace-nowrap select-none">
+            <span className="lf-wm-base block transform-[translateY(4%)]">
+              {WATERMARK_LETTERS.map((letter, index) => (
+                <span key={index} className="lf-wm-letter">
+                  {letter}
+                </span>
+              ))}
+            </span>
+            <span className="lf-wm-shine absolute inset-0 block transform-[translateY(4%)]">
+              {WATERMARK_LETTERS.map((letter, index) => (
+                <span key={index} className="lf-wm-letter">
+                  {letter}
+                </span>
+              ))}
+            </span>
+          </span>
         </div>
       </div>
     </footer>

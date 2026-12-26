@@ -328,7 +328,7 @@ export default function LandingShowcase() {
             </a>
             <a
               href="#faq"
-              className="showcase-card showcase-card-short showcase-card-short-right flex h-28 items-center gap-3.5 rounded-3xl bg-[#1c1d1b] p-[22px_24px] text-left text-white dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"
+              className="showcase-card showcase-card-short showcase-card-short-right flex h-28 items-center gap-3.5 rounded-3xl bg-[#1c1d1b] p-[22px_24px] text-left text-white no-underline dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"
             >
               <StickerTile tone="pink" size={46} tilt={6} aria-hidden="true">
                 <Heart size={22} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
