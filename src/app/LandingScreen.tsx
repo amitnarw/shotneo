@@ -19,6 +19,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { Link } from "react-router";
+import Button from "./components/Button";
 import LandingFaq from "./components/LandingFaq";
 import LandingFinalCta from "./components/LandingFinalCta";
 import LandingFooter from "./components/LandingFooter";
@@ -700,12 +701,10 @@ export default function LandingScreen() {
           </nav>
           <div className="flex items-center justify-self-end gap-3 max-[900px]:col-start-2 max-[480px]:gap-2">
             <ThemeToggle />
-            <Link to="/build" className="landing-nav-cta sticker-btn" data-tone="orange">
-              <span>Make screenshots</span>
-              <span className="sticker-btn-arrow" aria-hidden="true">
-                <ArrowUpRight strokeWidth={2.6} />
-              </span>
-            </Link>
+            <Button href="/build" variant="orange" size="sm">
+              Make screenshots
+              <ArrowUpRight size={15} strokeWidth={2.6} aria-hidden="true" />
+            </Button>
           </div>
         </div>
       </header>

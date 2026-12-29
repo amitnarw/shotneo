@@ -23,7 +23,7 @@
  */
 
 import { ArrowUpRight } from "lucide-react";
-import { Link } from "react-router";
+import Button from "./Button";
 import HeroTags from "./HeroTags";
 import { StickerGlyph } from "./Sticker";
 
@@ -174,18 +174,15 @@ export default function LandingHero() {
             through a curated scene loop (see HeroTags.tsx). */}
         <HeroTags />
 
-        <Link
-          to="/build"
-          className="fan-cta group absolute top-6 left-[calc(50%_+_var(--fan-c0w)/2_-_14px)] z-6 inline-flex items-center gap-2 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-[13.5px] font-bold whitespace-nowrap text-ink no-underline shadow-[0_4px_0_rgba(10,8,6,0.14),0_12px_26px_rgba(10,8,6,0.32)] transition-[transform,scale] duration-200 hover:-translate-y-0.5 hover:scale-[1.02] max-[641px]:-top-4.5 max-[641px]:right-[calc(50%_-_var(--fan-c0w)/2_+_12px)] max-[641px]:left-auto max-[641px]:py-1 max-[641px]:pr-1 max-[641px]:pl-3 max-[641px]:text-[11.5px]"
+        <Button
+          href="/build"
+          variant="orange"
+          size="sm"
+          className="fan-cta absolute top-6 left-[calc(50%_+_var(--fan-c0w)/2_-_14px)] z-6 max-[641px]:-top-4.5 max-[641px]:right-[calc(50%_-_var(--fan-c0w)/2_+_12px)] max-[641px]:left-auto"
         >
-          <span>Make screenshots</span>
-          <span
-            className="fan-cta-arrow grid size-7 place-items-center rounded-full bg-[#ffc700] text-ink max-[641px]:size-6"
-            aria-hidden="true"
-          >
-            <ArrowUpRight size={15} strokeWidth={2.8} />
-          </span>
-        </Link>
+          Make screenshots
+          <ArrowUpRight size={15} strokeWidth={2.8} aria-hidden="true" />
+        </Button>
       </div>
     </div>
   );

@@ -83,7 +83,8 @@ describe("landing screen", () => {
     expect(html).toContain("Raw screenshot");
     expect(html).toContain("Store-ready");
     expect(html).toContain("fan-cta");
-    expect(html).toMatch(/class="fan-cta[^"]*\bno-underline\b/);
+    expect(html).toMatch(/class="sticker-btn sticker-btn-sm fan-cta/);
+    expect(html).not.toContain("fan-cta-arrow");
     expect(html).toContain("sticker-btn");
     // One persistent tag stage: two actor slots (pill / cursor / mascot /
     // mini CTA forms) plus a shared FX layer. The scene loop lives in

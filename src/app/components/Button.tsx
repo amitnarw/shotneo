@@ -12,8 +12,8 @@ import {
  * open-in-new-tab) while sharing one look and interaction model.
  *
  * `primary` is the orange pressable recipe (.btn/.btn-primary in styles.css);
- * `sun`, `paper` and `ink` are Sticker Tile pills (.sticker-btn) for
- * marketing surfaces and tone-specific actions. Styling is class-based, so
+ * `sun`, `paper`, `ink`, `green` and `orange` are Sticker Tile pills
+ * (.sticker-btn) for marketing surfaces and tone-specific actions. Styling is class-based, so
  * legacy element/.button rules cannot override it.
  */
 
@@ -21,7 +21,7 @@ type CommonProps = {
   children?: ReactNode;
   className?: string;
   /** Visual style: orange primary or a Sticker Tile pill tone. */
-  variant?: "primary" | "sun" | "paper" | "ink" | "green";
+  variant?: "primary" | "sun" | "paper" | "ink" | "green" | "orange";
   /** Sticker Tile pill size. Ignored by the primary variant. */
   size?: "sm" | "md" | "lg";
 };
@@ -31,6 +31,7 @@ const STICKER_TONE: Record<Exclude<NonNullable<CommonProps["variant"]>, "primary
   paper: "paper",
   ink: "ink",
   green: "green",
+  orange: "orange",
 };
 
 export type ButtonProps = CommonProps &

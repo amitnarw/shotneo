@@ -97,11 +97,13 @@ describe("sticker tiles rolled across the site", () => {
     expect(html).toContain('class="theme-toggle"');
     expect(html).toContain('role="switch"');
     expect(html).toContain('aria-checked="false"');
-    expect(html).toContain('class="theme-toggle-icon theme-toggle-sun"');
-    expect(html).toContain('class="theme-toggle-icon theme-toggle-moon"');
+    expect(html).toContain('class="tt-track"');
+    expect(html).toContain('class="tt-thumb"');
+    expect(html).toContain("tt-scene-day");
+    expect(html).toContain("tt-scene-night");
     expect(html).not.toContain("toggle-label");
-    // The header CTA keeps the shared Sticker Tiles pill language.
-    expect(html).toContain("landing-nav-cta sticker-btn");
+    // The header CTA is the shared Button's orange sticker variant.
+    expect(html).not.toContain("landing-nav-cta");
     expect(html).toContain('data-tone="orange"');
   });
 
@@ -114,11 +116,22 @@ describe("sticker tiles rolled across the site", () => {
     expect(css).not.toContain("--hero-pill-bg: rgba");
   });
 
-  it("ships the circular View Transition and icon morph styles", () => {
+  it("ships the scene-switch morph styles without page-wide colour transitions", () => {
+    expect(css).toContain("@keyframes tt-thumb-land");
+    expect(css).toContain("html.theme-switching");
+    // Animating colours on every element repainted the whole page per frame.
+    expect(css).not.toContain("html.theme-switching *");
+    // Clouds drift constantly left->right on one seamless -64 -> 0 loop.
+    expect(css).toContain("@keyframes tt-cloud-drift");
+    expect(css).toContain("@keyframes tt-sun-rays");
+    // Phase 2 of the hybrid flip: circular reveal from the toggle.
     expect(css).toContain("@keyframes theme-circle-reveal");
     expect(css).toContain("::view-transition-new(root)");
-    expect(css).toContain(".theme-toggle-sun");
-    expect(css).toContain(".theme-toggle-moon");
+    expect(css).toContain(".theme-toggle.tt-anim-to-dark");
+    expect(css).not.toContain("tt-mountains");
+    expect(css).toContain(".tt-orb-sun");
+    expect(css).toContain(".tt-orb-moon");
+    expect(css).toContain(".tt-scene-night");
     // The temporary contender preview route is gone.
     expect(router).not.toContain("hero-contenders");
     expect(router).not.toContain("HeroContendersPreview");

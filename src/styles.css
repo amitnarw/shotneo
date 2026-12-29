@@ -4148,6 +4148,59 @@ a {
   --show-secondary-fg: #f5efe4;
 }
 
+/* ---- Showcase motion: travelling wave over the mosaic ---- */
+/* showcaseMotion.ts drives only inner art layers; the track scale, card
+   hover/focus lifts and the column reveal keep their own transforms. The
+   sheen bands are decorative and hidden at rest (SSR/no-JS/reduced motion
+   show the finished static mosaic); the bop wrappers give GSAP a clean
+   transform target around elements that carry their own CSS tilt/rotate. */
+/* Whole-column spotlight layer: the tour lifts/scales this wrapper (its
+   cards' backgrounds and hover transforms ride along untouched). */
+.showcase-col-spot {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  height: 100%;
+  will-change: transform;
+}
+
+.showcase-sheen {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 42%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(255, 253, 248, 0) 0%,
+    rgba(255, 253, 248, 0.27) 50%,
+    rgba(255, 253, 248, 0) 100%
+  );
+  will-change: transform, opacity;
+}
+
+.showcase-tile-bop,
+.showcase-arrow-bop {
+  display: inline-flex;
+  flex: none;
+  will-change: transform;
+}
+
+[data-show-center-title],
+[data-show-stat],
+[data-show-aa] {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-sheen {
+    display: none;
+  }
+}
+
 /* ---- How it works: borderless stages + looping step scenes ---- */
 /* Each step sits on a tinted, borderless stage. Tone gradients, soft shadows
    and a pointer sheen give the cards depth without a stroke; the inner
@@ -5268,72 +5321,313 @@ fieldset.field > legend::before {
   rotate: 6deg;
 }
 
-/* ---- shared theme switch: tactile icon-only puck + circular theme reveal ---- */
-/* One compact control for the landing header and the app/legal mastheads:
-   solid ink puck with a lime glyph in light mode, solid warm-white puck with
-   ink glyph in dark mode. Both SVGs stay in the DOM; the root data-theme
-   attribute cross-morphs them, so SSR and hydration render identical markup. */
+/* ---- shared theme switch: pill day/night scene (Pin 2 "moon") ---- */
+/* A sun/moon orb thumb slides over a clipped sky track. Day and night
+   scenes crossfade from the root data-theme attribute (SSR-safe): blue
+   sky with a green hill and drifting clouds by day; indigo sky with
+   twinkling stars by night. The button keeps a 44px hit area around
+   the track. */
 .theme-toggle {
-  --tt-face: #171410;
-  --tt-face-hover: #2a241d;
-  --tt-lip: #000000;
-  --tt-fg: #d8f36a;
-  --tt-highlight: rgba(255, 255, 255, 0.2);
-  --tt-shadow: rgba(8, 6, 5, 0.44);
+  --tt-w: 52px;
+  --tt-h: 26px;
+  --tt-thumb: 21px;
+  --tt-inset: 3px;
+  --tt-travel: calc(var(--tt-w) - (var(--tt-inset) * 2) - var(--tt-thumb));
+  --tt-x: 0px;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 44px;
-  width: 44px;
+  flex: 0 0 auto;
+  width: calc(var(--tt-w) + 8px);
   height: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 0 4px;
   border: 0;
   border-radius: 999px;
-  background: var(--tt-face);
-  color: var(--tt-fg);
+  background: transparent;
+  color: inherit;
   cursor: pointer;
   text-shadow: none;
   isolation: isolate;
   -webkit-tap-highlight-color: transparent;
-  box-shadow:
-    0 3px 0 var(--tt-lip),
-    inset 0 1px 0 var(--tt-highlight),
-    0 10px 18px -10px var(--tt-shadow);
-  transition:
-    translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 220ms ease,
-    color 220ms ease,
-    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root[data-theme="dark"] .theme-toggle {
-  --tt-face: #fffdf8;
-  --tt-face-hover: #f0eade;
-  --tt-lip: #c7bca9;
-  --tt-fg: #171410;
-  --tt-highlight: rgba(255, 255, 255, 0.95);
-  --tt-shadow: rgba(0, 0, 0, 0.58);
+  --tt-x: var(--tt-travel);
 }
 
-.theme-toggle:hover {
-  translate: 0 -1px;
-  background: var(--tt-face-hover);
+.tt-track {
+  position: relative;
+  flex: none;
+  width: var(--tt-w);
+  height: var(--tt-h);
+  border-radius: 999px;
+  overflow: hidden;
+  isolation: isolate;
   box-shadow:
-    0 4px 0 var(--tt-lip),
-    inset 0 1px 0 var(--tt-highlight),
-    0 14px 22px -10px var(--tt-shadow);
+    inset 0 0 0 1px rgba(23, 20, 16, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 2px 5px rgba(28, 78, 120, 0.22),
+    0 2px 6px -2px rgba(23, 20, 16, 0.18);
+  /* No box-shadow transition: shadow paints are not composited and made
+     the flip repaint the track every frame. The scene crossfade above
+     carries the change. */
+  transition: filter 180ms ease;
 }
 
-.theme-toggle:active {
-  translate: 0 2px;
-  background: var(--tt-face-hover);
+:root[data-theme="dark"] .tt-track {
   box-shadow:
-    0 1px 0 var(--tt-lip),
-    inset 0 1px 0 var(--tt-highlight),
-    0 4px 8px -5px var(--tt-shadow);
-  transition-duration: 80ms;
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 2px 6px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.tt-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The sky starts changing a beat after the orb, so the eye follows the
+     thumb first and the scene settles around it. */
+  transition: opacity 460ms ease 60ms;
+}
+
+.tt-scene-day {
+  opacity: 1;
+}
+
+.tt-scene-night {
+  opacity: 0;
+}
+
+:root[data-theme="dark"] .tt-scene-day {
+  opacity: 0;
+}
+
+:root[data-theme="dark"] .tt-scene-night {
+  opacity: 1;
+}
+
+.tt-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--tt-inset);
+  width: var(--tt-thumb);
+  height: var(--tt-thumb);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(var(--tt-x));
+  transition:
+    transform 480ms cubic-bezier(0.3, 1.3, 0.3, 1),
+    scale 180ms ease;
+}
+
+/* Travelling glow: a soft halo rides behind the orb and swaps colour with
+   it (warm sun halo by day, cool moon halo by night). The gradient fade
+   alone is soft enough — no filter:blur, which forced a re-raster of the
+   moving thumb every frame. */
+.tt-thumb::before,
+.tt-thumb::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  transition: opacity 450ms ease;
+}
+
+/* By day ::before is the sun's ray halo: slowly rotating conic rays over
+   the warm radial glow, masked to a soft disc so the track's clip never
+   slices a hard ray edge. Rotating a circularly-masked conic pattern is
+   a pure transform — the mask is rotation-invariant. */
+@keyframes tt-sun-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tt-thumb::before {
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 183, 3, 0.45) 0deg 10deg,
+      transparent 10deg 30deg
+    ),
+    radial-gradient(circle, rgba(255, 190, 40, 0.5), transparent 65%);
+  -webkit-mask-image: radial-gradient(circle, #000 44%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 44%, transparent 68%);
+  animation: tt-sun-rays 24s linear infinite;
+}
+
+.tt-thumb::after {
+  opacity: 0;
+  background: radial-gradient(circle, rgba(170, 160, 255, 0.5), transparent 65%);
+}
+
+:root[data-theme="dark"] .tt-thumb::before {
+  opacity: 0;
+  animation-play-state: paused;
+}
+
+:root[data-theme="dark"] .tt-thumb::after {
+  opacity: 1;
+}
+
+.tt-orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transition:
+    opacity 440ms ease,
+    transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.tt-orb-sun {
+  background: radial-gradient(circle at 35% 32%, #ffe27a, #ffb703 58%, #fb8500);
+  box-shadow:
+    0 0 11px rgba(255, 170, 0, 0.65),
+    inset -2px -2px 4px rgba(160, 80, 0, 0.32),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.55);
+}
+
+.tt-orb-moon {
+  opacity: 0;
+  transform: scale(0.55) rotate(38deg);
+  background: radial-gradient(circle at 35% 30%, #ffffff, #e8e6f3 60%, #cfcbe4);
+  box-shadow:
+    inset -3px -2px 5px rgba(90, 80, 160, 0.28),
+    inset 2px 0 4px rgba(255, 170, 200, 0.18),
+    0 0 7px rgba(200, 190, 255, 0.4);
+}
+
+/* The morph: the outgoing orb shrinks and spins away while the incoming
+   one spins in from small — a continuous sun <-> moon metamorphosis
+   rather than a flat crossfade. */
+:root[data-theme="dark"] .tt-orb-sun {
+  opacity: 0;
+  transform: scale(0.5) rotate(-55deg);
+}
+
+:root[data-theme="dark"] .tt-orb-moon {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* Phase 1 of the hybrid flip: the `tt-anim-to-*` class drives the toggle
+   to its target state while the root attribute (and the page behind it)
+   still shows the old theme. These rules mirror the dark/light values
+   above in both directions; at phase 2 the class is removed in the same
+   frame the root flips, so computed values never change and the live
+   transitions continue underneath the View Transition snapshot. */
+.theme-toggle.tt-anim-to-dark {
+  --tt-x: var(--tt-travel);
+}
+
+.theme-toggle.tt-anim-to-dark .tt-scene-day {
+  opacity: 0;
+}
+
+.theme-toggle.tt-anim-to-dark .tt-scene-night {
+  opacity: 1;
+}
+
+.theme-toggle.tt-anim-to-dark .tt-thumb::before {
+  opacity: 0;
+}
+
+.theme-toggle.tt-anim-to-dark .tt-thumb::after {
+  opacity: 1;
+}
+
+.theme-toggle.tt-anim-to-dark .tt-orb-sun {
+  opacity: 0;
+  transform: scale(0.5) rotate(-55deg);
+}
+
+.theme-toggle.tt-anim-to-dark .tt-orb-moon {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+:root:not([data-theme="dark"]) .theme-toggle.tt-anim-to-dark .tt-star {
+  animation: tt-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+/* Higher specificity than the root-dark rule above, or the thumb would
+   stay parked at the dark end during a to-light phase 1. */
+:root[data-theme="dark"] .theme-toggle.tt-anim-to-light {
+  --tt-x: 0px;
+}
+
+.theme-toggle.tt-anim-to-light .tt-scene-day {
+  opacity: 1;
+}
+
+.theme-toggle.tt-anim-to-light .tt-scene-night {
+  opacity: 0;
+}
+
+.theme-toggle.tt-anim-to-light .tt-thumb::before {
+  opacity: 1;
+}
+
+.theme-toggle.tt-anim-to-light .tt-thumb::after {
+  opacity: 0;
+}
+
+.theme-toggle.tt-anim-to-light .tt-orb-sun {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.theme-toggle.tt-anim-to-light .tt-orb-moon {
+  opacity: 0;
+  transform: scale(0.55) rotate(38deg);
+}
+
+.tt-crater {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(118, 112, 158, 0.2);
+}
+
+.tt-crater-1 {
+  width: 30%;
+  height: 30%;
+  left: 16%;
+  top: 30%;
+}
+
+.tt-crater-2 {
+  width: 20%;
+  height: 20%;
+  left: 58%;
+  top: 16%;
+}
+
+.tt-crater-3 {
+  width: 24%;
+  height: 24%;
+  left: 46%;
+  top: 58%;
+}
+
+.theme-toggle:hover .tt-track {
+  filter: brightness(1.06);
+}
+
+.theme-toggle:hover .tt-thumb {
+  scale: 1.06;
+}
+
+.theme-toggle:active .tt-thumb {
+  scale: 0.92;
+}
+
+.theme-toggle:active .tt-track {
+  filter: brightness(0.97);
 }
 
 .theme-toggle:focus-visible {
@@ -5341,68 +5635,111 @@ fieldset.field > legend::before {
   outline-offset: 3px;
 }
 
-.theme-toggle-icon {
-  position: absolute;
-  display: block;
-  width: 20px;
-  height: 20px;
-  pointer-events: none;
-  transition:
-    opacity 220ms ease,
-    transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    rotate 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+@media (max-width: 480px) {
+  .theme-toggle {
+    --tt-w: 48px;
+    --tt-h: 24px;
+    --tt-thumb: 19px;
+    --tt-travel: calc(var(--tt-w) - (var(--tt-inset) * 2) - var(--tt-thumb));
+  }
 }
 
-/* Light mode shows the sun; dark mode shows the crescent. */
-.theme-toggle-sun {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
+/* Scene life. Night: stars pulse (opacity + scale, each scaled about its
+   own centre). Day: two cloud layers drift at rest at different speeds
+   for parallax. All of it is inside the sky scenes, so the crossfade
+   carries these layers. Hidden scenes don't animate at all. */
+@keyframes tt-twinkle {
+  from {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+  to {
+    opacity: 1;
+    scale: 1.15;
+  }
 }
 
-.theme-toggle-moon {
-  opacity: 0;
-  transform: rotate(-80deg) scale(0.34);
+.tt-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tt-twinkle 2.4s ease-in-out infinite alternate;
 }
 
-:root[data-theme="dark"] .theme-toggle-sun {
-  opacity: 0;
-  transform: rotate(100deg) scale(0.32);
+:root:not([data-theme="dark"]) .tt-star {
+  animation: none;
 }
 
-:root[data-theme="dark"] .theme-toggle-moon {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
+/* Day clouds drift constantly left->right on the inner groups; the
+   outer .tt-clouds keeps the one-off drift-off transition when night
+   falls, so the two transforms compose instead of fighting. Each layer
+   renders its puffs twice (base + shifted one track width, in the
+   markup) and translates -64 -> 0, so the loop point is pixel-identical
+   and the wrap is invisible. In dark the drift pauses in place rather
+   than being removed, so returning to light resumes without a jump. */
+@keyframes tt-cloud-drift {
+  from {
+    transform: translateX(-64px);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
-/* Playful hover: rays turn like a dial; the crescent rocks into place. */
-.theme-toggle:hover .theme-toggle-sun {
-  rotate: 28deg;
-  scale: 1.06;
+.tt-cloud-drift-back {
+  animation: tt-cloud-drift 16s linear -5s infinite;
 }
 
-.theme-toggle:hover .theme-toggle-moon {
-  rotate: -12deg;
-  scale: 1.06;
+.tt-cloud-drift-front {
+  animation: tt-cloud-drift 10s linear -7s infinite;
 }
 
-.theme-toggle:active .theme-toggle-icon {
-  scale: 0.84;
+:root[data-theme="dark"] .tt-cloud-drift {
+  animation-play-state: paused;
 }
 
-/* View Transitions: the new theme opens from the press point. The toggle's
-   own colour transitions are suppressed for this frame so the captured new
-   snapshot already shows the finished puck (no late colour snap at reveal end). */
-:root.theme-vt .theme-toggle,
-:root.theme-vt .theme-toggle-icon {
-  transition: none !important;
+.tt-clouds {
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-::view-transition-group(root),
-::view-transition-image-pair(root) {
-  animation: none !important;
+:root[data-theme="dark"] .tt-clouds {
+  transform: translate(9px, 3px);
 }
 
+/* Phase-1 cloud states (root attribute still shows the old theme). */
+.theme-toggle.tt-anim-to-dark .tt-clouds {
+  transform: translate(9px, 3px);
+}
+
+:root[data-theme="dark"] .theme-toggle.tt-anim-to-light .tt-clouds {
+  transform: translate(0, 0);
+}
+
+/* The flip window (600ms): the orb squashes as it lands. Page colours
+   are deliberately NOT transitioned here — a page-wide colour transition
+   repaints every surface each frame and was the switch's main jank. */
+@keyframes tt-thumb-land {
+  0% {
+    scale: 1 1;
+  }
+  35% {
+    scale: 1.14 0.86;
+  }
+  65% {
+    scale: 0.94 1.06;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+
+html.theme-switching .tt-thumb {
+  animation: tt-thumb-land 560ms cubic-bezier(0.3, 1.3, 0.3, 1) both;
+}
+
+/* Phase 2 of the hybrid flip: the new theme expands as a circle from the
+   toggle (origin/radius set inline by ThemeToggle.tsx at VT start). The
+   new snapshot already shows the finished toggle, so no toggle
+   transitions are suppressed — the live ones simply finish underneath. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -5430,117 +5767,44 @@ fieldset.field > legend::before {
   }
 }
 
-/* ---- landing header CTA: orange sticker pill in the landing design language ---- */
-.landing-nav-cta {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 44px;
-  padding: 0 13px 0 17px;
-  gap: 8px;
-  font-size: 14.5px;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-shadow: none;
-  -webkit-tap-highlight-color: transparent;
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
 }
 
-.landing-nav-cta::before {
-  content: "";
+/* The hero fan CTA is the shared orange Button (LandingHero.tsx); the
+   sticker recipe lays out position:relative, so this later, equally
+   specific rule restores the fan's absolute placement from its utilities. */
+.fan-cta {
   position: absolute;
-  inset: 2px 9px auto;
-  height: 42%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
-  pointer-events: none;
-  z-index: -1;
 }
 
-.landing-nav-cta::after {
-  content: "";
-  position: absolute;
-  top: -35%;
-  bottom: -35%;
-  left: 0;
-  width: 42%;
-  border-radius: 999px;
-  background: linear-gradient(
-    100deg,
-    rgba(255, 255, 255, 0),
-    rgba(255, 255, 255, 0.5) 48%,
-    rgba(255, 255, 255, 0)
-  );
-  opacity: 0;
-  transform: translateX(-180%) skewX(-18deg);
-  pointer-events: none;
-  z-index: -1;
-}
-
-.landing-nav-cta:hover::after {
-  animation: landing-cta-sheen 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.landing-nav-cta .sticker-btn-arrow {
-  transition:
-    rotate 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    scale 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.landing-nav-cta:hover .sticker-btn-arrow {
-  rotate: 8deg;
-  scale: 1.06;
-}
-
-.landing-nav-cta:active .sticker-btn-arrow {
-  rotate: 0deg;
-  scale: 0.94;
-}
-
-@keyframes landing-cta-sheen {
-  0% {
-    opacity: 0;
-    transform: translateX(-180%) skewX(-18deg);
-  }
-  18% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(380%) skewX(-18deg);
-  }
-}
-
+/* Small phones: the shared orange Button keeps its 44px height but the
+   label/padding shrink so wordmark + scene toggle + CTA fit one row. */
 @media (max-width: 480px) {
-  .landing-nav-cta {
-    gap: 0;
-    padding: 0 12px;
-    font-size: 12.75px;
+  .landing-nav .sticker-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    gap: 6px;
   }
 
-  .landing-nav-cta .sticker-btn-arrow {
-    display: none;
-  }
-}
-
-@media (max-width: 360px) {
-  .landing-nav-cta {
-    padding: 0 10px;
-    font-size: 12.25px;
+  .landing-nav .sticker-btn svg {
+    width: 14px;
+    height: 14px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle,
-  .theme-toggle-icon,
-  .landing-nav-cta,
-  .landing-nav-cta::after,
-  .landing-nav-cta .sticker-btn-arrow {
+  .theme-toggle *,
+  /* Pseudo-elements are not matched by `.theme-toggle *` — the sun-ray
+     rotation and moon glow live there. */
+  .theme-toggle .tt-thumb::before,
+  .theme-toggle .tt-thumb::after,
+  .fan-cta {
     transition: none !important;
-    animation: none !important;
-  }
-
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
     animation: none !important;
   }
 }

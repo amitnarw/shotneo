@@ -68,6 +68,14 @@ describe("Button component", () => {
     const green = renderToStaticMarkup(<Button variant="green">Done</Button>);
     expect(green).toContain('data-tone="green"');
     expect(green).toContain('class="sticker-btn"');
+    const orange = renderToStaticMarkup(
+      <Button variant="orange" href="/build">
+        Make screenshots
+      </Button>,
+    );
+    expect(orange).toContain('data-tone="orange"');
+    expect(orange).toContain('class="sticker-btn"');
+    expect(orange).not.toContain("btn-primary");
   });
 
   it("forwards a ref without crashing static rendering", () => {
@@ -147,12 +155,12 @@ describe("landing navbar CTA", () => {
       </MemoryRouter>,
     );
     expect(html).toContain('href="/build"');
-    // Header CTA speaks the landing page's pill language: the shared
-    // Sticker Tiles orange face/lip recipe with its arrow chip.
-    expect(html).toContain('class="landing-nav-cta sticker-btn"');
+    // Header CTA is the shared Button component's orange sticker variant:
+    // the Sticker Tiles orange face/lip recipe with a plain inline arrow
+    // (no bespoke gloss/sheen/disc classes around it).
     expect(html).toContain('data-tone="orange"');
     expect(html).toContain("Make screenshots");
-    expect(html).toContain("sticker-btn-arrow");
+    expect(html).not.toContain("landing-nav-cta");
     expect(html).not.toContain('class="btn btn-primary"');
     expect(html).not.toContain('class="nav-cta');
   });
