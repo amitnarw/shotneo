@@ -102,9 +102,10 @@ describe("sticker tiles rolled across the site", () => {
     expect(html).toContain("tt-scene-day");
     expect(html).toContain("tt-scene-night");
     expect(html).not.toContain("toggle-label");
-    // The header CTA is the shared Button's orange sticker variant.
+    // The header CTA is the shared Button's neutral ink tone (the peach
+    // hero CTA is the only orange accent in the viewport).
     expect(html).not.toContain("landing-nav-cta");
-    expect(html).toContain('data-tone="orange"');
+    expect(html).toContain('data-tone="ink"');
   });
 
   it("keeps the landing nav pill opaque in both themes and drops its blur", () => {

@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import {
-  ArrowUpRight,
+  ArrowRight,
   BadgeCheck,
   Gift,
   Layers,
@@ -19,6 +19,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { Link } from "react-router";
+import BrandLogo from "./components/BrandLogo";
 import Button from "./components/Button";
 import LandingFaq from "./components/LandingFaq";
 import LandingFinalCta from "./components/LandingFinalCta";
@@ -682,11 +683,11 @@ export default function LandingScreen() {
       <header className={LANDING_NAV}>
         <div className="grid min-h-13.5 max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-2 transition-[padding-inline] duration-350 [.nav-solid_&]:px-[clamp(16px,2.5vw,32px)] [.nav-solid_&]:[text-shadow:0_0_14px_var(--hero-bg),0_0_8px_var(--hero-bg),0_0_3px_var(--hero-bg)] max-[900px]:grid-cols-[1fr_auto] max-[480px]:gap-2">
           <Link
-            className="wordmark inline-flex min-h-11 items-center justify-self-start text-xl font-extrabold tracking-[-0.02em] whitespace-nowrap text-hero-fg no-underline max-sm:text-[18px]"
+            className="wordmark inline-flex min-h-11 items-center justify-self-start text-[22px] font-extrabold tracking-[-0.02em] whitespace-nowrap text-hero-fg no-underline max-sm:text-[18px]"
             to="/"
             aria-label="shotneo home"
           >
-            shotneo<span className="wordmark-dot text-accent-text" aria-hidden="true">.</span>
+            <BrandLogo variant="full" />
           </Link>
           <nav
             aria-label="Landing"
@@ -701,9 +702,9 @@ export default function LandingScreen() {
           </nav>
           <div className="flex items-center justify-self-end gap-3 max-[900px]:col-start-2 max-[480px]:gap-2">
             <ThemeToggle />
-            <Button href="/build" variant="orange" size="sm">
+            <Button href="/build" variant="ink" size="sm" className="cta-header">
               Make screenshots
-              <ArrowUpRight size={15} strokeWidth={2.6} aria-hidden="true" />
+              <ArrowRight size={15} strokeWidth={2.5} aria-hidden="true" />
             </Button>
           </div>
         </div>

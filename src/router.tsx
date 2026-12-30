@@ -27,6 +27,7 @@ import LandingScreen from "./app/LandingScreen";
 import ValidatorScreen from "./app/ValidatorScreen";
 import { DeviceFramesPage, PrivacyPage, TermsPage } from "./app/LegalPages";
 import AdSlot, { SponsorSlot } from "./app/components/AdSlot";
+import BrandLogo from "./app/components/BrandLogo";
 import ThemeToggle from "./app/components/ThemeToggle";
 import { SPONSOR, adsEnabled } from "./app/ads";
 
@@ -105,7 +106,7 @@ function RootLayout() {
         <div className="studio grid h-dvh grid-rows-[56px_minmax(0,1fr)] max-[900px]:grid-rows-[auto_minmax(0,1fr)]">
           <header className="masthead studio-header flex min-w-0 flex-nowrap items-center gap-4 border-b border-line px-5 max-[900px]:flex-wrap max-[900px]:gap-x-3 max-[900px]:gap-y-2 max-[900px]:px-3 max-[900px]:py-2 max-[760px]:px-3 max-[760px]:py-2">
             <div className="flex min-w-0 items-baseline gap-3.5">
-              <h1 className="m-0 text-[18px] whitespace-nowrap">shotneo</h1>
+              <h1 className="m-0 text-[18px] whitespace-nowrap"><BrandLogo variant="lite" /></h1>
             </div>
             <div
               id="studio-header-actions"
@@ -121,7 +122,7 @@ function RootLayout() {
           {!isFullBleed && (
             <header className="masthead mb-5 flex flex-wrap items-end justify-between gap-5 border-b border-line pb-5">
               <div>
-                <h1 className="m-0 mb-1 text-[28px] tracking-[-0.02em]">shotneo</h1>
+                <h1 className="m-0 mb-1 text-[28px] tracking-[-0.02em]"><BrandLogo variant="lite" /></h1>
                 <p className="m-0 text-muted">App Store and Google Play screenshots, made in your browser.</p>
               </div>
               <ThemeToggle />

@@ -5125,6 +5125,253 @@ a {
     0 3px 6px rgba(8, 6, 5, 0.16);
 }
 
+/* Chunky CTA shape (the hero "Make screenshots" primary): fully rounded
+   pill ends with a slightly thicker lip than the standard sm recipe, so
+   the extruded band reads without wrapping muddy at small sizes. Peach
+   pairing (owner-picked): soft #ff8f3f face, #dd6a10 lip, ink label.
+   Scoped by class so other sticker buttons are unchanged. */
+.sticker-btn.cta-chunky {
+  --sticker-face: #ff8f3f;
+  --sticker-lip: #dd6a10;
+  --sticker-fg: var(--sticker-ink);
+  border-radius: 999px;
+  box-shadow:
+    0 4px 0 var(--sticker-lip),
+    0 10px 18px rgba(8, 6, 5, 0.2);
+}
+
+.sticker-btn.cta-chunky:hover:not(:disabled):not([aria-disabled="true"]) {
+  box-shadow:
+    0 5px 0 var(--sticker-lip),
+    0 13px 20px rgba(8, 6, 5, 0.22);
+}
+
+.sticker-btn.cta-chunky:active:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 2px;
+  box-shadow:
+    0 1px 0 var(--sticker-lip),
+    0 4px 8px rgba(8, 6, 5, 0.16);
+}
+
+.sticker-btn.cta-chunky:disabled,
+.sticker-btn.cta-chunky[aria-disabled="true"] {
+  box-shadow: 0 4px 0 var(--sticker-lip);
+}
+
+/* Header CTA: the shared ink Button, permanently animated ("aurora").
+   Geometry is locked to the ink-pill box: 36px tall, 13px/700 label,
+   15px arrow. The pill keeps a neutral ink face (never an orange fill)
+   so the peach hero CTA stays the one loud primary in the viewport and
+   the scene toggle the only coloured toy in the nav. Two loops share an
+   8s period: soft ember bands flow continuously across the inside — the
+   colour actually travels, but toned down so the face still reads ink —
+   while a thin golden/peach rim arcs around the edge. Depth is faked
+   with light and shadow only (same box, no new DOM): a top-lit dome
+   highlight on the face, a crisp specular hairline, an underside bevel
+   shade and a 1.5px ink lip with a short contact shadow, so the pill
+   reads as a physical 3D keycap instead of a flat chip. Motion is
+   transform/angle only (no blur filters, no page-wide transitions) and
+   freezes for reduced motion. */
+.sticker-btn.cta-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 36px;
+  padding: 6px 14px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 0;
+  border-radius: 999px;
+  color: #fffdf8;
+  text-shadow: none;
+  background:
+    radial-gradient(
+      120% 150% at 50% -18%,
+      rgba(255, 253, 248, 0.2) 0%,
+      rgba(255, 253, 248, 0.05) 38%,
+      rgba(255, 253, 248, 0) 60%
+    ),
+    linear-gradient(180deg, #28231e 0%, #171410 55%, #0f0d0b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.3),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 253, 248, 0.12),
+    0 1.5px 0 #050404,
+    0 4px 9px -2px rgba(8, 6, 5, 0.42),
+    0 0 16px -5px rgba(255, 143, 63, 0.32);
+}
+
+/* Night mode: lift the face instead of flipping it white, so the pill keeps
+   a visible silhouette against the #0b0b0d page. The top half is brighter
+   than the bottom half (dome), the top hairline is stronger, and a faint
+   cool edge-light sits just under the dark lip — without these the 3D
+   bevel and thickness vanish black-on-black. */
+:root[data-theme="dark"] .sticker-btn.cta-header {
+  background:
+    radial-gradient(
+      120% 150% at 50% -18%,
+      rgba(255, 253, 248, 0.24) 0%,
+      rgba(255, 253, 248, 0.06) 38%,
+      rgba(255, 253, 248, 0) 60%
+    ),
+    linear-gradient(180deg, #36333d 0%, #24222a 52%, #17171c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.35),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(255, 253, 248, 0.14),
+    0 2px 0 #060608,
+    0 2.5px 0 rgba(255, 253, 248, 0.08),
+    0 7px 14px -2px rgba(0, 0, 0, 0.55),
+    0 0 18px -4px rgba(255, 143, 63, 0.36);
+}
+
+.sticker-btn.cta-header > svg {
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+/* Registered angle so the conic-gradient rim can orbit smoothly. */
+@property --cta-header-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes cta-header-orbit {
+  to {
+    --cta-header-angle: 360deg;
+  }
+}
+
+/* One pattern tile = 50% of the 300%-wide layer = 150% of the pill, so
+   translating the layer by half its width advances exactly one tile and
+   loops without a seam. */
+@keyframes cta-header-flow {
+  to {
+    translate: -50% 0;
+  }
+}
+
+/* Interior: two soft ember bands per repeating tile (peach + amber)
+   drifting steadily across the ink face. Peak alphas are deliberately low
+   (~0.28 / ~0.18) so the inside reads as ink with a warm moving glow
+   rather than an amber fill; each band fades fully to transparent before
+   a tile edge so the repeat is invisible. */
+.sticker-btn.cta-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 300%;
+  height: 100%;
+  background-image:
+    radial-gradient(
+      ellipse 30% 120% at 30% 55%,
+      rgba(255, 143, 63, 0.28) 0%,
+      rgba(255, 143, 63, 0.1) 42%,
+      rgba(255, 143, 63, 0) 70%
+    ),
+    radial-gradient(
+      ellipse 28% 115% at 72% 42%,
+      rgba(255, 199, 0, 0.18) 0%,
+      rgba(255, 199, 0, 0.06) 44%,
+      rgba(255, 199, 0, 0) 70%
+    );
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  animation: cta-header-flow 8s linear infinite;
+  pointer-events: none;
+}
+
+/* Rim: the 1.5px golden/peach conic arc keeps circling the other way. */
+.sticker-btn.cta-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--cta-header-angle),
+    rgba(255, 199, 0, 0.55) 0deg,
+    rgba(255, 143, 63, 0.12) 85deg,
+    rgba(255, 199, 0, 0.06) 170deg,
+    rgba(255, 143, 63, 0.45) 255deg,
+    rgba(255, 199, 0, 0.55) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: cta-header-orbit 8s linear infinite reverse;
+  pointer-events: none;
+}
+
+.sticker-btn.cta-header:hover:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 -1px;
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.36),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 253, 248, 0.18),
+    0 2px 0 #050404,
+    0 7px 13px -2px rgba(8, 6, 5, 0.46),
+    0 0 22px -3px rgba(255, 143, 63, 0.48);
+}
+
+.sticker-btn.cta-header:active:not(:disabled):not([aria-disabled="true"]) {
+  translate: 0 1px;
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.2),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 253, 248, 0.14),
+    0 0.5px 0 #050404,
+    0 1.5px 3px rgba(8, 6, 5, 0.4),
+    0 0 12px -4px rgba(255, 143, 63, 0.32);
+}
+
+/* Night-mode hover/press mirror the light bevel physics so the pill still
+   rises and sinks on dark surfaces (lip lengthens, dome highlights lift). */
+:root[data-theme="dark"] .sticker-btn.cta-header:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.42),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(255, 253, 248, 0.2),
+    0 2.5px 0 #060608,
+    0 3px 0 rgba(255, 253, 248, 0.1),
+    0 10px 18px -2px rgba(0, 0, 0, 0.6),
+    0 0 24px -3px rgba(255, 143, 63, 0.5);
+}
+
+:root[data-theme="dark"] .sticker-btn.cta-header:active:not(:disabled):not([aria-disabled="true"]) {
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 248, 0.24),
+    inset 0 -1px 3px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(255, 253, 248, 0.14),
+    0 1px 0 #060608,
+    0 1.5px 0 rgba(255, 253, 248, 0.06),
+    0 2px 4px rgba(0, 0, 0, 0.55),
+    0 0 12px -4px rgba(255, 143, 63, 0.32);
+}
+
+/* The looping light is decorative: freeze both layers for reduced-motion
+   users (static ember bands + static rim, same shape and contrast). */
+@media (prefers-reduced-motion: reduce) {
+  .sticker-btn.cta-header::before,
+  .sticker-btn.cta-header::after {
+    animation: none;
+  }
+}
+
 .sticker-btn:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -5804,6 +6051,228 @@ html.theme-switching .tt-thumb {
   .theme-toggle .tt-thumb::before,
   .theme-toggle .tt-thumb::after,
   .fan-cta {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---- animated brand logo (components/BrandLogo.tsx) ----
+   The mark is an inline SVG whose letter paths are the Archivo ExtraBold
+   outlines at the original em metrics (brandLogoPaths.ts). Rest state is
+   the printed wordmark: eyes, swoosh, pen, ghosts, shadow, bloom, sheen,
+   viewfinder ticks and sparkles are all hidden in CSS; the landing loop
+   (full) or the lite hover rules reveal them. The svg sizes itself in em
+   from LOGO_WIDTH so header layout is unchanged, and overflow is visible
+   so jumps, ticks, bloom and sparkles can paint outside the viewBox. */
+.brand-logo {
+  position: relative;
+  display: inline-flex;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.brand-logo-visual {
+  position: relative;
+  display: inline-flex;
+  padding: 2px 3px 5px;
+  margin: -2px -3px;
+}
+
+.brand-logo-svg {
+  display: block;
+  height: 1em;
+  overflow: visible;
+}
+
+.brand-logo-glyph {
+  fill: currentColor;
+}
+
+.brand-logo-eye,
+.brand-logo-ghost,
+.brand-logo-shadow,
+.brand-logo-bloom,
+.brand-logo-pen,
+.brand-logo-swoosh-path,
+.brand-logo-tick,
+.brand-logo-spark,
+.brand-logo-sheen {
+  opacity: 0;
+}
+
+.brand-logo-tick path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.brand-logo-sheenwrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Feather the bar's top/bottom edges so the clip never shows hard lines. */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000000 32%,
+    #000000 68%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000000 32%,
+    #000000 68%,
+    transparent 100%
+  );
+}
+
+.brand-logo-sheen {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  transform: translateX(-170%) skewX(-18deg);
+}
+
+/* Lite variant (studio / secondary headers): CSS-only hover pop, swoosh
+   wipe, dot hop, bloom. No JS, no eyes/ticks/sparks.
+   The swoosh is revealed with a scaleX wipe rather than stroke-dash: CSS
+   dash lengths resolve through the viewBox/CSS-px transform, so a dash that
+   covers the path at one header font size breaks at the others. */
+.brand-logo--lite .brand-logo-eye,
+.brand-logo--lite .brand-logo-pen,
+.brand-logo--lite .brand-logo-sheenwrap,
+.brand-logo--lite .brand-logo-ghost,
+.brand-logo--lite .brand-logo-shadow,
+.brand-logo--lite .brand-logo-frame,
+.brand-logo--lite .brand-logo-sparks {
+  display: none;
+}
+
+.brand-logo--lite .brand-logo-swoosh {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 0% 60%;
+  transform: scaleX(0);
+  transition:
+    transform 550ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 120ms linear;
+}
+
+.brand-logo--lite .brand-logo-swoosh-path {
+  opacity: 1;
+}
+
+.brand-logo--lite:hover .brand-logo-swoosh,
+.brand-logo--lite:focus-within .brand-logo-swoosh {
+  opacity: 1;
+  transform: scaleX(1);
+  transition:
+    transform 550ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 160ms linear;
+}
+
+.brand-logo--lite .brand-logo-char {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.brand-logo--lite:hover .brand-logo-char,
+.brand-logo--lite:focus-within .brand-logo-char {
+  animation: brand-logo-pop 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--li, 0) * 40ms);
+}
+
+.brand-logo--lite .brand-logo-dot {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.brand-logo--lite:hover .brand-logo-dot,
+.brand-logo--lite:focus-within .brand-logo-dot {
+  animation: brand-logo-dot-hop 500ms ease-out;
+}
+
+.brand-logo--lite:hover .brand-logo-bloom,
+.brand-logo--lite:focus-within .brand-logo-bloom {
+  animation: brand-logo-bloom-pop 600ms 350ms ease-out both;
+}
+
+@keyframes brand-logo-pop {
+  from {
+    opacity: 0.4;
+    transform: translateY(35%) scaleY(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes brand-logo-dot-hop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-120%) scale(1.15);
+  }
+  70% {
+    transform: translateY(0) scale(0.85, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brand-logo-bloom-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo .brand-logo-swoosh,
+  .brand-logo .brand-logo-swoosh-path,
+  .brand-logo .brand-logo-pen,
+  .brand-logo .brand-logo-ghost,
+  .brand-logo .brand-logo-shadow,
+  .brand-logo .brand-logo-bloom,
+  .brand-logo .brand-logo-sheen,
+  .brand-logo .brand-logo-tick,
+  .brand-logo .brand-logo-spark,
+  .brand-logo .brand-logo-eye {
+    opacity: 0 !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .brand-logo .brand-logo-char,
+  .brand-logo .brand-logo-dot,
+  .brand-logo .brand-logo-dot-rig,
+  .brand-logo .brand-logo-look,
+  .brand-logo .brand-logo-swoosh,
+  .brand-logo .brand-logo-glyph {
+    transform: none !important;
     transition: none !important;
     animation: none !important;
   }

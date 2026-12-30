@@ -148,17 +148,18 @@ describe("button theme tokens", () => {
 });
 
 describe("landing navbar CTA", () => {
-  it('styles "Make screenshots" as the orange sticker pill linking to /build', () => {
+  it('styles "Make screenshots" as the neutral ink header button linking to /build', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <LandingScreen />
       </MemoryRouter>,
     );
     expect(html).toContain('href="/build"');
-    // Header CTA is the shared Button component's orange sticker variant:
-    // the Sticker Tiles orange face/lip recipe with a plain inline arrow
-    // (no bespoke gloss/sheen/disc classes around it).
-    expect(html).toContain('data-tone="orange"');
+    // Header CTA is the shared Button component's ink tone: neutral chrome
+    // (ink / type, never orange) so the peach hero CTA stays the only
+    // accent in the viewport, with a plain inline arrow (no bespoke
+    // gloss/sheen/disc classes around it).
+    expect(html).toContain('data-tone="ink"');
     expect(html).toContain("Make screenshots");
     expect(html).not.toContain("landing-nav-cta");
     expect(html).not.toContain('class="btn btn-primary"');

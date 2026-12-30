@@ -310,10 +310,7 @@ export default function LandingHowItWorks() {
           })}
         </ol>
 
-        <div
-          className="mt-11 flex flex-col items-center justify-center gap-4 sm:mt-13 sm:flex-row sm:gap-6"
-          data-reveal
-        >
+        <div className="mt-11 flex flex-col items-center justify-center gap-4 sm:mt-13 sm:flex-row sm:gap-6">
           <Link to="/build" className="sticker-btn sticker-btn-lg" data-tone="yellow">
             Make a set
             <span className="sticker-btn-arrow" aria-hidden="true">

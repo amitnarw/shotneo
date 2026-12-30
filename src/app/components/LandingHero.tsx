@@ -22,7 +22,7 @@
  * LandingScreen.
  */
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Button from "./Button";
 import HeroTags from "./HeroTags";
 import { StickerGlyph } from "./Sticker";
@@ -177,11 +177,10 @@ export default function LandingHero() {
         <Button
           href="/build"
           variant="orange"
-          size="sm"
-          className="fan-cta absolute top-6 left-[calc(50%_+_var(--fan-c0w)/2_-_14px)] z-6 max-[641px]:-top-4.5 max-[641px]:right-[calc(50%_-_var(--fan-c0w)/2_+_12px)] max-[641px]:left-auto"
+          className="fan-cta cta-chunky absolute top-6 left-[calc(50%_+_var(--fan-c0w)/2_-_14px)] z-6 max-[641px]:-top-4.5 max-[641px]:right-[calc(50%_-_var(--fan-c0w)/2_+_12px)] max-[641px]:left-auto"
         >
           Make screenshots
-          <ArrowUpRight size={15} strokeWidth={2.8} aria-hidden="true" />
+          <ArrowRight size={15} strokeWidth={3} aria-hidden="true" />
         </Button>
       </div>
     </div>

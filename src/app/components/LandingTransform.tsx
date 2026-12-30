@@ -478,7 +478,7 @@ export default function LandingTransform() {
 
       {/* CTA sits below the image strip, as in the reference. */}
       <div className="landing-shell relative z-30 flex justify-center">
-        <div className="t-cta-wrap relative inline-flex" data-reveal>
+        <div className="t-cta-wrap relative inline-flex">
           <ItsFreeDoodle className="t-free-slot" />
           <Link
             to="/build"
