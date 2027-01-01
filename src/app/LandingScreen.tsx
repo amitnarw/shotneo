@@ -19,6 +19,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { Link } from "react-router";
+import type Lenis from "lenis";
 import BrandLogo from "./components/BrandLogo";
 import Button from "./components/Button";
 import LandingFaq from "./components/LandingFaq";
@@ -29,6 +30,7 @@ import LandingHowItWorks from "./components/LandingHowItWorks";
 import LandingScaling from "./components/LandingScaling";
 import LandingShowcase, { SHOWCASE_TEMPLATE_COUNT } from "./components/LandingShowcase";
 import LandingTransform from "./components/LandingTransform";
+import ScrollMascot from "./components/ScrollMascot";
 import ThemeToggle from "./components/ThemeToggle";
 
 export { THEME_KEY } from "./components/ThemeToggle";
@@ -341,6 +343,8 @@ const LAUNCH_SECONDARY_BUTTON =
 export default function LandingScreen() {
   const rootRef = useRef<HTMLElement | null>(null);
   const whirlRef = useRef<HTMLCanvasElement | null>(null);
+  // Shared with the scrollbar overlay so drags can drive Lenis directly.
+  const lenisRef = useRef<Lenis | null>(null);
 
   // Launch-band spiral whirl on canvas: tiles travel the inward
   // spiral (see launchSpiralPoint), rotated along the tangent and
@@ -529,6 +533,7 @@ export default function LandingScreen() {
 
       gsap.registerPlugin(ScrollTrigger);
       const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+      lenisRef.current = lenis;
       const raf = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(raf);
       gsap.ticker.lagSmoothing(0);
@@ -666,6 +671,7 @@ export default function LandingScreen() {
         ctx.revert();
         lenis.off("scroll", onScroll);
         gsap.ticker.remove(raf);
+        if (lenisRef.current === lenis) lenisRef.current = null;
         lenis.destroy();
       };
       if (cancelled) cleanup();
@@ -895,6 +901,7 @@ export default function LandingScreen() {
       </section>
 
       <LandingFooter />
+      <ScrollMascot lenisRef={lenisRef} />
     </section>
   );
 }

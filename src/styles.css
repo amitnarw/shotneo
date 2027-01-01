@@ -6277,3 +6277,382 @@ html.theme-switching .tt-thumb {
     animation: none !important;
   }
 }
+
+/* ---- landing scrollbar mascot (components/ScrollMascot.tsx) ----
+   A custom pill scrollbar with "Shutter" — the shotneo dot, come alive —
+   tucked behind its lower-left edge. Only mounted on wide, fine-pointer
+   desktop. While html.scroll-mascot-on is set, the native scrollbar is
+   hidden and the landing root reserves the measured gutter (--scroll-mascot-
+   gutter) as right padding, while each band's background paints through it,
+   so the overlay sits at the true window edge without shifting the content. */
+html.scroll-mascot-on {
+  scrollbar-width: none;
+}
+
+html.scroll-mascot-on::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scroll-mascot-on .landing {
+  padding-right: var(--scroll-mascot-gutter, 0px);
+}
+
+/* Every full-width band keeps its old 1425px content column (same geometry
+   as with the native scrollbar) but lets its own background paint into the
+   reserved gutter instead of leaving a strip of bare canvas. Negative margin
+   + transparent border works without touching any Tailwind padding utility,
+   and keeps existing inner widths intact. */
+.scroll-mascot-on .landing > :not(header) {
+  margin-right: calc(-1 * var(--scroll-mascot-gutter, 0px));
+  border-right: var(--scroll-mascot-gutter, 0px) solid transparent;
+  background-clip: border-box;
+}
+
+/* While dragging the thumb, nothing else on the page should select. */
+html.scroll-mascot-dragging,
+html.scroll-mascot-dragging * {
+  cursor: grabbing !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+.scroll-mascot {
+  --sm-thumb: #96928b;
+  --sm-thumb-hover: #6f6a62;
+  --sm-body: #f06aa8;
+  --sm-body-shade: #c23a7c;
+  --sm-body-hi: #ffd6e8;
+  --sm-contour: #171410;
+  --sm-face: #171410;
+  --sm-tuft: #ffc700;
+  --sm-tuft-ink: #171410;
+  --sm-glint: #fffdf8;
+  --sm-lean: 0deg;
+  --sm-spin: 0deg;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* Wider than the 26px track so Shutter can poke out to the left, with
+     overflow clipped at the window edge when it slides right to hide. */
+  width: 72px;
+  overflow: hidden;
+  z-index: 55;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme="dark"] .scroll-mascot {
+  --sm-thumb: rgb(245 239 228 / 0.44);
+  --sm-thumb-hover: rgb(245 239 228 / 0.7);
+  --sm-body: #ff86bd;
+  --sm-body-shade: #d63c85;
+  --sm-body-hi: #ffe1ee;
+  --sm-contour: #fff4e8;
+  --sm-face: #171410;
+  --sm-tuft: #ffc700;
+  --sm-tuft-ink: #171410;
+  --sm-glint: #fffdf8;
+}
+
+/* Starts below the 82px landing nav so the mascot never covers header actions. */
+.scroll-mascot__track {
+  position: absolute;
+  top: 94px;
+  right: 0;
+  bottom: 16px;
+  width: 26px;
+  pointer-events: auto;
+  touch-action: none;
+  outline: none;
+}
+
+.scroll-mascot__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 68px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.scroll-mascot[data-scrollable="false"] .scroll-mascot__thumb {
+  opacity: 0;
+}
+
+.scroll-mascot[data-scrollable="false"] .scroll-mascot__track,
+.scroll-mascot[data-scrollable="false"] .scroll-mascot__buddy {
+  pointer-events: none;
+}
+
+.scroll-mascot__pill {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  z-index: 2;
+  width: 11px;
+  border-radius: 999px;
+  background: var(--sm-thumb);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 1px 2px rgb(23 20 16 / 0.1);
+}
+
+/* Sits behind the pill: its right 11px are covered by the thumb. It stays
+   hoverable/draggable on its own so petting the character (not just the
+   pill) wakes it up, even though its left half pokes out past the track. */
+.scroll-mascot__buddy {
+  --sm-hide: 0px;
+  position: absolute;
+  right: 4px;
+  bottom: -2px;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  pointer-events: auto;
+  transform: translateX(var(--sm-hide));
+  transform-origin: 80% 90%;
+}
+
+/* Clicked: Shutter slips off past the right edge, then returns after a pause
+   (the timers live in ScrollMascot.tsx; the transitions live below). */
+.scroll-mascot[data-buddy="hidden"] .scroll-mascot__buddy {
+  --sm-hide: 64px;
+  pointer-events: none;
+}
+
+.scroll-mascot__bob,
+.scroll-mascot__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scroll-mascot__art {
+  overflow: visible;
+  transform-origin: 78% 92%;
+}
+
+.sm-rotor {
+  transform-box: view-box;
+  transform-origin: 12.5px 35.5px;
+  transform: rotate(var(--sm-spin));
+}
+
+.sm-eye {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.sm-eye-inner {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.sm-mouth--o {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-mascot__thumb {
+    transition: opacity 0.18s ease;
+  }
+
+  .scroll-mascot__pill {
+    transition: background-color 0.18s ease;
+  }
+
+  .scroll-mascot__track:hover .scroll-mascot__pill {
+    background: var(--sm-thumb-hover);
+  }
+
+  .scroll-mascot__buddy {
+    --sm-peek: 0px;
+    --sm-hover-tilt: 0deg;
+    translate: var(--sm-peek) 0;
+    rotate: calc(var(--sm-lean) + var(--sm-hover-tilt));
+    transition:
+      translate 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      rotate 0.18s ease-out,
+      transform 1.7s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: translate, rotate, transform;
+  }
+
+  .scroll-mascot__bob {
+    animation: scroll-mascot-bob 4.8s ease-in-out infinite;
+    transform-origin: 60% 85%;
+  }
+
+  .scroll-mascot__track:hover .scroll-mascot__buddy {
+    --sm-peek: -4px;
+    --sm-hover-tilt: -2.4deg;
+  }
+
+  .scroll-mascot[data-dragging="true"] .scroll-mascot__buddy {
+    --sm-peek: 0px;
+    --sm-hover-tilt: 2.5deg;
+  }
+
+  /* Out quick, back slow: the base rule above is the 1.7s slow return. */
+  .scroll-mascot[data-buddy="hidden"] .scroll-mascot__buddy {
+    --sm-peek: 0px;
+    --sm-hover-tilt: 0deg;
+    transition-duration: 0.26s, 0.18s, 0.28s;
+    transition-timing-function:
+      cubic-bezier(0.22, 1, 0.36, 1),
+      ease-out,
+      cubic-bezier(0.5, 0, 1, 1);
+  }
+
+  .scroll-mascot[data-scrolling="true"] .scroll-mascot__bob,
+  .scroll-mascot[data-dragging="true"] .scroll-mascot__bob,
+  .scroll-mascot__track:hover .scroll-mascot__bob {
+    animation: none;
+  }
+
+  .scroll-mascot__art {
+    transition: scale 0.16s ease-out;
+  }
+
+  .scroll-mascot[data-dragging="true"] .scroll-mascot__art {
+    scale: 1.06 0.94;
+  }
+
+  .sm-rotor {
+    rotate: var(--sm-hover-spin, 0deg);
+    transition: rotate 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .scroll-mascot__track:hover .sm-rotor {
+    --sm-hover-spin: 28deg;
+  }
+
+  .sm-gaze {
+    transition: transform 0.18s ease-out;
+  }
+
+  .scroll-mascot[data-scrolling="true"][data-dir="down"] .sm-gaze {
+    transform: translate(0.5px, 1.1px);
+  }
+
+  .scroll-mascot[data-scrolling="true"][data-dir="up"] .sm-gaze {
+    transform: translate(0.2px, -1.1px);
+  }
+
+  .sm-eye {
+    transition: transform 0.14s ease-out;
+  }
+
+  .sm-eye-inner {
+    animation: scroll-mascot-blink 5.6s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+  }
+
+  .sm-eye--right .sm-eye-inner {
+    animation-delay: 0.03s;
+  }
+
+  .scroll-mascot__track:hover .sm-eye {
+    transform: scale(1.08);
+  }
+
+  .scroll-mascot[data-dragging="true"] .sm-eye {
+    transform: scaleY(0.2);
+  }
+
+  .scroll-mascot[data-dragging="true"] .sm-eye-inner {
+    animation: none;
+  }
+
+  .sm-mouth {
+    transition: opacity 0.1s ease;
+  }
+
+  .scroll-mascot[data-dragging="true"] .sm-mouth--smile {
+    opacity: 0;
+  }
+
+  .scroll-mascot[data-dragging="true"] .sm-mouth--o {
+    opacity: 1;
+  }
+}
+
+@keyframes scroll-mascot-bob {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -1.6px;
+    rotate: -1.6deg;
+  }
+}
+
+@keyframes scroll-mascot-blink {
+  0%,
+  91%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  93.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* Motion stays attached to the thumb under reduced motion, but nothing
+   bobs, leans, spins or squints — even if the OS setting changes live after
+   a scroll or drag left custom properties behind. */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-mascot__buddy,
+  .scroll-mascot__art,
+  .scroll-mascot__thumb,
+  .scroll-mascot__pill,
+  .sm-rotor,
+  .sm-gaze,
+  .sm-eye,
+  .sm-eye-inner {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .scroll-mascot__buddy,
+  .scroll-mascot__art {
+    translate: none !important;
+    rotate: none !important;
+    scale: none !important;
+  }
+
+  .sm-rotor,
+  .sm-gaze,
+  .sm-eye {
+    transform: none !important;
+    rotate: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  /* The capability gate keeps the overlay off here; this is a safety net. */
+  html.scroll-mascot-on {
+    scrollbar-width: auto;
+  }
+
+  .scroll-mascot-on .landing {
+    padding-right: 0;
+  }
+
+  .scroll-mascot-on .landing > :not(header) {
+    margin-right: 0;
+    border-right: 0;
+  }
+
+  .scroll-mascot {
+    display: none !important;
+  }
+}
